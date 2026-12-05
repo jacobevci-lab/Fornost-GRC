@@ -1,4 +1,7 @@
 "use client";
+import { RecordDossier } from "./enterprise-ui";
+import {EntityLabel} from "./enterprise/entity-label";
+import type {Kind} from "./enterprise/client";
 
 import { useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { buildConnectedGrcGraph, connectedTitle, type ConnectedGrcRow } from "./connected-grc-model";
@@ -103,10 +106,13 @@ export default function RecordWorkspace({ rows, visible, lang, moduleNames, form
   const otherLinks = Array.from(linked.values()).filter(row => (!showChain || !hasAssuranceChain(row)) && !(business && hasBusinessContext(row)));
   const data = selected?.data || {};
   const riskScore = selected?.module === "Risk Assessment" ? assessedRiskScore(data) : null;
+  const entityKind = ({"Risk Assessment":"risk","Varlık Envanteri":"asset",BIA:"bia",Tedarikçiler:"vendor",Kontroller:"control",Kanıtlar:"evidence","Denetim Yönetimi":"audit"} as Record<string,Kind>)[selected?.module||""];
   const facts = [
     [tr ? "Doğal risk puanı" : "Inherent risk score", riskScore === null ? null : String(riskScore)],
     ...(selected?.module === "Risk Assessment" ? [[tr ? "Artık risk puanı" : "Residual risk score", String(assessedResidualRiskScore(data) ?? "—")]] : []),
     [tr ? "Sorumlu" : "Owner", data.owner || data.auditOwner],
+    [tr ? "Bağımsız doğrulayıcı" : "Independent reviewer", data.reviewer || data.independentReviewer],
+    [tr ? "Termin / SLA" : "Due / SLA", data.dueDate || data.slaDueAt],
     [selected?.module==="Varlık Envanteri" ? (tr?"Yaşam Döngüsü":"Lifecycle") : (tr?"Durum":"Status"), selected?.module==="Kanıtlar"?evidenceState(data,tr):data.status],
     [tr?"Üretici":"Manufacturer",selected?.module==="Varlık Envanteri" && data.externalVendor],
     [tr ? "İş birimi" : "Business unit", data.businessUnit],
@@ -138,6 +144,8 @@ export default function RecordWorkspace({ rows, visible, lang, moduleNames, form
         </div>
         <small>{moduleNames[selected.module] || selected.module} · {displayRecordCode(selected)}</small>
         <h3 ref={title} tabIndex={-1}>{connectedTitle(selected)}</h3>
+        <RecordDossier tr={tr} properties={<dl>{entityKind&&<div><dt>{tr?"İştirak":"Entity"}</dt><dd><EntityLabel kind={entityKind} id={selected.id} tr={tr}/></dd></div>}{facts.map(([label, value]) => <div key={String(label)}><dt>{String(label)}</dt><dd>{formatValue(String(value), lang)}</dd></div>)}</dl>}>
+        {typeof data.description === "string" && data.description && <section className="dossier-description"><h4>{tr?"Açıklama":"Description"}</h4><p>{data.description}</p></section>}
         <Telemetry data={selected.data} tr={tr}/>
         {selected.module==="Risk Assessment"&&<FairDetail tr={tr} value={selected.data.fairLite}/>}
         {selected.module==="Kanıtlar"&&evidenceReview?.(selected)}
@@ -149,7 +157,6 @@ export default function RecordWorkspace({ rows, visible, lang, moduleNames, form
           label={module => moduleNames[module] || module} openRecord={openLinked}/>}
         {assetDependencies.length>0 && <section><h4>{tr?"Kritik bağımlılıklar":"Critical dependencies"}</h4><div className="asset-link-counts">
           {assetDependencies.map(row=><button key={row.id} type="button" onClick={()=>follow(row.id)}>{connectedTitle(row)}{row.code && row.code!==row.id ? " · "+row.code : ""}</button>)}</div></section>}
-        <dl>{facts.map(([label, value]) => <div key={String(label)}><dt>{String(label)}</dt><dd>{formatValue(String(value), lang)}</dd></div>)}</dl>
         {selected.data.kind === "continuity-plan" && Array.isArray(data.canonicalRefs) && typeof data.canonicalRefs[0] === "string" &&
           <button type="button" className="secondary" onClick={()=>navigateToFornost({module:"İş Sürekliliği",kind:"continuity-plan",ref:String((data.canonicalRefs as string[])[0])})}>{tr?"Süreklilik planını aç":"Open continuity plan"} →</button>}
         {selected.module === "Kanıtlar" && <button className="primary" type="button" onClick={() => preview(selected.id)}>{tr ? "Kanıtı önizle" : "Preview evidence"}</button>}
@@ -157,6 +164,7 @@ export default function RecordWorkspace({ rows, visible, lang, moduleNames, form
         {otherLinks.length ? <ul>{otherLinks.map(row => <li key={row.id}><button type="button" onClick={() => follow(row.id)}>
           <b>{connectedTitle(row)}</b><span>{moduleNames[row.module] || row.module} · {displayRecordCode(row)}</span>
         </button></li>)}</ul> : !showChain && !business && <p>{tr ? "Bu kayda bağlı, görüntüleyebileceğin bir kayıt bulunamadı." : "No linked records are visible for this record."}</p>}
+        </RecordDossier>
       </div>
     </section>}
   </>;

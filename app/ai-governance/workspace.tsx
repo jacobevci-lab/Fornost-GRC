@@ -279,7 +279,7 @@ export default function Workspace({
                 const p = m.profile;
                 return <tr key={m.id}>
                 <td>
-                  <button onClick={() => review(m)}>{m.code}</button>
+                  <button className="code" onClick={() => review(m)}>{m.code}</button>
                 </td>
                 <td>{m.name}<EntityLabel kind="ai" id={m.id} tr={tr}/></td>
                 <td>{p ? word(p.architecture, tr) : '—'}</td>

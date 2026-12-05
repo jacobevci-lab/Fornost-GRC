@@ -167,3 +167,10 @@ body {
   line-height: var(--grc-leading-kpi) !important;
   font-variant-numeric: tabular-nums !important;
 }
+
+/* Enterprise anatomy stays inside the shared typography ownership boundary. */
+:where(.metric-context,.record-code,[data-typography="code"],button.code,a.code){font-size:var(--grc-text-detail)!important;line-height:var(--grc-leading-data)!important}
+:where(.record-code){font-family:var(--font-mono)!important}
+:where(.kpi>span:first-child,.executive-kpi-label small){font-size:var(--grc-text-caption)!important;font-weight:500!important}
+:where(.tag,.badge,.status-pill,.status-badge,.finding-state,.incident-state,.plm-state,.tprm-state,.relationship-status,.ag-tag){font-size:var(--grc-text-micro)!important;font-weight:600!important}
+:where(.rap-metrics,.continuity-kpis,.plm-metrics,.tprm-metrics,.ri-metrics,.incident-kpis,.finding-kpis,.ag-kpis,.audit-portfolio-kpis)>:where(article,button,section)>span:not(.metric-reading){font-size:var(--grc-text-caption)!important}

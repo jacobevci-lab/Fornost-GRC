@@ -3018,8 +3018,8 @@ function Dashboard({
 function Kpi({ n, t, s }: { n: number | string; t: string; s: string }) {
   return (
     <div className="kpi">
-      <b>{n}</b>
       <span>{t}</span>
+      <b>{n}</b>
       <small>{s}</small>
     </div>
   );

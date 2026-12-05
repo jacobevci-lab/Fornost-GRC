@@ -126,3 +126,6 @@
   font-size: var(--grc-text-caption) !important;
   line-height: var(--grc-leading-data) !important;
 }
+
+:where(button.code,a.code,.record-code,[data-typography="code"]):not(pre){min-height:0!important;height:auto!important;padding:2px 5px!important}
+:where(.metric-reading){padding:0!important;min-height:0!important}

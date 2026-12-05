@@ -1,4 +1,5 @@
 "use client";
+import {MetricValue} from "./enterprise-ui";
 import type { useExecutiveAssurance } from './use-executive-assurance';
 import AuditReadinessPortfolioPanel from './audit-readiness-portfolio-panel';
 import EvidenceAssuranceStatus from './evidence-assurance-status';
@@ -204,7 +205,7 @@ export default function ExecutiveAssurancePanel({
         ].map((metric) => (
           <button type="button" className={`executive-kpi ${metric.tone}`} key={metric.label} onClick={() => drill(metric.module,metric.module==="Uyum"?worst?.name:undefined)}>
             <span className="executive-kpi-label"><NavIcon module={metric.module} /><small>{metric.label}</small><i aria-hidden="true" className="kpi-arrow">↗</i></span>
-            <strong>{metric.value} {metric.badge && <small className="kpi-percent">{metric.badge}</small>}</strong>
+            <MetricValue value={metric.value.includes(" / ")?metric.value.split(" / ")[0]:metric.value.replace(/%$/, "")} context={metric.value.includes(" / ")?"/ "+metric.value.split(" / ")[1]:metric.value.endsWith("%")?"%":metric.badge}/>
             {metric.value!=="—" && <MiniBar value={Number.parseFloat((metric.badge??metric.value).replace("%",""))} />}
             <em title={metric.detail}>{metric.detail}</em>
           </button>

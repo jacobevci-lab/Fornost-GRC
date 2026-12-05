@@ -1,4 +1,5 @@
 "use client";
+import {RecordDossier} from "../enterprise-ui";
 import {useContext, useState,useEffect} from "react";
 import {CurrentRecordTrail, ModuleTrailContext} from "../module-record-trail-view";
 import {resolveCoreRecord} from "../core-record-focus";
@@ -69,7 +70,7 @@ export function IncidentDossier({row,lang,user,disabled,onAction,reload,onCancel
         <span className={`incident-state ${row.status}`}>{label(row.status)}</span>
         <NotificationClock row={row} tr={tr} now={now}/>{hasIncidentBreach(row)&&<span className="ic-breach">{label(row.attention)}</span>}</div>
     </header>
-    {view!=="crisis"&&roles}
+    <RecordDossier tr={tr} properties={<>{roles}<dl><div><dt>{tr?"Durum":"Status"}</dt><dd>{label(row.status)}</dd></div><div><dt>{tr?"Önem":"Severity"}</dt><dd>{label(row.severity)}</dd></div><div><dt>{tr?"Tespit tarihi":"Detected"}</dt><dd>{row.detectedDate}</dd></div></dl></>}>
     <div className="ic-views" role="group" aria-label={tr?"Dosya görünümleri":"Case views"}>{tabs.map(([key,name])=><button key={key} type="button" aria-pressed={view===key} onClick={()=>changeView(key)}>{name}</button>)}</div>
     {view==="summary"&&<div className="ic-summary">
       {impact}{notification}
@@ -97,5 +98,6 @@ export function IncidentDossier({row,lang,user,disabled,onAction,reload,onCancel
     {view==="summary"&&op&&<footer className="ic-next"><div><small>{tr?"Sıradaki adım":"Next step"}</small>
       <b>{row.status==="closed"?(tr?"Olay kapalı":"Incident closed"):allowed?(tr?"Karar ve gerekçesi dosyaya kaydedilir.":"The decision and its rationale are recorded in the case."):actionLabel}</b></div>
       {allowed&&<button className="primary" disabled={disabled} onClick={()=>needsNotice?setModal("notice"):onAction(row)}>{needsNotice?(tr?"Önce bildirim kararını kaydet":"Record notification decision first"):actionLabel}</button>}</footer>}
+    </RecordDossier>
   </section>;
 }

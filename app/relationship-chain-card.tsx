@@ -13,7 +13,7 @@ export function RelationshipCard({row,anchor,lang,openRecord}:{row:Row;anchor:Ro
   return <button type="button" className="relationship-card chain-node" data-record-id={row.id} aria-current={current?'true':undefined}
     aria-label={`${displayRecordCode(row)} · ${connectedTitle(row)} · ${status.label}${current?(lang==='tr'?' · Geçerli kayıt':' · Current record'):''}`}
     onClick={()=>{if(!current)openRecord(row)}}>
-    <NavIcon module={row.module}/><span className="relationship-identity"><span className="relationship-meta"><small>{displayRecordCode(row)}</small><span className="relationship-status" data-typography="badge" data-tone={status.tone}>{status.label}</span></span><strong>{connectedTitle(row)}</strong></span>
+    <NavIcon module={row.module}/><span className="relationship-identity"><span className="relationship-meta"><small className="record-code">{displayRecordCode(row)}</small><span className="relationship-status" data-typography="badge" data-tone={status.tone}>{status.label}</span></span><strong>{connectedTitle(row)}</strong></span>
     {!current&&<i aria-hidden="true">›</i>}
   </button>;
 }

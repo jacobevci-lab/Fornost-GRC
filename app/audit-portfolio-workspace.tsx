@@ -1,4 +1,5 @@
 "use client";
+import {RecordDossier} from "./enterprise-ui";
 
 import {EntityLabel} from './enterprise/entity-label';
 import { useEffect, useState, type ReactNode } from "react";
@@ -81,6 +82,7 @@ export default function AuditPortfolioWorkspace({audits,rows,evidence,lang,showR
         {deadline&&<span>{tr?"İlk açık madde termini":"Earliest open due date"} · <time dateTime={deadline}>{Number.isFinite(Date.parse(deadline))?new Intl.DateTimeFormat(tr?"tr-TR":"en-GB",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(deadline)):deadline}</time></span>}
       </div></div><button type="button" className="primary" onClick={()=>open(active)}>{tr?"Denetimi aç":"Open audit"} →</button>
     </header>
+    <RecordDossier tr={tr} properties={<dl><div><dt>{tr?"Sorumlu":"Owner"}</dt><dd>{active.audit_owner||(tr?"Atanmadı":"Unassigned")}</dd></div><div><dt>{tr?"Durum":"Status"}</dt><dd>{auditState(active)}</dd></div><div><dt>{tr?"İlk açık madde termini":"Earliest open due date"}</dt><dd>{deadline||"—"}</dd></div></dl>}>
     {unique?<><h4>{tr?"Seçili denetimin durumu":"Selected audit status"}</h4>
       <div className="apw-metrics"><section className="apw-metric">
         <h5>{tr?"Madde kapanışı":"Requirement closure"}</h5>
@@ -99,7 +101,7 @@ export default function AuditPortfolioWorkspace({audits,rows,evidence,lang,showR
     </>:<p role="alert">{tr?"Denetim adı benzersiz olmadığı için kapsam doğrulanamadı.":"The audit name is ambiguous. Its scope could not be verified."}</p>}
     {renderActions?renderActions(active):onDelete&&<div className="apw-management">
       <button type="button" className="ghost" disabled={active.closure_state==="closed"} onClick={()=>onDelete(active)}>{tr?"Denetimi Sil":"Delete Audit"}</button>
-    </div>}</article>:<div className="apw-inspector apw-empty"><h3>{audits.length?(tr?"Denetim bulunamadı":"No matching audit"):(tr?"Portföy henüz boş":"The portfolio is empty")}</h3>
+    </div>}</RecordDossier></article>:<div className="apw-inspector apw-empty"><h3>{audits.length?(tr?"Denetim bulunamadı":"No matching audit"):(tr?"Portföy henüz boş":"The portfolio is empty")}</h3>
       <p>{audits.length?(tr?"Başka bir denetim adı arayın.":"Try a different audit name."):(tr?"Denetim oluşturulduğunda kapsamı, maddeleri ve kanıt hazırlığı burada görünür.":"Once an audit is created, its scope, requirements and evidence readiness appear here.")}</p>{!audits.length&&onCreate&&<button type="button" className="primary" onClick={onCreate}>{tr?"+ İlk Denetimi Başlat":"+ Start first audit"}</button>}</div>}
   </section>;
 }
