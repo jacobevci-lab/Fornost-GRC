@@ -73,6 +73,17 @@ try {
       assert.deepEqual(audit.violations,[],`${locale}/${theme}: inventory severity contrast`);
       assert.deepEqual(audit.incomplete,[],`${locale}/${theme}: complete inventory severity coverage`);
     }
+    for(const theme of ['light','dark'])for(const width of [1440,390]){
+      await page.setViewportSize({width,height:width===390?844:900});
+      if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('.theme-toggle:visible').click();
+      const opener=page.locator('.tprm-table button.code').first();await opener.click();
+      const dossier=page.locator('.tprm-detail .record-dossier');await expect(dossier).toBeVisible();
+      const b=await dossier.evaluate(el=>{const m=el.querySelector('.dossier-main').getBoundingClientRect(),r=el.querySelector('.dossier-properties').getBoundingClientRect();return {right:m.right,bottom:m.bottom,x:r.x,y:r.y,width:r.width};});
+      if(width===1440){assert.ok(b.x>b.right);assert.equal(b.width,290);}else assert.ok(b.y>=b.bottom);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));
+      await dossier.screenshot({path:`${out}/dossier-${locale}-${theme}-${width}.png`});
+      await page.keyboard.press('Escape');await expect(dossier).toHaveCount(0);await expect(opener).toBeFocused();checks.push(`Dossier ${locale}/${theme}/${width}`);
+    }
     await page.locator('.tprm-tabs').getByRole('button',{name:locale==='tr'?'Risk Kuyruğu':'Risk Queue',exact:true}).click();
   }
   await writeFile(`${out}/result.json`,JSON.stringify({status:'PASS',coverage:'Actual UI with synthetic read-only vendor responses',checks},null,2));

@@ -65,7 +65,7 @@ export default function AssessmentPanel({
       <div><strong>{m.code} · {m.name}</strong> <span className="ag-tag">{word(m.phase, tr)}</span></div>
       {!reviewing && !active && m.phase !== 'retired' && <button onClick={edit}>{t('Profili düzenle', 'Edit profile')}</button>}
     </div>
-    <RecordDossier tr={tr} properties={<dl>{[[t('Sahip','Owner'),p.owner],[t('Teknik sorumlu','Technical owner'),p.technical],[t('Bağımsız inceleyen','Independent reviewer'),p.reviewer],[t('Durum','Status'),word(m.phase,tr)],[t('Risk sınıfı','Risk class'),word(governingRisk(p.risk,m.nativeRisk),tr)],[t('İş birimi','Business unit'),p.unit],[t('Sonraki inceleme','Next review'),reviewDate]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||'—'}</dd></div>)}</dl>}>
+    <RecordDossier tr={tr} entity={{kind:"ai",id:m.id}} properties={<dl>{[[t('Sahip','Owner'),p.owner],[t('Teknik sorumlu','Technical owner'),p.technical],[t('Bağımsız inceleyen','Independent reviewer'),p.reviewer],[t('Durum','Status'),word(m.phase,tr)],[t('Risk sınıfı','Risk class'),word(governingRisk(p.risk,m.nativeRisk),tr)],[t('İş birimi','Business unit'),p.unit],[t('Sonraki inceleme','Next review'),reviewDate]].map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value||'—'}</dd></div>)}</dl>}>
     <fieldset disabled={!editable || busy}>
       <legend>{t('Algoritmik etki değerlendirmesi (AIA)', 'Algorithmic impact assessment (AIA)')}</legend>
       <div className="ag-grid">{field('impact', t('Etkilenen gruplar, haklar ve olası etkiler', 'Affected groups, rights and potential impacts'))}{field('mitigation', t('Azaltım önlemleri ve artık risk', 'Mitigation and residual risk'))}</div>

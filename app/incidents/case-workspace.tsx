@@ -70,7 +70,7 @@ export function IncidentDossier({row,lang,user,disabled,onAction,reload,onCancel
         <span className={`incident-state ${row.status}`}>{label(row.status)}</span>
         <NotificationClock row={row} tr={tr} now={now}/>{hasIncidentBreach(row)&&<span className="ic-breach">{label(row.attention)}</span>}</div>
     </header>
-    <RecordDossier tr={tr} properties={<>{roles}<dl><div><dt>{tr?"Durum":"Status"}</dt><dd>{label(row.status)}</dd></div><div><dt>{tr?"Önem":"Severity"}</dt><dd>{label(row.severity)}</dd></div><div><dt>{tr?"Tespit tarihi":"Detected"}</dt><dd>{row.detectedDate}</dd></div></dl></>}>
+    <RecordDossier tr={tr} entity={{kind:"incident",id:row.id}} properties={<>{roles}<dl><div><dt>{tr?"Durum":"Status"}</dt><dd>{label(row.status)}</dd></div><div><dt>{tr?"Önem":"Severity"}</dt><dd>{label(row.severity)}</dd></div><div><dt>{tr?"Tespit tarihi":"Detected"}</dt><dd>{row.detectedDate}</dd></div></dl></>}>
     <div className="ic-views" role="group" aria-label={tr?"Dosya görünümleri":"Case views"}>{tabs.map(([key,name])=><button key={key} type="button" aria-pressed={view===key} onClick={()=>changeView(key)}>{name}</button>)}</div>
     {view==="summary"&&<div className="ic-summary">
       {impact}{notification}

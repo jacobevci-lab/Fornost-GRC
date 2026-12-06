@@ -82,7 +82,7 @@ export default function AuditPortfolioWorkspace({audits,rows,evidence,lang,showR
         {deadline&&<span>{tr?"İlk açık madde termini":"Earliest open due date"} · <time dateTime={deadline}>{Number.isFinite(Date.parse(deadline))?new Intl.DateTimeFormat(tr?"tr-TR":"en-GB",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(deadline)):deadline}</time></span>}
       </div></div><button type="button" className="primary" onClick={()=>open(active)}>{tr?"Denetimi aç":"Open audit"} →</button>
     </header>
-    <RecordDossier tr={tr} properties={<dl><div><dt>{tr?"Sorumlu":"Owner"}</dt><dd>{active.audit_owner||(tr?"Atanmadı":"Unassigned")}</dd></div><div><dt>{tr?"Durum":"Status"}</dt><dd>{auditState(active)}</dd></div><div><dt>{tr?"İlk açık madde termini":"Earliest open due date"}</dt><dd>{deadline||"—"}</dd></div></dl>}>
+    <RecordDossier tr={tr} entity={{kind:"audit",id:active.id}} properties={<dl><div><dt>{tr?"Sorumlu":"Owner"}</dt><dd>{active.audit_owner||(tr?"Atanmadı":"Unassigned")}</dd></div><div><dt>{tr?"Durum":"Status"}</dt><dd>{auditState(active)}</dd></div><div><dt>{tr?"İlk açık madde termini":"Earliest open due date"}</dt><dd>{deadline||"—"}</dd></div></dl>}>
     {unique?<><h4>{tr?"Seçili denetimin durumu":"Selected audit status"}</h4>
       <div className="apw-metrics"><section className="apw-metric">
         <h5>{tr?"Madde kapanışı":"Requirement closure"}</h5>

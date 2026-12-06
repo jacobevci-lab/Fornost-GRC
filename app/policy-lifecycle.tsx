@@ -1,5 +1,5 @@
 "use client";
-import {RecordDossier} from "./enterprise-ui";
+import {RecordDossier,MetricValue} from "./enterprise-ui";
 import {EntityLabel} from './enterprise/entity-label';
 import WorkflowCancelButton from "./workflow-cancel-button";
 import { CurrentRecordTrail } from "./module-record-trail-view";
@@ -98,7 +98,7 @@ export default function PolicyLifecycle({lang,currentUser}:{lang:Lang;currentUse
   <div className="plm-metrics policy-kpis" aria-label={tr?"Politika göstergeleri":"Policy indicators"}>{([
     [tr?"Yayındaki Politika":"Published policies",summary.published],[tr?"İnceleme Bekleyen Taslak":"Drafts awaiting review",summary.awaitingReview],
     [tr?"Aktif Beyan Kampanyası":"Active attestation campaigns",summary.activeCampaigns],[tr?"Aktif Süreli İstisna":"Active timed exceptions",summary.activeExceptions]
-  ] as const).map(([label,value])=><Metric key={label} label={label} value={workSourceReady?(value??"—"):"—"}/>)}</div>
+  ] as const).map(([label,value])=><Metric tr={tr} key={label} label={label} value={workSourceReady?(value??"—"):"—"}/>)}</div>
   <EnterpriseWorkFocusBanner focus={workFocus.focus} found={focusedWorkExists} ready={workSourceReady} clear={workFocus.clear} tr={tr}/>
   {notice&&<div className="plm-notice" onClick={()=>setNotice("")}>{notice}<b>×</b></div>}
   {loading&&<p role="status">{tr?"Politikalar yükleniyor…":"Loading policies…"}</p>}
@@ -129,7 +129,7 @@ export default function PolicyLifecycle({lang,currentUser}:{lang:Lang;currentUse
 function VersionActions({v,role,email,reviewer,tr,act}:{v:Version;role:string;email:string;reviewer:string;tr:boolean;act:(x:string)=>void}){if(role==="Viewer")return null;return <div className="pwl-version-actions">{v.status==="draft"&&<button onClick={()=>act("submit")}>{tr?"Gönder":"Submit"}</button>}{v.status==="review"&&role==="Admin"&&reviewer===email&&![v.createdBy,v.submittedBy].includes(email)&&<><button onClick={()=>act("approve")}>{tr?"Onayla":"Approve"}</button><button onClick={()=>act("reject")}>{tr?"Reddet":"Reject"}</button></>}{v.status==="approved"&&role==="Admin"&&reviewer===email&&<button onClick={()=>act("publish")}>{tr?"Yayınla":"Publish"}</button>}</div>}
 function ExceptionActions({x,role,email,tr,act}:{x:Exception;role:string;email:string;tr:boolean;act:(x:string)=>void}){if(role==="Viewer")return <span>—</span>;return <div>{x.status==="draft"&&(role==="Admin"||[x.owner,x.createdBy].includes(email))&&<button onClick={()=>act("submit-exception")}>{tr?"Gönder":"Submit"}</button>}{x.status==="submitted"&&role==="Admin"&&x.reviewer===email&&![x.owner,x.createdBy,x.submittedBy].includes(email)&&<><button onClick={()=>act("approve-exception")}>{tr?"Onayla":"Approve"}</button><button onClick={()=>act("reject-exception")}>{tr?"Reddet":"Reject"}</button></>}{["approved","expired"].includes(x.status)&&role==="Admin"&&<button onClick={()=>act("close-exception")}>{tr?"Kapat":"Close"}</button>}</div>}
 function PublishedPicker({form,set,policies,versions,tr}:{form:Record<string,unknown>;set:(v:Record<string,unknown>)=>void;policies:Policy[];versions:Version[];tr:boolean}){const choices=policies.filter(p=>p.status==="published"&&p.currentVersionId);return <Select label={tr?"Yayındaki politika":"Published policy"} value={String(form.policyId||"")} values={choices.map(p=>p.id)} labels={Object.fromEntries(choices.map(p=>[p.id,`${p.code} · ${p.title}`]))} set={id=>{const p=choices.find(x=>x.id===id);set({...form,policyId:id,versionId:p?.currentVersionId||versions.find(v=>v.policyId===id&&v.status==="published")?.id||"",reviewer:form.reviewer||(p?.reviewer!==form.owner?p?.reviewer:"")||"",audience:form.audience||p?.audience||""})}}/>}
-function Metric({value,label}:{value:number|string;label:string}){return <article><b>{value}</b><span>{label}</span></article>}
+function Metric({value,label,tr}:{value:number|string;label:string;tr:boolean}){return <article data-unknown={value==="—"}><span>{label}</span><MetricValue value={value} context={tr?"kayıt":"records"}/></article>}
 function State({value,tr}:{value:string;tr:boolean}){return <span className={`plm-state ${value}`}>{policyLabel(value,tr)}</span>}
 function Table({heads,rows,empty}:{heads:string[];rows:React.ReactNode[][];empty:string}){return <div className="plm-table"><div className="table-wrap"><table><thead><tr>{heads.map((x,i)=><th key={`${x}-${i}`}>{x}</th>)}</tr></thead><tbody>{rows.length?rows.map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{cell}</td>)}</tr>):<tr><td colSpan={heads.length}>{empty}</td></tr>}</tbody></table></div></div>}
 function Input({label,value,set,type="text",wide=false,required=true}:{label:string;value:string;set:(v:string)=>void;type?:string;wide?:boolean;required?:boolean}){return <label className={wide?"wide":""}>{label}<input aria-label={label} required={required} type={type} value={value} onChange={e=>set(e.target.value)}/></label>}

@@ -4,7 +4,7 @@
 
 Connected GRC · Continuous Assurance · AI-native GRC
 
-Kaynak kapsamı: 25 Kasım 2026. [Canlı uygulama](https://app.fornostsecurity.com) · [Güncel tasarım sözleşmesi](docs/DESIGN-SYSTEM.md) · [Dokümantasyon](docs/README.md). Canlı revizyon `/api/health` ve yayın smoke kontrolüyle doğrulanır; roadmap tamamlanma iddiası değildir.
+Kaynak kapsamı: 6 Aralık 2026. [Canlı uygulama](https://app.fornostsecurity.com) · [Güncel tasarım sözleşmesi](docs/DESIGN-SYSTEM.md) · [Dokümantasyon](docs/README.md). Canlı revizyon `/api/health` ve yayın smoke kontrolüyle doğrulanır; roadmap tamamlanma iddiası değildir.
 
 Fornost GRC, kurumların risklerini, kontrollerini, kanıtlarını, denetimlerini ve iyileştirme çalışmalarını aynı çalışma alanında yönetmesini sağlayan ticari bir **GRC ve AI yönetişimi platformudur**. Amaç, ayrı dosyalarda tutulan kayıtları sorumlu, tarih, kanıt ve bağımsız inceleme kararlarıyla birbirine bağlamaktır.
 
@@ -13,6 +13,8 @@ Fornost GRC, kurumların risklerini, kontrollerini, kanıtlarını, denetimlerin
 Güvenlik Anketi Copilot, CSV/TSV sütun eşleme, iki dilli örnek anket ve kaynaklarla desteklenen, insan incelemeli dışa aktarım sunar. Tedarikçi güvence analizi bağlı kanıtları kullanabilir ve insan onayıyla yerel CAPA / taslak kontrol kayıtları açabilir. Kapsam ve gizlilik sınırları: [AI for GRC](docs/AI-FOR-GRC.md).
 
 Enterprise kapsamları; iştirak bazında yetkili kayıt oluşturma, konsolide görünüm ve kapsam içi GRC haritası sunar. Çapraz çerçeve uyumu, güncel onaylı kanıt ve bağımsız kontrol doğrulamasıyla hesaplanır. FAIR-Lite, para birimlerini karıştırmadan SLE/ALE maruziyetini gösterir. Ayrıntılar: [Enterprise ölçeklendirme](docs/enterprise-scale-delivery.md).
+
+Kompakt çalışma alanları ortak Warm Stone/Petrol ve Graphite/Teal yüzeylerini kullanır. Kayıt detaylarında ilişkiler ve içerik, sahip/durum/iştirak bilgilerinden oluşan responsive özellikler rayıyla birlikte gösterilir. [Enterprise arayüz teslimi](docs/roadmap/enterprise-surface-dossiers.md).
 
 ## Ürün ne işe yarar?
 

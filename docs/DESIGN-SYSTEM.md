@@ -1,6 +1,6 @@
 # Fornost GRC — güncel arayüz sözleşmesi
 
-25 Kasım 2026. Bu belge canlı ürünün kompakt tasarımını tanımlar. Önceki teslim/araştırma belgelerindeki ölçekler tarihsel kayıttır; yeni ekranlar bu sözleşmeyi kullanır.
+6 Aralık 2026. Bu belge kaynak sürümün kompakt tasarımını tanımlar; canlı revizyon ayrıca doğrulanır. Önceki teslim/araştırma belgelerindeki ölçekler tarihsel kayıttır; yeni ekranlar bu sözleşmeyi kullanır.
 
 ## Tipografi ve yoğunluk
 
@@ -47,3 +47,20 @@ Tablo yatay kayabilir; sayfanın tamamı taşmamalıdır. Uzun TR/EN başlık ve
 `npm run check:design` kaynakta ortak tipografi sözleşmesini korur. `scripts/compact-typography-qa.mjs`, 30 navigasyon hedefini TR/EN, açık/koyu, 1440×900 ve 390×844 görünümlerde ölçer; gerçek form/çekmece, dış portal sunum fixture'ları ve %125 kullanıcı metin ölçeğini kapsar. Portal yetkilendirmesi ayrı iş akışı testlerindedir. `scripts/sidebar-theme-qa.mjs` navigasyon hiyerarşisini doğrular. Sonuçlar commit'e bağlı CI artifact'larıdır; bu belge kendi başına test geçtiği iddiası değildir.
 
 Eski ekran/tema denemeleri Git geçmişinde tutulur. Veritabanı migration'ları, kayıt kodu uyumluluğu ve tarihli karar/QA belgeleri tasarım temizliğinde silinmez.
+
+## Enterprise yüzey ve detay anatomisi
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| Tuval | `#eeeae3` | `#0f1516` |
+| Ana yüzey | `#f4f1eb` | `#172021` |
+| İkincil yüzey | `#ebe7df` | `#1d292a` |
+| Kenarlık | `#dad5cb` | `#2b3a3b` |
+| Birincil | `#087169` | `#59d0c5` |
+| Birincil üstü metin | `#ffffff` | `#0f1516` |
+
+Ana panel gölgesi Light: `0 1px 2px rgba(19,33,45,.04), 0 12px 32px rgba(19,33,45,.055)`; Dark: `0 1px 2px rgba(0,0,0,.3), 0 18px 44px rgba(0,0,0,.18)`. Dark kicker `#e8782f`.
+
+`RecordDossier` ana içerik + 290px özellikler rayı kullanır. Dar kapsayıcıda içerik önce, özellikler sonra gelir. İştirak etiketi mevcut yetkili kayıt sorgusundan alınır. Yönetim formları en fazla 780px genişler. KPI değerleri 17px, etiketleri 11px, bağlamsal birimleri 10.5px; dolgu 12px, semantik alt çizgi 2px'tir. Renk sinyalleri kayıt durumunu değiştirmez. Bilinmeyen ölçüm başarı olarak sunulmaz.
+
+`enterprise-surface-contract.css` ortak geometriyi, `theme-integrity.css` semantik kontrastı tamamlar; font sahipliği iki compact katmanında kalır. Standalone portallar aynı token katmanlarını yükler. `scripts/enterprise-surface-qa.mjs` gerçek bileşenleri TR/EN, Light/Dark ve 1440×900 / 390×844 kombinasyonlarında ölçer; sentetik belge yanıtları yalnız test tarayıcısındadır. [Teslim ve doğrulama notu](roadmap/enterprise-surface-dossiers.md).

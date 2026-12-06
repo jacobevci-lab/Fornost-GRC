@@ -196,7 +196,7 @@ html[data-theme] body .shell main .posture-home .posture-strip-head button.works
 html[data-theme] body .shell main button.workspace-create:enabled:hover {background:var(--ws-brand-2)!important}
 
 /* Tint the actual status foreground; presentation never infers approval. */
-html body :is(.tag,.badge,.status-pill,.status-badge,.finding-state,.incident-state,.plm-state,.tprm-state,.relationship-status,.ag-tag){border:1px solid color-mix(in srgb,currentColor 35%,var(--ws-line))!important;background-color:color-mix(in srgb,currentColor 8%,var(--ws-surface))!important;border-radius:5px}
+html body :is(.tag,.badge,.status-pill,.status-badge,.finding-state,.incident-state,.plm-state,.tprm-state,.relationship-status,.ag-tag,.state-pill,.finding-badge,.incident-badge,.bcp-status){border:1px solid color-mix(in srgb,currentColor 35%,var(--ws-line))!important;background-color:color-mix(in srgb,currentColor 8%,var(--ws-surface))!important;border-radius:5px}
 html[data-theme="dark"]{--ws-faint:#a5b4b3;--ws-on-primary:#0f1516;--fornost-on-brand:#0f1516}
 html[data-theme="dark"] body :is(.primary,.accent,.command-primary,.workspace-create,.ag-primary,.fornost-ai-launcher){color:var(--ws-on-primary)!important}
 html[data-theme="dark"] body :is(.module-kicker,.dossier-properties>h4,.login-brand small){color:var(--ws-heading-accent)!important}

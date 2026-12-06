@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
+import {EntityLabel} from "./enterprise/entity-label";
+import type {Kind} from "./enterprise/client";
 
 /** Content precedes metadata in DOM order; narrow containers stack the rail below it. */
-export function RecordDossier({ children, properties, tr }: { children: ReactNode; properties: ReactNode; tr: boolean }) {
+export function RecordDossier({ children, properties, tr, entity }: { children: ReactNode; properties: ReactNode; tr: boolean; entity?: {kind:Kind;id:string} }) {
   return <div className="record-dossier-container"><div className="record-dossier">
     <div className="dossier-main">{children}</div>
     <aside className="dossier-properties" aria-label={tr ? "Kayıt özellikleri" : "Record properties"}>
-      <h4>{tr ? "Özellikler" : "Properties"}</h4>{properties}
+      <h4>{tr ? "Özellikler" : "Properties"}</h4>{entity&&<dl><div><dt>{tr?"İştirak":"Entity"}</dt><dd><EntityLabel {...entity} tr={tr}/></dd></div></dl>}{properties}
     </aside>
   </div></div>;
 }

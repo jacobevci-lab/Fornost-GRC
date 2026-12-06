@@ -93,6 +93,7 @@ body {
   .incident-badge, .incident-state, .live-badge, .mw2-state, .plm-state,
   .rap-state, .ri-state, .state-pill, .tprm-state, .work-status,
   [data-typography="badge"]) {
+  font-weight: 600 !important;
   font-size: var(--grc-text-micro) !important;
   line-height: var(--grc-leading-data) !important;
 }
