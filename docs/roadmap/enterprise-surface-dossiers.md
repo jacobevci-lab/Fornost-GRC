@@ -15,6 +15,10 @@ The requested Fornost DESIGN.md and DESIGN-TOKENS.json copies were unavailable d
 
 ## Verification and release
 
-Prior local checks passed: 2,130 unit tests; build, design contract and lint; relationship-chain scenarios; eight login and eight dossier locale/theme/viewport combinations with axe, keyboard and Escape checks. The temporary environment was reset before publication; changes have been reconstructed and require fresh verification. Three workflow fixtures used expired fixed dates; they now use relative dates without relaxing production validation. Existing palette assertions now reflect the requested tokens.
+Completed local validation on 6 December: 2,130/2,130 unit/regression tests; typecheck, lint, production build and design ownership check; 240 real menu visits (30 modules × TR/EN × light/dark × 1440×900 and 390×844) without overflow, unnamed controls, invalid links or page errors. Populated risk, policy, AI and vendor dossiers passed geometry/Escape/contrast checks; CAPA and dashboard source-recovery suites passed. Incident scenarios passed empty/error/retry, linked evidence, crisis and eight locale/theme/viewport checks.
 
-Current stage: implementation; not yet merged or deployed. No database migration. Rollback: revert the UI commit. No customer UAT or comprehension study has been performed. Final verification will be recorded here.
+Release validation found remaining portal CSS entry-point loading, login/AI active-state contrast and stale KPI test selectors. Those fixes are included in this revision; the final CI results remain pending. The shared surface CSS is now imported by the root layout so public routes receive the same tokens on a direct load. No data or authentication bypass is introduced.
+
+The existing release security gates detected transitive `ws@8.21.0` (GHSA-37g9-w4hg-h9qr / CVE-2026-140009). The lockfile and override pin the upstream patched `8.23.0`; security gates remain enabled. The report accessibility job now uses the Chromium build matched to its Playwright version after the runner's unrelated system Chrome crashed on the isolated sandbox fixture.
+
+Current stage: PR #494; not merged or deployed. No database migration. Rollback: revert the UI change while retaining the dependency security fix. No customer UAT or comprehension study has been performed.

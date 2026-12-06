@@ -292,8 +292,11 @@ html body :is(.rap-metrics,.continuity-kpis,.plm-metrics,.tprm-metrics,.ri-metri
 html body :is(.rap-metrics,.continuity-kpis,.plm-metrics,.tprm-metrics,.ri-metrics,.incident-kpis,.finding-kpis,.ag-kpis,.audit-portfolio-kpis)>:is(article,button,section)>:is(b,strong){margin:0!important}
 
 /* Standalone public routes share the workspace tokens. */
-html body .exchange{--ex-bg:var(--ws-surface);--ex-ink:var(--ws-ink);--ex-line:var(--ws-line);--ex-accent:var(--ws-brand)}
+html[data-theme] body .exchange{--ex-bg:var(--ws-surface);--ex-ink:var(--ws-ink);--ex-line:var(--ws-line);--ex-accent:var(--ws-brand)}
 html body .ex-public{border-color:var(--ws-line);box-shadow:var(--ws-shadow)}
 html body .ag-workspace .ag-nav{display:flex!important;flex-flow:row nowrap!important;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:thin;padding:4px;border:1px solid var(--ws-line);border-radius:8px;background:var(--ws-surface)}
 html body .ag-workspace .ag-nav>button{flex:0 0 auto;width:auto!important;white-space:nowrap}
 @media(min-width:1100px){html body :is(.ic-panes,.audit-portfolio.apw){grid-template-columns:180px minmax(0,1fr)!important}html body .incident-dossier{padding:16px}}
+
+html body .ag-workspace .ag-nav>button{background:var(--ws-surface)!important;color:var(--ws-ink)!important;border-color:var(--ws-line)!important}
+html body .ag-workspace .ag-nav>button[aria-current="page"]{background:var(--ws-brand)!important;color:var(--ws-on-primary)!important;border-color:var(--ws-brand)!important}

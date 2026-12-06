@@ -1,8 +1,4 @@
 "use client";
-import "../workspace-system.css";
-import "../enterprise-surface-contract.css";
-import "../product-experience.css";
-import "../theme-integrity.css";
 import {
   useSyncExternalStore,
   useEffect,

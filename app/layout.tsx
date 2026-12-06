@@ -47,6 +47,11 @@ import "./production-hardening.css";
 import "./sidebar-icon-tooltip.css";
 import "./admin-workspace.css";
 
+import "./workspace-system.css";
+import "./enterprise-surface-contract.css";
+import "./product-experience.css";
+import "./theme-integrity.css";
+
 import BootstrapSecurityGate from "./bootstrap-security-gate";
 import PlatformExperience from "./platform-experience";
 

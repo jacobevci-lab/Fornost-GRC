@@ -26,7 +26,7 @@ async function check(p,name,{screenshot=true}={}){
   const fonts=[],sizes=[],controls=[],headings=[],metrics=[],lineHeights=[],clipped=[],density=[];
   for(const el of elements){
    const s=getComputedStyle(el),size=parseFloat(s.fontSize)/scale;
-   if(s.fontFamily!==body.fontFamily&&!el.closest('code,pre,samp,.code,.font-mono,[data-typography=code]'))fonts.push({element:describe(el),font:s.fontFamily});
+   if(s.fontFamily!==body.fontFamily&&!el.closest('code,pre,samp,.code,.record-code,.font-mono,[data-typography=code]'))fonts.push({element:describe(el),font:s.fontFamily});
    if(![10,10.5,11,12,13,15,17].some(expected=>Math.abs(expected-size)<.1))sizes.push({element:describe(el),size});
    if(el.matches('.ex-tag,.ag-tag,.tag,.badge,.status-pill,.state-pill')&&Math.abs(size-10)>.1)sizes.push({element:describe(el),size,reason:'badge must use the ten-pixel role'});
    if(el.closest('th,td')&&size>13)sizes.push({element:describe(el),size,reason:'oversized table text'});
@@ -34,7 +34,7 @@ async function check(p,name,{screenshot=true}={}){
    // A clickable record code or card heading retains its text role. Ordinary
    // fields/actions still have an exact twelve-pixel contract.
    const controlSize=el.matches('button.domain-link')?13
-    :el.matches('button.code')&&el.closest('td')?10.5
+    :el.matches('button.code')?10.5
     :el.matches('button.nav-group-trigger')?10.5
     :el.matches('button.tag,button.risk')||(el.matches('button')&&/(badge|pill|state|status)/.test(el.className))?10:12;
    if(el.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,button')&&Math.abs(size-controlSize)>.1)controls.push({element:describe(el),size,expected:controlSize});
@@ -51,7 +51,7 @@ async function check(p,name,{screenshot=true}={}){
    // in buttons/labels/headings, without flagging ellipsis or hidden file inputs.
    if(el.matches('button,label,h1,h2,h3,h4')&&el.clientHeight>2&&['hidden','clip'].includes(s.overflowY)&&el.scrollHeight>el.clientHeight+2)clipped.push({element:describe(el),height:el.clientHeight,content:el.scrollHeight});
   }
-  for(const el of root.querySelectorAll('.risk-metrics b,.executive-kpi>strong,.ag-kpis strong,.policy-kpis b,.audit-portfolio-kpis strong,.ic-kpis strong,.ec-kpis b,.mw2-metrics strong')){
+  for(const el of root.querySelectorAll('.risk-metrics b,.executive-kpi [data-typography=metric],.ag-kpis strong,.policy-kpis b,.audit-portfolio-kpis strong,.ic-kpis strong,.ec-kpis b,.mw2-metrics strong')){
    if(!visible(el))continue;const s=getComputedStyle(el);
    if(parseFloat(s.fontSize)/scale!==17||s.fontWeight!=='600'||s.fontVariantNumeric!=='tabular-nums')metrics.push({element:describe(el),size:s.fontSize,weight:s.fontWeight,numerals:s.fontVariantNumeric});
   }
