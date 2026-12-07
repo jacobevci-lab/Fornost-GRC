@@ -21,4 +21,8 @@ Release validation found remaining portal CSS entry-point loading, login/AI acti
 
 The existing release security gates detected transitive `ws@8.21.0` (GHSA-37g9-w4hg-h9qr / CVE-2026-140009). The lockfile and override pin the upstream patched `8.23.0`; security gates remain enabled. The report accessibility job now uses the Chromium build matched to its Playwright version after the runner's unrelated system Chrome crashed on the isolated sandbox fixture.
 
+Follow-up validation: Trust Center and vendor portal passed all 16 locale/theme/viewport combinations, including WCAG AA checks; the 16 Control/Evidence form combinations passed contrast, checkbox geometry, focus return and dismissal without writes. Fourteen module forms passed Escape checks. My Work passed nine exact lifecycle transitions and recovery. Ask Fornost passed immediate login, stale identity response recovery and a real rule-based query while provider status was unavailable.
+
+Keyboard validation exposed a shared combobox Escape interception bug. Focused comboboxes now collapse their own list first, preserving the selected record, before a second Escape dismisses the enclosing dialog. Native evidence checkboxes remain 16px squares. Browser fixtures/selectors now follow the current AI workspace, framework mapping, dossier and metric structure without relaxing security assertions. The report job pins Ubuntu 24.04 and Node 24 with matching Chromium.
+
 Current stage: PR #494; not merged or deployed. No database migration. Rollback: revert the UI change while retaining the dependency security fix. No customer UAT or comprehension study has been performed.

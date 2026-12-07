@@ -24,7 +24,7 @@ export function ChoiceInput({ label, options, query, onQuery, choose, tr, requir
   function select(value: string) {
     choose(value); onQuery(""); setIndex(-1); setOpen(false);
   }
-  return <div className="risk-choice" data-escape-layer={open || undefined}>
+  return <div className="risk-choice" data-escape-local data-escape-layer={open || undefined}>
     <label htmlFor={id}>{label}</label>
     <input id={id} ref={input} role="combobox" autoComplete="off" aria-expanded={open}
       aria-autocomplete="list" aria-controls={open ? id+"-options" : undefined} aria-activedescendant={active}

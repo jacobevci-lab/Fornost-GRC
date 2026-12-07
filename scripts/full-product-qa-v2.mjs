@@ -250,8 +250,8 @@ async function auditLocale(page, locale) {
         await expect(page.locator(".decision-queue")).toBeHidden();
         const hierarchy = await page.evaluate(() => {
           const root = document.querySelector('.executive-dashboard-reference');
-          const metrics = [...document.querySelectorAll('.executive-kpi>strong')];
-          const dashboardText = root?.querySelectorAll('.executive-dashboard-header h2,.executive-kpi>strong,.report-chart h3,.domain-link');
+          const metrics = [...document.querySelectorAll('.executive-kpi [data-typography="metric"]')];
+          const dashboardText = root?.querySelectorAll('.executive-dashboard-header h2,.executive-kpi [data-typography="metric"],.report-chart h3,.domain-link');
           const family = getComputedStyle(document.body).fontFamily;
           const header = root?.querySelector('.executive-dashboard-header')?.getBoundingClientRect();
           const strip = root?.querySelector('.executive-dashboard-kpis')?.getBoundingClientRect();

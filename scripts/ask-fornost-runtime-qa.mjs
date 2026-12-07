@@ -14,13 +14,16 @@ try{
  await page.waitForTimeout(500);
  await page.locator('input[name=email]').fill('qa-admin@fornost.test');await page.locator('input[name=password]').fill(qaPassword());await page.getByRole('button',{name:'Giriş Yap',exact:true}).click();
  await expect(page.locator('.shell')).toBeVisible();await page.locator('.context-ai-trigger').click();
- const panel=page.locator('#fornost-ai-panel');await expect(panel).toBeVisible({timeout:5000});await expect(panel.locator('.fornost-ai-tabs')).toBeVisible({timeout:5000});
- assert.ok(await panel.locator('.fornost-ai-tabs button').count()>=30,'Specialist AI capabilities are retained');
- await expect(panel).toContainText('AI sağlayıcısı henüz yapılandırılmamış');await expect(panel.locator('.fornost-ai-compose button')).toBeDisabled();
+ const panel=page.locator('#fornost-ai-panel');await expect(panel).toBeVisible({timeout:5000});await expect(panel.locator('.agent-chat')).toBeVisible();
  await expect(panel.locator('.fornost-ai-compose textarea')).not.toHaveValue('');
+ await expect(panel.locator('.fornost-ai-compose button')).toBeEnabled();
  await page.screenshot({path:`${out}/signed-in-immediate-open.png`});
- await panel.getByRole('button',{name:'AI Ayarlarını Aç',exact:true}).click();await expect(panel).toBeHidden();await expect(page.locator('.ai-settings-page')).toBeVisible();
- await page.locator('.context-ai-trigger').click();await expect(panel).toBeVisible();await panel.getByRole('button',{name:'Kapat',exact:true}).click();await expect(panel).toBeHidden();
+ await panel.getByRole('button',{name:'Diğer AI Çalışma Alanları',exact:true}).click();
+ assert.ok(await panel.locator('.fornost-ai-tabs button').count()>=30,'Specialist AI capabilities are retained');
+ await panel.getByRole('button',{name:'Kapat',exact:true}).click();await expect(panel).toBeHidden();
+ await page.locator('.context-ai-trigger').click();await expect(panel.locator('.agent-chat')).toBeVisible();
+ await panel.getByRole('button',{name:'AI Yönetişimini Aç',exact:true}).click();await expect(page.locator('.ag-workspace')).toBeVisible();
+ await page.locator('nav button[aria-label="Risk Değerlendirmesi"]').evaluate(el=>el.click());
  // Hold an older successful response until a newer refresh fails. It must not erase the error.
  async function staleRefresh(path,errorText,retryLabel,recovered){
   let release,observed=0,delivered=false;
@@ -40,9 +43,15 @@ try{
   }finally{release();await page.unroute(pattern);}
   await panel.getByRole('button',{name:retryLabel,exact:true}).click();await recovered();
  }
- await staleRefresh('/api/auth','Oturum doğrulanamadı','Yeniden dene',()=>expect(panel.locator('.fornost-ai-tabs')).toBeVisible());
- await staleRefresh('/api/ai/status','AI bağlantı durumu alınamadı','Bağlantıyı yeniden kontrol et',()=>expect(panel).toContainText('AI sağlayıcısı henüz yapılandırılmamış'));
- await expect(panel.locator('.fornost-ai-compose button')).toBeDisabled();
+ await staleRefresh('/api/auth','Oturum doğrulanamadı','Yeniden dene',()=>expect(panel.locator('.agent-chat')).toBeVisible());
+ // Provider unavailability must retain the authenticated, rule-based assistant.
+ await page.route('**/api/ai/status',route=>route.fulfill({status:503,json:{}}));
+ await page.locator('.context-ai-trigger').click();await expect(panel.locator('.agent-chat')).toBeVisible();
+ await panel.locator('.fornost-ai-compose textarea').fill('Geciken işleri ve kanıt boşluklarını göster');
+ await panel.locator('.fornost-ai-compose button').click();
+ await expect(panel.locator('.agent-answer')).toBeVisible({timeout:30000});
+ await expect(panel.locator('.agent-answer')).toContainText('Yerel kurallar');
+ await page.unroute('**/api/ai/status');
  await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=4);await page.screenshot({path:`${out}/copilot-mobile.png`});
- assert.deepEqual(errors,[]);console.log('ASK_FORNOST_QA_PASS: immediate post-login header, setup navigation, out-of-order identity/status responses, failure recovery, capabilities and mobile');
+ assert.deepEqual(errors,[]);console.log('ASK_FORNOST_QA_PASS: immediate post-login header, governance navigation, out-of-order identity responses, provider-outage rule fallback, capabilities and mobile');
 }catch(error){await page.screenshot({path:`${out}/failure.png`}).catch(()=>{});throw error;}finally{await browser.close();}

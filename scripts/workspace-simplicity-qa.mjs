@@ -61,6 +61,8 @@ try{
   await expect(page.locator('.workspace-export').getByRole('button',{name:'HTML',exact:true})).toBeVisible();
   await open(tr?'AI Yönetişimi':'AI Governance');
   const host=page.locator('#ai-governance-workspace'),panel=host.locator('#fornost-ai-panel');
+  await expect(host.locator('.ag-nav button')).toHaveCount(5);
+  await host.locator('.ag-links').getByRole('button',{name:tr?'Teknik model dosyaları →':'Technical model dossiers →',exact:true}).click();
   await expect(panel).toBeVisible();
   assert.ok(await panel.locator('.fornost-ai-tabs button').count()>=30,'All specialist capabilities retained');
   await panel.locator('.ai-section-picker>summary').click();

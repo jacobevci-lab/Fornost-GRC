@@ -374,12 +374,16 @@ await check('My Work: exact ownership, Today, pagination after 80, mobile due da
 });
 await reset();await open('AI Governance');
 await expect(page.locator('.ag-workspace .ag-nav button')).toHaveCount(5);await page.locator('.ag-links').getByRole('button',{name:'Technical model dossiers →'}).click();
-const aiTabs=page.locator('.fornost-ai-tabs button'),aiCount=await aiTabs.count();
+const aiTabs=page.locator('.fornost-ai-tabs button'),aiNames=(await aiTabs.allTextContents()).map(n=>n.trim()),aiCount=aiNames.length;
 await check('AI governance exposes its complete navigation',()=>assert.ok(aiCount>=30));
 for(const theme of ['light','dark']){
  if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('.theme-toggle:visible').click();
  for(let i=0;i<aiCount;i++)await check(`AI workspace render: ${theme} / ${i+1}`,async()=>{
-  await revealAiWorkspace(page,(await aiTabs.nth(i).textContent()).trim());await aiTabs.nth(i).click();await page.waitForTimeout(450);const panel=page.locator('.fornost-ai-panel');assert.equal(await aiTabs.nth(i).getAttribute('class'),'active');assert.ok(await panel.getAttribute('data-ai-view'));assert.equal(await page.locator('.ai-section-picker').getAttribute('open'),null,'AI chooser closes after selection');assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=4);await page.screenshot({path:`${out}/ai-${theme}-${i+1}.jpg`,type:'jpeg',quality:65});
+  if(await page.locator('.agent-chat-nav').count())await page.locator('.agent-chat-nav').getByRole('button',{name:'More AI Workspaces',exact:true}).click();
+  await revealAiWorkspace(page,aiNames[i]);await aiTabs.getByText(aiNames[i],{exact:true}).click();await page.waitForTimeout(450);const panel=page.locator('.fornost-ai-panel');
+  if(await panel.getAttribute('data-ai-view')==='chat'){await expect(panel.locator('.agent-chat')).toBeVisible();await expect(panel.locator('.ai-section-picker')).toHaveCount(0);}
+  else{await expect(aiTabs.getByText(aiNames[i],{exact:true})).toHaveClass('active');assert.equal(await page.locator('.ai-section-picker').getAttribute('open'),null,'AI chooser closes after selection');}
+  assert.ok(await panel.getAttribute('data-ai-view'));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=4);await page.screenshot({path:`${out}/ai-${theme}-${i+1}.jpg`,type:'jpeg',quality:65});
  });
 }
 await open('Risk Assessment');await expect(page.locator('#fornost-ai-panel')).toHaveCount(0);

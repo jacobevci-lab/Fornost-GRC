@@ -37,6 +37,9 @@ try{
   console.log('PAGE_REFRESH_PASS',module);
   await page.locator(trigger).first().click();await expect(page.locator(surface)).toBeVisible();
   const input=page.locator(surface).locator('input:not([type="hidden"]),textarea,select').first();if(await input.count())await input.focus();
+  if(await input.count()&&await input.getAttribute('role')==='combobox'&&await input.getAttribute('aria-expanded')==='true'){
+   const value=await input.inputValue();await page.keyboard.press('Escape');await expect(input).toHaveAttribute('aria-expanded','false');await expect(input).toHaveValue(value);await expect(page.locator(surface)).toBeVisible();
+  }
   await page.keyboard.press('Escape');await expect(page.locator(surface)).toHaveCount(0);
   console.log('ESCAPE_MODULE_PASS',module);
  }

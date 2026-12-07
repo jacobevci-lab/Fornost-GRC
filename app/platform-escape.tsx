@@ -28,6 +28,11 @@ export function installPlatformEscape(doc:Document=document){
   if(disclosure&&(!layer||layer.contains(disclosure))&&(!native||native.contains(disclosure))){
    event.preventDefault();event.stopImmediatePropagation();if(!event.repeat){disclosure.open=false;disclosure.querySelector('summary')?.focus();}return;
   }
+  // A focused combobox owns Escape: collapse its list without clearing the
+  // selected record or dismissing the enclosing dialog. Its handler cancels bubbling.
+  if(layer?.hasAttribute('data-escape-local')&&event.target instanceof Element&&event.target.matches('[role=combobox][aria-expanded=true]')){
+   if(event.repeat){event.preventDefault();event.stopImmediatePropagation();}return;
+  }
   // Native dialogs retain their cancel handlers and busy guards. Prevent legacy
   // document listeners from dismissing a second, underlying surface as well.
   if(!layer){if(native){event.stopImmediatePropagation();if(event.repeat)event.preventDefault();}return;}
