@@ -92,7 +92,7 @@ try {
           await page.screenshot({path:`${output}/${locale}-${theme}-${width}-module-${results.length}.jpg`,type:"jpeg",quality:70});
         }
         await page.setViewportSize({width:1536,height:960});
-        const copilotClose=page.locator('.fornost-ai-panel button[aria-label="Kapat"]');
+        const copilotClose=page.locator('#fornost-ai-panel .fornost-ai-head button[data-escape-close]');
         if (await copilotClose.isVisible()) await copilotClose.click();
       }
       await progress(`${locale}/${theme}: reload`);

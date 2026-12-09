@@ -68,8 +68,12 @@ export async function closeQaContext(context, options = {}) {
 }
 
 export async function switchQaLocale(page, locale) {
+  // Session restoration briefly renders the login switch. Wait for the
+  // authenticated header before changing the workspace locale.
+  await page.locator("main > header h1").waitFor({ state: "visible" });
+  await waitForQaIdle(page);
   if ((await page.locator('html').getAttribute('lang')) !== locale) {
-    await page.locator('.language-switch:visible').getByRole('button', { name: locale.toUpperCase(), exact: true }).click();
+    await page.locator('main > header .language-switch:visible').getByRole('button', { name: locale.toUpperCase(), exact: true }).click();
     await page.waitForFunction(expected => document.documentElement.lang === expected, locale, { timeout: 5000 });
   }
   await waitForQaIdle(page);
@@ -78,6 +82,8 @@ export async function switchQaLocale(page, locale) {
 export async function openQaModule(page, label) {
   // A restored mobile page may still be showing the sign-in gate when reload resolves.
   await page.locator("main > header h1").waitFor({state:"visible"});
+  // Drain reads started by an in-module return before navigating away.
+  await waitForQaIdle(page);
   const closeAssistant = page.locator('#fornost-ai-panel .fornost-ai-head button[data-escape-close]');
   if (await closeAssistant.isVisible()) await closeAssistant.click();
   const mobile = page.locator('.mobile-nav-toggle');

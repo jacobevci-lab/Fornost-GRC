@@ -1,3 +1,4 @@
+import {createHash} from 'node:crypto';
 import {prepareQaSupplierExit} from './qa-supplier-exit.mjs';
 import {openComplianceRegister} from "./qa-compliance-register.mjs";
 import { qaPassword } from "./qa-credentials.mjs";
@@ -33,6 +34,11 @@ for(const moduleName of modules)await check(`API CRUD and role boundaries: ${mod
  if(moduleName==='Denetim Yönetimi')Object.assign(data,{biaRef:'',controlRef:seedRows.find(r=>r.module==='Kontroller').id,requirementRef:seedRows.find(r=>r.module==='Uyum').id,riskRef:seedRows.find(r=>r.module==='Risk Assessment').id,evidenceRef:seedRows.find(r=>r.module==='Kanıtlar').id});
  data[key]=`QA ${moduleName} ${Date.now()}`;const created=await request(editor,'/api/grc','POST',{module:moduleName,data},201);
  assert.ok(created.id);assert.ok(created.code);let found=(await request(admin,'/api/grc')).rows.find(x=>x.id===created.id);assert.equal(JSON.parse(found.data_json)[key],data[key]);
+ if(moduleName==='Kanıtlar'){
+  const current=JSON.parse(found.data_json);assert.notEqual(current.status,'Onaylandı','Intake cannot approve evidence');
+  const denied=await request(editor,'/api/grc','PATCH',{id:created.id,data:{...current,status:'Onaylandı'}},403);assert.equal(denied.code,'USE_EVIDENCE_REVIEW');
+  Object.assign(data,current);
+ }
  const loadedVersion=found.updated_at;data[key]+=' updated';await request(editor,'/api/grc','PATCH',{id:created.id,expectedUpdatedAt:loadedVersion,data});found=(await request(admin,'/api/grc')).rows.find(x=>x.id===created.id);assert.equal(JSON.parse(found.data_json)[key],data[key]);assert.notEqual(found.updated_at,loadedVersion);await request(editor,'/api/grc','PATCH',{id:created.id,expectedUpdatedAt:loadedVersion,data:{...data,[key]:'Stale overwrite'}},409);assert.equal(JSON.parse((await request(admin,'/api/grc')).rows.find(x=>x.id===created.id).data_json)[key],data[key]);
  await request(viewer,'/api/grc','POST',{module:moduleName,data},403);await request(viewer,'/api/grc','PATCH',{id:created.id,data},403);await request(editor,`/api/grc?id=${created.id}`,'DELETE',undefined,403);
  await request(admin,`/api/grc?id=${created.id}&expectedUpdatedAt=${encodeURIComponent(loadedVersion)}`,'DELETE',undefined,409);assert.ok((await request(admin,'/api/grc')).rows.some(x=>x.id===created.id));
@@ -87,10 +93,13 @@ for(const [moduleName,label,key] of [['Risk Assessment','Risk Assessment','title
    return matches[0].record_code||matches[0].recordCode||matches[0].id;
   }).join(', ');
  }
- if(moduleName==='Varlık Envanteri'||moduleName==='BIA'){
+ if(moduleName==='Varlık Envanteri'||moduleName==='BIA'||moduleName==='Risk Assessment'){
   const contact=dialog.getByRole('combobox',{name:'Owner · search name or email',exact:true});
   await contact.fill(owner);
   await dialog.getByRole('listbox',{name:'Owner · search name or email'}).getByRole('option',{name:new RegExp(owner)}).click();
+ }
+ if(moduleName==='Risk Assessment'){
+  for(const ref of String(data.asset).split(',').map(v=>v.trim())){await dialog.getByRole('searchbox',{name:'Search asset name or code'}).fill(ref);await dialog.locator('.risk-asset-list button').filter({hasText:ref}).click();}
  }
  if(moduleName==='Kontroller'){
   await dialog.getByRole('combobox',{name:'Owner',exact:true}).fill(owner);
@@ -109,10 +118,10 @@ for(const [moduleName,label,key] of [['Risk Assessment','Risk Assessment','title
  if(moduleName==='Risk Assessment'){
   const temporary=await request(admin,'/api/grc','POST',{module:'Varlık Envanteri',data:{...JSON.parse(seedRows.find(x=>x.module==='Varlık Envanteri').data_json),title:'QA disappearing linked asset'}},201);
   await reset();await open(label);await row.getByRole('button',{name:'Edit',exact:true}).click();await dialog.waitFor();await dialog.getByRole('button',{name:/Show advanced/}).click();
-  const assetField=dialog.locator('[name=asset]');await expect.poll(()=>assetField.locator('option').evaluateAll(es=>es.map(e=>e.value))).toContain(temporary.code);await assetField.selectOption(temporary.code);
+  const assetField=dialog.getByRole('searchbox',{name:'Search asset name or code'});await assetField.fill(temporary.code);const option=dialog.locator('.risk-asset-list button').filter({hasText:temporary.code});await option.click();await expect(option).toHaveAttribute('aria-pressed','true');
   await request(admin,`/api/grc?id=${temporary.id}`,'DELETE');
   const rejected=page.waitForResponse(r=>r.url().endsWith('/api/grc')&&r.request().method()==='PATCH');await dialog.locator('.form-actions .primary').click();assert.equal((await rejected).status(),422);await expect(dialog).toBeVisible();await expect(dialog.locator(`[name="${key}"]`)).toHaveValue(data[key]+' edited');
-  await assetField.selectOption(String(data.asset).split(',').map(v=>v.trim()));
+  await option.click();await expect(option).toHaveAttribute('aria-pressed','false');
   const recovered=page.waitForResponse(r=>r.url().endsWith('/api/grc')&&r.request().method()==='PATCH');await dialog.locator('.form-actions .primary').click();assert.equal((await recovered).status(),200);await dialog.waitFor({state:'hidden'});
  }
  const found=(await request(admin,'/api/grc')).rows.find(x=>x.id===created.id);assert.equal(JSON.parse(found.data_json)[key],data[key]+' edited');if(moduleName==='BIA'){assert.match(await row.innerText(),/RPO 0h/);assert.doesNotMatch(await row.innerText(),/Missing Data/)}
@@ -230,14 +239,22 @@ await check('Incident lifecycle: declaration through independent close and reope
  for(const [operation,confirmation] of [['triage','OLAY TRİAJINI BAŞLAT'],['contain','OLAYI KONTROL ALTINA AL'],['eradicate','TEHDİDİ ORTADAN KALDIR'],['recover','HİZMETİ GERİ YÜKLE'],['review','OLAYI İNCELEMEYE GÖNDER'],['close','OLAYI KAPAT'],['reopen','OLAYI YENİDEN AÇ']])await request(operation==='close'?checker:admin,'/api/incidents','POST',{action:'transition',incidentId:id,operation,confirmation,...evidence,rootCause:'Compromised credentials lacked strong authentication.',lessonsLearned:'Require phishing-resistant MFA for every privileged identity.',notificationDecision:'not-required',notificationRationale:'Isolated simulation contains no actual customer or personal data.'});
 });
 await check('CAPA lifecycle: create, start, submit, independent verify and reopen',async()=>{
+ const file=Buffer.from('Synthetic CAPA remediation evidence with independently reviewed scope.');
+ const upload=await admin.request.post(base+'/api/evidence',{headers:{origin:base},multipart:{evidenceTitle:'QA CAPA versioned evidence',owner,period:today,controlRef:'A.5.18',file:{name:'capa.txt',mimeType:'text/plain',buffer:file}}});assert.equal(upload.status(),201);
+ const evidenceId=(await upload.json()).id,versionId=(await request(admin,'/api/evidence/history?id='+evidenceId)).versions[0].id;
+ const decisionEvidence={note:evidence.note,evidenceMode:'library',evidenceSelection:{evidenceId,versionId}},hash=createHash('sha256').update(file).digest('hex');
  const beforeIntake=await request(admin,'/api/findings');
  for(const field of ['riskRef','controlRef']){const rejected=await request(admin,'/api/findings','POST',{action:'create',sourceType:'audit',sourceRef:'AUD-QA-001',sourceTitle:'QA audit',findingType:'nonconformity',title:'QA rejected mapping',description:'Privileged review does not cover every production administrator.',severity:'high',owner,reviewer,rootCause:'Ownership changes were not reconciled.',correctiveAction:'Complete missing review population and remove unjustified access.',preventiveAction:'Automate population reconciliation and require owner attestation.',dueDate:future(7),[field]:'AST-999999999'},422);assert.equal(rejected.code,'REFERENCE_UNAVAILABLE');}
  const after=await request(admin,'/api/findings');assert.equal(after.findings.length,beforeIntake.findings.length);assert.equal(after.events.length,beforeIntake.events.length);
  const {id}=await request(admin,'/api/findings','POST',{action:'create',sourceType:'audit',sourceRef:'AUD-QA-001',sourceTitle:'QA audit',findingType:'nonconformity',title:'QA access review incomplete',description:'Quarterly privileged access evidence does not cover all production administrators.',severity:'high',owner,reviewer,rootCause:'Ownership changes were not reflected in the review workflow.',correctiveAction:'Complete missing review population and remove unjustified access.',preventiveAction:'Automate population reconciliation and require owner attestation.',dueDate:future(7),riskRef:'RSK-001',controlRef:'A.5.18'},201);
  await request(admin,'/api/findings','POST',{action:'transition',findingId:id,operation:'start',confirmation:'CAPA AKSİYONUNU BAŞLAT',expectedUpdatedAt:'2000-01-01T00:00:00.000Z',...evidence},409);
  const before=(await request(admin,`/api/findings/history?findingId=${encodeURIComponent(id)}`)).events;assert.equal(before.length,1,'Stale UI decision must not append an audit event');
- for(const [operation,confirmation] of [['start','CAPA AKSİYONUNU BAŞLAT'],['submit','CAPA DOĞRULAMAYA GÖNDER'],['verify','BULGUYU KAPAT'],['reopen','BULGUYU YENİDEN AÇ']])await request(operation==='verify'?checker:admin,'/api/findings','POST',{action:'transition',findingId:id,operation,confirmation,...evidence});
- const history=await request(viewer,`/api/findings/history?findingId=${encodeURIComponent(id)}`);assert.equal(history.events.length,5);assert.equal(history.next,null);assert.ok(history.events.every(event=>event.findingId===id));assert.equal(history.events.find(event=>event.action==='verify').evidenceSha256,evidence.evidenceSha256);
+ for(const [operation,confirmation] of [['start','CAPA AKSİYONUNU BAŞLAT'],['submit','CAPA DOĞRULAMAYA GÖNDER'],['verify','BULGUYU KAPAT'],['reopen','BULGUYU YENİDEN AÇ']]){
+  const ctx=operation==='verify'?checker:admin;
+  const context=await request(ctx,'/api/findings?view=decision&findingId='+id);
+  await request(ctx,'/api/findings','POST',{action:'transition',findingId:id,operation,confirmation,decisionMode:'reviewed',expectedRevision:context.revision,expectedUpdatedAt:context.record.updated_at,...(['submit','verify'].includes(operation)?decisionEvidence:{note:evidence.note})});
+ }
+ const history=await request(viewer,`/api/findings/history?findingId=${encodeURIComponent(id)}`);assert.equal(history.events.length,5);assert.equal(history.next,null);assert.ok(history.events.every(event=>event.findingId===id));assert.equal(history.events.find(event=>event.action==='verify').evidenceSha256,hash);
  const searched=await request(viewer,'/api/findings?view=register&q='+encodeURIComponent('QA access review incomplete')+'&page=999&lang=en');assert.ok(searched.findings.some(finding=>finding.id===id));assert.equal(searched.pagination.page,searched.pagination.pages);
  await request(viewer,'/api/findings?view=register&page=0','GET',undefined,400);
  await request(viewer,'/api/findings/history?findingId=missing','GET',undefined,404);

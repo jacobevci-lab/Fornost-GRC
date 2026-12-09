@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { chromium } from '@playwright/test';
-import { createQaContext, closeQaContext, waitForQaIdle, openQaModule } from './qa-browser-harness.mjs';
+import { createQaContext, closeQaContext, waitForQaIdle, openQaModule, switchQaLocale } from './qa-browser-harness.mjs';
 
 const seen = [];
 const external = http.createServer((req, res) => {
@@ -48,6 +48,29 @@ try {
   await page.locator('main>header h1').evaluate(node => { node.textContent = 'Start'; });
   await openQaModule(page, 'Fixtures');
   assert.equal(await page.locator('main>header h1').textContent(), 'Fixtures', 'Full menu expands the hidden destination');
+
+  // A restored session exposes login preferences before the real workspace.
+  // The login language click must not consume a workspace locale change.
+  await page.evaluate(() => {
+    document.documentElement.lang = 'tr';
+    document.querySelector('main').remove();
+    const login = document.createElement('div');
+    login.className = 'login-preferences';
+    login.innerHTML = '<div class="language-switch"><button>EN</button></div>';
+    window.loginLanguageClicks = 0;
+    login.querySelector('button').onclick = () => window.loginLanguageClicks++;
+    document.body.append(login);
+    setTimeout(() => {
+      login.remove();
+      const main = document.createElement('main');
+      main.innerHTML = '<header><h1>Workspace</h1><div class="language-switch"><button>EN</button></div></header><section aria-busy="false">Loaded</section>';
+      main.querySelector('button').onclick = () => { document.documentElement.lang = 'en'; };
+      document.body.append(main);
+    }, 900);
+  });
+  await switchQaLocale(page, 'en');
+  assert.equal(await page.evaluate(() => window.loginLanguageClicks), 0, 'Locale changes wait for the authenticated header');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'en');
 
   assert.ok(seen.some(item => item.host === 'app'));
   assert.ok(seen.some(item => item.host === 'external'));

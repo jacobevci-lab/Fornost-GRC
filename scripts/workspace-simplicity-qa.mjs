@@ -82,7 +82,7 @@ try{
   await open(tr?'Risk Değerlendirmesi':'Risk Assessment');await expect(page.locator('#fornost-ai-panel')).toHaveCount(0);
   await page.locator('.context-ai-trigger').click();await expect(page.locator('#fornost-ai-panel')).toBeVisible();
   await expect(page.locator('#ai-governance-workspace')).toHaveCount(0);
-  await page.locator('#fornost-ai-panel button[aria-label="Kapat"]').click();
+  await page.locator('#fornost-ai-panel .fornost-ai-head button[data-escape-close]').click();
   for(const name of [tr?'Risk Değerlendirmesi':'Risk Assessment',tr?'Kanıt Otomasyonu':'Evidence Automation',tr?'Denetim Yönetimi':'Audit Management']){
    await open(name);await page.screenshot({path:`${out}/${locale}-${name}.png`});
   }
