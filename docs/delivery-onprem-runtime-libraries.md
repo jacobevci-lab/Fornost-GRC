@@ -6,7 +6,8 @@ it is separate from Node's bundled compression and TLS implementations.
 
 Keep Node 22 from the same upstream distroless image, with Debian 13 glibc,
 certificate roots and nonroot execution. Start with `base-nossl` and add only
-the four stable Debian C++ runtime packages, including their complete file
+the four stable Debian C++ runtime packages plus the security-updated libc6
+payload from the signed build stage, including their complete file
 payloads, licences, version inventory and checksums. No sid repository, custom
 native-library backport, CVE suppression or scanner severity change is used.
 The unused system OpenSSL/zlib/zstd packages are absent from the resulting image.
@@ -27,3 +28,16 @@ tests of the exact exported bundle. No data migration or hosted UI change occurs
 Sources: [Debian zlib tracker](https://security-tracker.debian.org/tracker/source-package/zlib),
 [distroless images](https://github.com/GoogleContainerTools/distroless), and the
 [blocked release evidence](https://github.com/jacobevci-lab/Fornost-GRC/actions/runs/42091431810).
+
+## Debian glibc security refresh — 9 December 2026
+
+The final-image scan detected CVE-2026-136270 in distroless libc6
+`2.41-12+deb13u5`. Debian DSA-6693-1 fixes it in `2.41-12+deb13u6`.
+The collector now requires that version or later and copies the complete libc6
+package, including its loader, libraries, licences, version metadata and file
+checksums. The final-image smoke test verifies the actual runtime glibc version
+and every file against the copied package manifest. This avoids relying on a
+metadata-only update while upstream distroless catches up. Docker/Podman runtime
+and HIGH/CRITICAL scans remain mandatory; no vulnerability exclusion was added.
+
+Source: [Debian DSA-6693-1](https://security-tracker.debian.org/tracker/DSA-6693-1).

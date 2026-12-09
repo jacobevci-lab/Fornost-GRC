@@ -27,7 +27,8 @@ FROM gcr.io/distroless/nodejs22-debian13:nonroot AS node-runtime
 
 # No shell, curl, util-linux, package manager or build tools in production.
 # Node bundles OpenSSL/zlib; the application only needs the C++ system runtime.
-# Keep Debian's CA roots/glibc, without the unused system OpenSSL/zlib chain.
+# Keep Debian's CA roots and refresh glibc from the signed, upgraded build stage,
+# without the unused system OpenSSL/zlib chain.
 FROM gcr.io/distroless/base-nossl-debian13:nonroot AS runtime
 COPY --from=node-runtime /nodejs /nodejs
 COPY --from=build /runtime-libraries/ /
