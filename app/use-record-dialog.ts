@@ -13,7 +13,12 @@ export function useRecordDialog<T extends HTMLElement = HTMLDivElement>(open:boo
    if(event.defaultPrevented||event.isComposing)return;
    const top=Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]')).filter(node=>node.getClientRects().length>0).at(-1);
    if(top!==dialog)return;
-   if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close.current();return;}
+   if(event.key==='Escape'){
+    // Native listeners on the dialog run before React's delegated input handler.
+    // Let an explicitly local, expanded combobox consume its first Escape.
+    if(event.target instanceof Element&&event.target.matches('[role="combobox"][aria-expanded="true"]')&&event.target.closest('[data-escape-local][data-escape-layer]'))return;
+    event.preventDefault();event.stopPropagation();close.current();return;
+   }
    if(event.key!=='Tab')return;
    const fields=controls(),first=fields[0],last=fields.at(-1);
    if(!first){event.preventDefault();dialog.focus();return;}

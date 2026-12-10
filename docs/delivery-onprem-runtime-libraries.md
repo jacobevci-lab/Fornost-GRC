@@ -33,9 +33,10 @@ Sources: [Debian zlib tracker](https://security-tracker.debian.org/tracker/sourc
 
 The final-image scan detected CVE-2026-136270 in distroless libc6
 `2.41-12+deb13u5`. Debian DSA-6693-1 fixes it in `2.41-12+deb13u6`.
-The collector now requires that version or later and copies the complete libc6
-package, including its loader, libraries, licences, version metadata and file
-checksums. The final-image smoke test verifies the actual runtime glibc version
+The collector now requires that version or later and downloads the exact installed
+package versions using signed Debian indexes, then extracts the complete archives.
+This includes the libc6 loader, libraries, licences, version metadata and file
+checksums; slim-image documentation exclusions cannot leave stale payload files. The final-image smoke test verifies the actual runtime glibc version
 and every file against the copied package manifest. This avoids relying on a
 metadata-only update while upstream distroless catches up. Docker/Podman runtime
 and HIGH/CRITICAL scans remain mandatory; no vulnerability exclusion was added.

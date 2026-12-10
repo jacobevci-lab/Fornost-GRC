@@ -106,6 +106,7 @@ try{
  await expect(page.locator('.risk-metrics article b').first()).toHaveCSS('font-size','17px');
  await expect(page.locator('.risk-metrics article b').first()).toHaveCSS('font-variant-numeric','tabular-nums');
  for(const lang of ['tr','en'])for(const t of ['light','dark'])for(const label of modules){
+  console.log('TYPOGRAPHY_MODULE',lang,t,label);
   await page.setViewportSize({width:1440,height:900});await switchQaLocale(page,'tr');await openQaModule(page,label);await switchQaLocale(page,lang);await theme(page,t);await waitForQaIdle(page);
   await check(page,`${label}-${lang}-${t}`);
   // All destinations also receive a narrow layout pass, including long EN labels.
