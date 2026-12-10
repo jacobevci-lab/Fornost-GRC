@@ -71,7 +71,9 @@ try{
  await expect(panel.getByRole('button',{name:'Clear filters',exact:true})).toHaveCount(0);
  emptyRegister=false;await panel.getByRole('button',{name:'Refresh',exact:true}).click();
  const expand=panel.getByRole('button',{name:'Next step · FND-QA-1',exact:true});
- await expand.focus();await page.keyboard.press('Enter');
+ // Rows can render before the refresh settles; disabled buttons cannot receive focus.
+ await expect(panel).toHaveAttribute('aria-busy','false');
+ await expect(expand).toBeEnabled();await expand.focus();await expect(expand).toBeFocused();await page.keyboard.press('Enter');
  await expect(expand).toHaveAttribute('aria-expanded','true');
  await expect(panel.locator('.capa-next')).toContainText('QA corrective action');
  await page.setViewportSize({width:390,height:900});

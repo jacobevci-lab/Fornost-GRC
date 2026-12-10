@@ -56,7 +56,22 @@ try{
  ['Audit Management',{auditName,auditType:'Internal',auditOwner:'Ops',startDate:'2026-01-01',endDate:'2026-12-31',requirementRef:'IMPORT-NEW',requirementTitle:`${tag} requirement`,owner:'Ops',businessUnit:'Ops',dueDate:'2026-12-01',status:'Başlanmadı',progress:'0'}],
  ];
  for(const [name,row] of cases){await go(name);if(name==='Vendor Management')await page.getByRole('button',{name:'Third Parties',exact:true}).click();if(name==='Audit Management'){await page.locator('.audit-card-open').filter({hasText:auditName}).click();await page.getByRole('tab',{name:'Workspace',exact:true}).click();}await openImport();await uploadRow(row);const count=(await owned()).length;await validate().click();await expect(dialog().getByRole('status').filter({hasText:'Server validation passed'})).toBeVisible();assert.equal((await owned()).length,count);await dialog().getByRole('button',{name:'Import 1 record',exact:true}).click();await expect(dialog()).toHaveCount(0);assert.equal((await owned()).length,count+1);if(name==='Vendor Management'){const vendor=page.locator('.tprm-table').getByRole('row').filter({hasText:row.title});await expect(vendor.getByRole('button',{name:'Adopt',exact:true})).toBeVisible();const snapshot=await api('/api/third-party-risk');assert.equal(snapshot.vendors.find(v=>v.name===row.title)?.status,'unmanaged');assert.ok(!snapshot.profiles.some(v=>v.name===row.title));for(const width of [1440,390]){await page.setViewportSize({width,height:1000});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)<=2);await page.screenshot({path:`${out}/vendor-inventory-${width}.png`,animations:'disabled'});}await page.setViewportSize({width:1440,height:1000});}checks.push(name+': real workbook mapping, no-write preview and atomic creation');}
- await go('Evidence Library');await expect(page.getByRole('button',{name:'Import Excel',exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Upload evidence',exact:true}).click();const evidenceFile=page.locator('.record-dialog input[type=file]');await expect(evidenceFile).toHaveAttribute('required','');await expect(evidenceFile).toHaveAttribute('accept',/xlsx/);await page.locator('.record-dialog').getByRole('button',{name:'Close dialog',exact:true}).click();checks.push('evidence retains required file upload/versioning instead of workbook-to-placeholder creation');
+ await go('Evidence Library');await expect(page.getByRole('button',{name:'Import Excel',exact:true})).toHaveCount(0);await page.getByRole('button',{name:'Upload evidence',exact:true}).click();
+ const evidenceDialog=page.locator('.record-dialog'),evidenceFile=evidenceDialog.locator('input[type=file]'),uploadEvidence=evidenceDialog.locator('.form-actions .primary');
+ await expect(evidenceFile).toHaveAttribute('accept',/xlsx/);
+ const importedControl=(await owned()).find(row=>JSON.parse(row.data_json).controlTitle===`${tag} control`);
+ assert.ok(importedControl?.record_code,'The imported control must be available for evidence intake');
+ const controlPicker=evidenceDialog.getByRole('combobox',{name:'Related controls',exact:true});
+ await controlPicker.fill(importedControl.record_code);await evidenceDialog.getByRole('option').filter({hasText:importedControl.record_code}).first().click();
+ // The hidden picker supports drag/drop; the visible action enforces a readable file.
+ await expect(uploadEvidence).toBeDisabled();
+ await evidenceFile.setInputFiles({name:'required-file.txt',mimeType:'text/plain',buffer:Buffer.from('Synthetic evidence upload guard')});
+ await expect(evidenceDialog.locator('.ev-drop code')).toHaveText(/^[a-f0-9]{64}$/);await expect(uploadEvidence).toBeEnabled();
+ await evidenceFile.setInputFiles([]);await expect(uploadEvidence).toBeDisabled();
+ let evidenceWrites=0;const observeEvidence=request=>{if(request.method()==='POST'&&new URL(request.url()).pathname==='/api/evidence')evidenceWrites++;};page.on('request',observeEvidence);
+ await evidenceDialog.locator('form').evaluate(form=>form.dispatchEvent(new Event('submit',{bubbles:true,cancelable:true})));
+ await expect(evidenceDialog).toBeVisible();assert.equal(evidenceWrites,0,'A file-less submit must not create placeholder evidence');page.off('request',observeEvidence);
+ await evidenceDialog.getByRole('button',{name:'Close dialog',exact:true}).click();checks.push('evidence requires a readable hashed file; clearing it disables upload and file-less submit does not write');
  await go('Risk Assessment');
  for(const locale of ['EN','TR']){
   await page.locator('.language-switch:visible').getByRole('button',{name:locale,exact:true}).click();await openImport(locale);await upload(valid);
