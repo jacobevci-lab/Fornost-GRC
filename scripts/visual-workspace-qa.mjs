@@ -129,7 +129,7 @@ try {
   vendorMode = 'empty';
   await page.getByRole('button', { name: 'Retry', exact: true }).click();
   await expect(page.locator('.tprm-empty').first()).toContainText('No third parties assessed yet');
-  await metricSize(page.locator('.tprm-metrics b'));
+  await metricSize(page.locator('.tprm-metrics [data-typography=metric]'));
   await page.getByRole('button', { name: 'Open third-party inventory', exact: true }).click();
   await expect(page.locator('.tprm-table')).toContainText('No third party.');
   checks.push('Vendor load failure, retry, honest empty state and inventory navigation');

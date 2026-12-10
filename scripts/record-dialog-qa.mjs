@@ -24,20 +24,28 @@ try{
      await expect(opener).toBeVisible();await opener.click();
      const dialog=page.locator('.record-dialog');await expect(dialog).toBeVisible();
      await expect(dialog.locator('input:not([type="hidden"])').first()).toBeFocused();
-     const picker=dialog.locator('.framework-picker');
+     const control=name.startsWith('Control')||name.startsWith('Kontrol');
+     const picker=dialog.locator(control?'.control-framework':'.ev-standards');
      await expect(picker).toBeVisible();
-     const checkbox=picker.locator('input[type="checkbox"]').first();
-     const size=await checkbox.boundingBox();assert.ok(size.width>=14&&size.width<=20&&size.height>=14&&size.height<=20,'Compact square checkbox');
+     if(control){
+      await expect(picker.locator('[role=status]')).toHaveCount(0);
+      const chooser=picker.getByRole('combobox').first();
+      if(await chooser.count()){
+       await chooser.focus();await expect(chooser).toHaveAttribute('aria-expanded','true');
+       await page.keyboard.press('Escape');await expect(chooser).toHaveAttribute('aria-expanded','false');await expect(dialog).toBeVisible();
+      }else await expect(picker).toContainText(locale==='tr'?'aktif çerçeve yok':'No active frameworks');
+     }else{
+      const checkbox=picker.locator('input[type="checkbox"]:enabled').first();
+      const size=await checkbox.boundingBox();assert.ok(size.width>=14&&size.width<=20&&size.height>=14&&size.height<=20,'Compact square checkbox');
+      await checkbox.check();await expect(checkbox).toBeChecked();await checkbox.uncheck();
+     }
      const geometry=await dialog.evaluate(node=>({overflow:node.scrollWidth-node.clientWidth,width:node.getBoundingClientRect().width,viewport:innerWidth}));
      if(geometry.overflow>2||geometry.width>geometry.viewport){
       await page.screenshot({path:`${out}/overflow-${locale}-${theme}-${width}.png`});
       console.log('DIALOG_OVERFLOW',locale,theme,width,name,geometry,await dialog.evaluate(node=>Array.from(node.querySelectorAll('*')).filter(child=>child.getBoundingClientRect().right>node.getBoundingClientRect().right).map(child=>({tag:child.tagName,class:child.className,width:child.getBoundingClientRect().width})).slice(0,20)));
      }
      assert.ok(geometry.overflow<=2&&geometry.width<=geometry.viewport,'No horizontal dialog overflow');
-     const colors=await picker.locator('section').first().evaluate(node=>({background:getComputedStyle(node).backgroundColor,color:getComputedStyle(node.querySelector('label')).color}));
-     if(theme==='dark'){const rgb=colors.background.match(/\d+/g).slice(0,3).map(Number);assert.ok(Math.max(...rgb)<100,'Standards cards use a dark surface');}
-     await checkbox.check();await expect(checkbox).toBeChecked();await checkbox.uncheck();
-     const contrast=await new AxeBuilder({page}).include('.record-dialog .framework-picker').withRules(['color-contrast']).analyze();
+     const contrast=await new AxeBuilder({page}).include('.record-dialog').withRules(['color-contrast']).analyze();
      assert.deepEqual(contrast.violations,[],`${locale}/${theme}/${width}/${name} contrast`);
      await page.screenshot({path:`${out}/${locale}-${theme}-${width}-${name.startsWith('Control')||name.startsWith('Kontrol')?'control':'evidence'}.png`});
      // Keyboard focus stays in the dialog and Escape closes without submitting.
@@ -46,7 +54,7 @@ try{
      assert.equal(await dialog.evaluate(node=>node.contains(document.activeElement)),true);
      await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);await expect(opener).toBeFocused();
      await opener.click();await expect(dialog).toBeVisible();
-     await dialog.locator('input[type="checkbox"]').first().focus();await page.keyboard.press('Escape');
+     await dialog.locator(control?'input[name=controlTitle]':'input[type=checkbox]:enabled').first().focus();await page.keyboard.press('Escape');
      await expect(dialog).toHaveCount(0);await expect(opener).toBeFocused();
     }
    }

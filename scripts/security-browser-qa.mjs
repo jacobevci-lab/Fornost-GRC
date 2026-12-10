@@ -24,7 +24,7 @@ try {
  await expect(page.locator('.risk-analysis-disclosure')).toBeVisible();
  await page.locator('.context-ai-trigger').click();
  await expect(page.locator('#fornost-ai-panel')).toBeVisible();
- await page.locator('#fornost-ai-panel button[aria-label="Kapat"]').click();
+ await page.locator('#fornost-ai-panel .fornost-ai-head button[data-escape-close]').click();
  await page.reload({waitUntil:'domcontentloaded'});
  await expect(page.locator('.shell')).toBeVisible();
  assert.deepEqual(errors,[]);

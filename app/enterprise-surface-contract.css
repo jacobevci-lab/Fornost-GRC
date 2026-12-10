@@ -28,7 +28,7 @@ body{overflow-x:hidden}
 .local-user-list>div{grid-template-columns:minmax(180px,1.4fr) minmax(90px,.65fr) minmax(110px,.75fr) minmax(120px,1fr) auto!important;align-items:center;min-width:0}.local-user-identity{display:flex;min-width:0;flex-direction:column;gap:4px}.local-user-identity small{overflow:hidden;text-overflow:ellipsis;color:var(--ws-muted)!important}.local-user-list select{width:100%;min-width:0;height:34px;border:1px solid var(--ws-line-strong);border-radius:7px;background:var(--ws-surface);color:var(--ws-ink)}.local-user-security{color:var(--ws-muted)!important}.local-user-list button{height:34px;padding:0 12px;border:1px solid var(--ws-line);border-radius:7px;background:var(--ws-surface-2);color:var(--ws-ink)}
 
 /* Ask Fornost uses the same petrol/teal system as the main workspace. */
-.fornost-ai-launcher{right:22px!important;bottom:22px!important;border:1px solid color-mix(in srgb,var(--ws-brand) 58%,var(--ws-line))!important;background:var(--ws-brand)!important;background-image:none!important;color:#fff!important;box-shadow:0 16px 42px color-mix(in srgb,var(--ws-brand) 22%,transparent)!important}
+.fornost-ai-launcher{right:22px!important;bottom:22px!important;border:1px solid color-mix(in srgb,var(--ws-brand) 58%,var(--ws-line))!important;background:var(--ws-brand)!important;background-image:none!important;color:var(--ws-on-primary)!important;box-shadow:0 16px 42px color-mix(in srgb,var(--ws-brand) 22%,transparent)!important}
 .fornost-ai-launcher i{border-color:rgba(255,255,255,.25)!important}
 .fornost-ai-panel{right:22px!important;bottom:78px!important;border:1px solid var(--ws-line-strong)!important;background:var(--ws-surface)!important;color:var(--ws-ink)!important;box-shadow:0 28px 80px rgba(4,18,18,.28)!important;backdrop-filter:blur(22px)}
 .fornost-ai-panel.is-compact,.fornost-ai-panel.is-workspace{width:min(450px,calc(100vw - 32px))!important;height:min(720px,calc(100dvh - 104px))!important}
@@ -46,7 +46,7 @@ body{overflow-x:hidden}
 .fornost-ai-message footer span,.fornost-ai-notice{background:var(--ws-brand-soft)!important;color:var(--ws-brand-2)!important}
 .fornost-ai-compose textarea,.fornost-ai-settings input,.fornost-ai-settings select,.fornost-ai-settings textarea{border-color:var(--ws-line-strong)!important;background:var(--ws-surface)!important;color:var(--ws-ink)!important}
 .fornost-ai-compose textarea:focus,.fornost-ai-settings input:focus,.fornost-ai-settings select:focus,.fornost-ai-settings textarea:focus{border-color:var(--ws-brand)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ws-brand) 14%,transparent)!important}
-.fornost-ai-compose button,.fornost-ai-settings-actions button{background:var(--ws-brand)!important;color:#fff!important}.fornost-ai-settings-actions button.secondary{border:1px solid var(--ws-line)!important;background:var(--ws-surface-2)!important;color:var(--ws-ink)!important}
+.fornost-ai-compose button,.fornost-ai-settings-actions button{background:var(--ws-brand)!important;color:var(--ws-on-primary)!important}.fornost-ai-settings-actions button.secondary{border:1px solid var(--ws-line)!important;background:var(--ws-surface-2)!important;color:var(--ws-ink)!important}
 .fornost-ai-security-note{border-color:color-mix(in srgb,var(--ws-positive) 32%,var(--ws-line))!important;background:color-mix(in srgb,var(--ws-positive) 9%,var(--ws-surface))!important;color:var(--ws-ink)!important}
 .fornost-ai-panel>:not(.fornost-ai-head):not(.fornost-ai-tabs){flex:1 1 auto;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 
@@ -62,7 +62,7 @@ body{overflow-x:hidden}
 :where([class^="ai-"],[class^="fornost-ai-"]) :where(input,select,textarea):focus{outline:0!important;border-color:var(--ws-brand)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ws-brand) 14%,transparent)!important}
 :where([class^="ai-"],[class^="fornost-ai-"]) :where(button,a){border-color:var(--ws-line)!important;background:var(--ws-surface-2)!important;color:var(--ws-muted)!important;box-shadow:none!important}
 :where([class^="ai-"],[class^="fornost-ai-"]) :where(button,a):hover{border-color:var(--ws-brand)!important;background:var(--ws-brand-soft)!important;color:var(--ws-brand-2)!important}
-:where([class^="ai-"],[class^="fornost-ai-"]) :where(button.active,button[type="submit"]){border-color:var(--ws-brand)!important;background:var(--ws-brand)!important;color:#fff!important}
+:where([class^="ai-"],[class^="fornost-ai-"]) :where(button.active,button[type="submit"]){border-color:var(--ws-brand)!important;background:var(--ws-brand)!important;color:var(--ws-on-primary)!important}
 
 :where(.ai-access-stats,.ai-risk-summary,.ai-vendor-stats,.ai-release-stats,.ai-impact-stats,.ai-inventory-stats,.ai-incident-stats,.ai-evidence-stats,.ai-resilience-stats,.ai-dataset-stats,.fornost-ai-feedback-summary,.fornost-ai-knowledge-summary,.fornost-ai-budget-profiles,.fornost-ai-panel .stats)>article,
 :where(.ai-access-list,.ai-risk-list,.ai-vendor-list,.ai-release-list,.ai-impact-list,.ai-inventory-list,.ai-incident-list,.ai-evidence-list,.ai-resilience-list,.ai-dataset-list,.fornost-ai-governance-list,.fornost-ai-agent-runs,.fornost-ai-feedback-list,.fornost-ai-audit-list,.fornost-ai-panel .list)>article{min-width:0!important;border-color:var(--ws-line)!important;background:var(--ws-surface)!important;color:var(--ws-ink)!important;box-shadow:var(--ws-shadow)!important}
@@ -100,7 +100,7 @@ html[data-theme="dark"] :where(.auth-card,.settings-card,.integration-hub,.integ
 :where(.rap-page,.continuity-page,.plm-page,.tprm-page,.ri-page,.incident-page,.finding-page,.ea-page,.connected-grc)
   :where(button,a){max-width:100%;overflow-wrap:anywhere}
 :where(.rap-page,.continuity-page,.plm-page,.tprm-page,.ri-page,.incident-page,.finding-page,.ea-page,.connected-grc)
-  :where(form footer button:last-child,.primary,button[type="submit"]){border-color:var(--ws-brand)!important;background:var(--ws-brand)!important;background-image:none!important;color:#fff!important;box-shadow:none!important}
+  :where(form footer button:last-child,.primary,button[type="submit"]){border-color:var(--ws-brand)!important;background:var(--ws-brand)!important;background-image:none!important;color:var(--ws-on-primary)!important;box-shadow:none!important}
 :where(.rap-page,.continuity-page,.plm-page,.tprm-page,.ri-page,.incident-page,.finding-page,.ea-page,.connected-grc)
   :where(form footer button.secondary,form footer button:first-child,button.secondary){border-color:var(--ws-line)!important;background:var(--ws-surface-2)!important;color:var(--ws-muted)!important}
 :where(.rap-page,.continuity-page,.plm-page,.tprm-page,.ri-page,.incident-page,.finding-page,.ea-page,.connected-grc)
@@ -110,7 +110,7 @@ html[data-theme="dark"] :where(.auth-card,.settings-card,.integration-hub,.integ
 :where(.audit-overview,.audit-card,.audit-detail-head,.audit-detail-kpis article,.soc2-period-card,.audit-scope-grid article,.soc2-work-table,.soc2-findings article){border-color:var(--ws-line)!important;background-color:var(--ws-surface)!important;color:var(--ws-ink)!important;box-shadow:var(--ws-shadow)!important}
 :where(.audit-overview,.audit-card,.audit-detail-head,.audit-detail-kpis,.soc2-period-card,.audit-scope-grid,.soc2-work-table,.soc2-findings) :where(h2,h3,h4,b,strong,dd){color:var(--ws-ink)!important;overflow-wrap:anywhere}
 :where(.audit-overview,.audit-card,.audit-detail-head,.audit-detail-kpis,.soc2-period-card,.audit-scope-grid,.soc2-work-table,.soc2-findings) :where(p,small,span,dt){color:var(--ws-muted);overflow-wrap:anywhere}
-.audit-workspace-tabs{border-color:var(--ws-line)!important;background:var(--ws-surface)!important}.audit-workspace-tabs button:hover{background:var(--ws-surface-2)!important;color:var(--ws-ink)!important}.audit-workspace-tabs button.active{background:var(--ws-brand)!important;background-image:none!important;color:#fff!important;box-shadow:none!important}
+.audit-workspace-tabs{border-color:var(--ws-line)!important;background:var(--ws-surface)!important}.audit-workspace-tabs button:hover{background:var(--ws-surface-2)!important;color:var(--ws-ink)!important}.audit-workspace-tabs button.active{background:var(--ws-brand)!important;background-image:none!important;color:var(--ws-on-primary)!important;box-shadow:none!important}
 .audit-progress>span,.audit-card-progress>span{background:var(--ws-line)!important}.audit-progress i,.audit-card-progress i{background:var(--ws-positive)!important;background-image:none!important}.audit-links span,.audit-count-chip{background:var(--ws-brand-soft)!important;color:var(--ws-brand-2)!important}
 .soc2-period-card dl div,.audit-card footer,.soc2-findings footer{border-color:var(--ws-line)!important}.soc2-findings p{background:var(--ws-surface-2)!important;color:var(--ws-muted)!important}.soc2-findings p b{color:var(--ws-ink)!important}
 
@@ -138,3 +138,165 @@ html[data-theme="dark"] :where(.auth-card,.settings-card,.integration-hub,.integ
 .module-head{flex-wrap:wrap;gap:16px}
 .module-head>div{min-width:0}
 .module-head h2{overflow-wrap:anywhere}
+
+/* Enterprise anatomy: a single frame per KPI and the existing domain's semantic tone. */
+html body :is(.executive-dashboard-kpis,.risk-metrics,.module-overview>div,.work-metrics,.rap-metrics,.continuity-kpis,.plm-metrics,.tprm-metrics,.ri-metrics,.incident-kpis,.finding-kpis,.connected-kpis,.mw2-metrics,.ag-kpis,.policy-kpis,.audit-kpis,.audit-portfolio-kpis,.ic-kpis,.ec-kpis,.audit-detail-kpis,.report-summary){border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;gap:12px!important}
+html body .module-overview{border:0!important;box-shadow:none!important;background:transparent!important;overflow:visible}
+html body .module-overview>header{padding-inline:0!important;background:transparent!important}
+html body :is(.kpi, .executive-kpi, .command-stat, .risk-metrics>article,
+  .module-overview>div>article, .rap-metrics>article, .rap-metrics>div,
+  .continuity-kpis>article, .plm-metrics>article, .tprm-metrics>article,
+  .ri-metrics>article, .incident-kpis>article, .finding-kpis>button,
+  .connected-kpis>article, .mw2-metrics>article, .mw2-metrics>button, .work-metrics>article,
+  .ag-kpis>button, .policy-kpis>article, .audit-kpis>article,
+  .audit-portfolio-kpis>section, .apw-metric, .ic-kpis>div, .ec-kpis>button,
+  .audit-detail-kpis>article, .audit-evidence-metrics>article,
+  .audit-readiness-metrics>article, .audit-readiness-metrics>button,
+  .control-assurance-kpis>article, .eql-health>article, .eql-metrics>article,
+  .ea-stats>article, .ca-metrics>article, .eh-metrics>article,
+  .ai-decision-metrics>article, .ai-inventory-stats>article, .ai-metric-grid>article,
+  .fornost-ai-metric-grid>article, .ai-control-summary>article,
+  .settings-security-overview>div, .soc2-status-grid>article,
+  .rg-summary>button, [data-density="metric-card"]){--metric-tone:var(--ws-brand);position:relative;overflow:hidden;border:1px solid var(--ws-line)!important;border-radius:8px!important;background:var(--ws-surface)!important;box-shadow:var(--ws-shadow)!important;text-align:start}
+html body :is(.kpi, .executive-kpi, .command-stat, .risk-metrics>article,
+  .module-overview>div>article, .rap-metrics>article, .rap-metrics>div,
+  .continuity-kpis>article, .plm-metrics>article, .tprm-metrics>article,
+  .ri-metrics>article, .incident-kpis>article, .finding-kpis>button,
+  .connected-kpis>article, .mw2-metrics>article, .mw2-metrics>button, .work-metrics>article,
+  .ag-kpis>button, .policy-kpis>article, .audit-kpis>article,
+  .audit-portfolio-kpis>section, .apw-metric, .ic-kpis>div, .ec-kpis>button,
+  .audit-detail-kpis>article, .audit-evidence-metrics>article,
+  .audit-readiness-metrics>article, .audit-readiness-metrics>button,
+  .control-assurance-kpis>article, .eql-health>article, .eql-metrics>article,
+  .ea-stats>article, .ca-metrics>article, .eh-metrics>article,
+  .ai-decision-metrics>article, .ai-inventory-stats>article, .ai-metric-grid>article,
+  .fornost-ai-metric-grid>article, .ai-control-summary>article,
+  .settings-security-overview>div, .soc2-status-grid>article,
+  .rg-summary>button, [data-density="metric-card"]):is(.positive,.ready,.ok){--metric-tone:var(--ws-positive)}
+html body :is(.kpi, .executive-kpi, .command-stat, .risk-metrics>article,
+  .module-overview>div>article, .rap-metrics>article, .rap-metrics>div,
+  .continuity-kpis>article, .plm-metrics>article, .tprm-metrics>article,
+  .ri-metrics>article, .incident-kpis>article, .finding-kpis>button,
+  .connected-kpis>article, .mw2-metrics>article, .mw2-metrics>button, .work-metrics>article,
+  .ag-kpis>button, .policy-kpis>article, .audit-kpis>article,
+  .audit-portfolio-kpis>section, .apw-metric, .ic-kpis>div, .ec-kpis>button,
+  .audit-detail-kpis>article, .audit-evidence-metrics>article,
+  .audit-readiness-metrics>article, .audit-readiness-metrics>button,
+  .control-assurance-kpis>article, .eql-health>article, .eql-metrics>article,
+  .ea-stats>article, .ca-metrics>article, .eh-metrics>article,
+  .ai-decision-metrics>article, .ai-inventory-stats>article, .ai-metric-grid>article,
+  .fornost-ai-metric-grid>article, .ai-control-summary>article,
+  .settings-security-overview>div, .soc2-status-grid>article,
+  .rg-summary>button, [data-density="metric-card"]):is(.warning,.attention,.warn){--metric-tone:var(--ws-warning)}
+html body :is(.kpi, .executive-kpi, .command-stat, .risk-metrics>article,
+  .module-overview>div>article, .rap-metrics>article, .rap-metrics>div,
+  .continuity-kpis>article, .plm-metrics>article, .tprm-metrics>article,
+  .ri-metrics>article, .incident-kpis>article, .finding-kpis>button,
+  .connected-kpis>article, .mw2-metrics>article, .mw2-metrics>button, .work-metrics>article,
+  .ag-kpis>button, .policy-kpis>article, .audit-kpis>article,
+  .audit-portfolio-kpis>section, .apw-metric, .ic-kpis>div, .ec-kpis>button,
+  .audit-detail-kpis>article, .audit-evidence-metrics>article,
+  .audit-readiness-metrics>article, .audit-readiness-metrics>button,
+  .control-assurance-kpis>article, .eql-health>article, .eql-metrics>article,
+  .ea-stats>article, .ca-metrics>article, .eh-metrics>article,
+  .ai-decision-metrics>article, .ai-inventory-stats>article, .ai-metric-grid>article,
+  .fornost-ai-metric-grid>article, .ai-control-summary>article,
+  .settings-security-overview>div, .soc2-status-grid>article,
+  .rg-summary>button, [data-density="metric-card"]):is(.danger,.critical,.risk-critical){--metric-tone:var(--ws-danger)}
+html body :is(.kpi, .executive-kpi, .command-stat, .risk-metrics>article,
+  .module-overview>div>article, .rap-metrics>article, .rap-metrics>div,
+  .continuity-kpis>article, .plm-metrics>article, .tprm-metrics>article,
+  .ri-metrics>article, .incident-kpis>article, .finding-kpis>button,
+  .connected-kpis>article, .mw2-metrics>article, .mw2-metrics>button, .work-metrics>article,
+  .ag-kpis>button, .policy-kpis>article, .audit-kpis>article,
+  .audit-portfolio-kpis>section, .apw-metric, .ic-kpis>div, .ec-kpis>button,
+  .audit-detail-kpis>article, .audit-evidence-metrics>article,
+  .audit-readiness-metrics>article, .audit-readiness-metrics>button,
+  .control-assurance-kpis>article, .eql-health>article, .eql-metrics>article,
+  .ea-stats>article, .ca-metrics>article, .eh-metrics>article,
+  .ai-decision-metrics>article, .ai-inventory-stats>article, .ai-metric-grid>article,
+  .fornost-ai-metric-grid>article, .ai-control-summary>article,
+  .settings-security-overview>div, .soc2-status-grid>article,
+  .rg-summary>button, [data-density="metric-card"]):is(.neutral,[data-unknown="true"]){--metric-tone:var(--ws-muted)}
+html body :is(.kpi, .executive-kpi, .command-stat, .risk-metrics>article,
+  .module-overview>div>article, .rap-metrics>article, .rap-metrics>div,
+  .continuity-kpis>article, .plm-metrics>article, .tprm-metrics>article,
+  .ri-metrics>article, .incident-kpis>article, .finding-kpis>button,
+  .connected-kpis>article, .mw2-metrics>article, .mw2-metrics>button, .work-metrics>article,
+  .ag-kpis>button, .policy-kpis>article, .audit-kpis>article,
+  .audit-portfolio-kpis>section, .apw-metric, .ic-kpis>div, .ec-kpis>button,
+  .audit-detail-kpis>article, .audit-evidence-metrics>article,
+  .audit-readiness-metrics>article, .audit-readiness-metrics>button,
+  .control-assurance-kpis>article, .eql-health>article, .eql-metrics>article,
+  .ea-stats>article, .ca-metrics>article, .eh-metrics>article,
+  .ai-decision-metrics>article, .ai-inventory-stats>article, .ai-metric-grid>article,
+  .fornost-ai-metric-grid>article, .ai-control-summary>article,
+  .settings-security-overview>div, .soc2-status-grid>article,
+  .rg-summary>button, [data-density="metric-card"])::after{content:""!important;display:block!important;position:absolute;inset:auto 0 0;height:2px;background:var(--metric-tone)!important;border:0!important;border-radius:0;pointer-events:none}
+html body :is(.kpi, .executive-kpi, .command-stat, .risk-metrics>article,
+  .module-overview>div>article, .rap-metrics>article, .rap-metrics>div,
+  .continuity-kpis>article, .plm-metrics>article, .tprm-metrics>article,
+  .ri-metrics>article, .incident-kpis>article, .finding-kpis>button,
+  .connected-kpis>article, .mw2-metrics>article, .mw2-metrics>button, .work-metrics>article,
+  .ag-kpis>button, .policy-kpis>article, .audit-kpis>article,
+  .audit-portfolio-kpis>section, .apw-metric, .ic-kpis>div, .ec-kpis>button,
+  .audit-detail-kpis>article, .audit-evidence-metrics>article,
+  .audit-readiness-metrics>article, .audit-readiness-metrics>button,
+  .control-assurance-kpis>article, .eql-health>article, .eql-metrics>article,
+  .ea-stats>article, .ca-metrics>article, .eh-metrics>article,
+  .ai-decision-metrics>article, .ai-inventory-stats>article, .ai-metric-grid>article,
+  .fornost-ai-metric-grid>article, .ai-control-summary>article,
+  .settings-security-overview>div, .soc2-status-grid>article,
+  .rg-summary>button, [data-density="metric-card"])::before{content:""!important;display:block!important;position:absolute;inset:12px 12px auto auto;width:6px;height:6px;background:var(--metric-tone)!important;border:0!important;border-radius:50%;pointer-events:none}
+html body .executive-kpi-label{padding-right:14px}.executive-kpi-label .kpi-arrow{display:none}
+html body .metric-reading{display:flex!important;flex-direction:row!important;flex-wrap:wrap;align-items:baseline!important;gap:6px;margin:6px 0!important;color:var(--ws-ink)!important}
+html body .metric-reading>strong{margin:0!important}
+html body .metric-context{display:inline!important;margin:0!important;color:var(--ws-muted)!important}
+html body .kpi{display:flex;flex-direction:column;gap:5px}.kpi>span:first-child{padding-right:14px}
+/* Main content precedes the properties rail at both wide and narrow widths. */
+.record-dossier-container{container-type:inline-size;min-width:0;width:100%}
+.record-dossier{display:grid;grid-template-columns:minmax(0,1fr) 290px;align-items:start;gap:20px}
+.dossier-main{min-width:0;overflow-wrap:anywhere;display:grid;gap:12px;container-type:inline-size}
+html body aside.dossier-properties{position:static!important;height:auto!important;min-height:0!important;align-self:start!important;overflow:visible!important;min-width:0;padding:12px;border:1px solid var(--ws-line)!important;border-radius:8px;background:var(--ws-surface-secondary)!important;color:var(--ws-ink);overflow-wrap:anywhere}
+html body .dossier-properties h4{margin:0 0 10px}
+html body .dossier-properties dl{display:block!important;max-width:none!important;margin:0!important}
+html body .dossier-properties dl>div{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:4px!important;padding:9px 0!important;border:0;border-bottom:1px solid var(--ws-line)}
+html body .dossier-properties dd{margin:0!important;text-align:start!important;color:var(--ws-ink)!important}
+html body .dossier-properties dt{color:var(--ws-muted)!important}
+.dossier-governance{display:grid;gap:10px}.dossier-description p{white-space:pre-wrap;margin:0}
+html body .record-workspace{grid-template-columns:minmax(145px,180px) minmax(0,1fr)}
+html body .record-workspace .record-inspector{padding:16px;container-type:inline-size}
+html body .finding-detail-grid{display:block!important}.finding-detail-grid>section{min-width:0}
+html body :is(.plm-modal,.tprm-modal):has(.record-dossier){width:min(1140px,calc(100vw - 32px));max-width:calc(100vw - 32px)}
+html body dialog.capa-drawer:has(.record-dossier){width:min(1140px,calc(100vw - 32px))!important;max-width:calc(100vw - 32px)!important;inset:0;margin:auto;height:fit-content;max-height:90dvh}
+html body dialog.capa-drawer>.finding-detail{width:100%!important;max-width:100%!important;box-sizing:border-box}
+@container(max-width:760px){.record-dossier{grid-template-columns:minmax(0,1fr)}}
+@container(max-width:700px){.dossier-main .business-context-stages{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:900px){html body .record-workspace{grid-template-columns:minmax(0,1fr)}.record-workspace .record-master{display:none}}
+/* Cap editable settings content, never navigation or read-only operational tables. */
+html body :is(.settings-fields,.integration-fields,.ai-settings-layout,.ai-settings-page>section,.ai-privacy-settings){width:100%;max-width:780px;box-sizing:border-box}
+html body :is(.settings-card,.integration-card):has(input,select,textarea){max-width:780px}
+/* Identity styles preserve the existing navigation handlers and authorization checks. */
+html body :is(.code,.record-code,[data-typography="code"]):not(pre){display:inline-flex;align-items:center;width:fit-content;max-width:100%;border:1px solid var(--ws-line)!important;border-radius:4px;background:var(--ws-surface-secondary)!important;color:var(--ws-brand-2)!important;text-decoration:none;overflow-wrap:anywhere}
+html body :is(button.code,a.code,.record-code-link):hover{border-color:var(--ws-brand)!important;color:var(--ws-brand)!important;background:var(--ws-brand-soft)!important}
+html body :is(.table-wrap,.apw-table,.ag-table,.plm-table,.tprm-table,.finding-table,.incident-table) tbody tr{transition:background-color 120ms ease,box-shadow 120ms ease}
+html body :is(.table-wrap,.apw-table,.ag-table,.plm-table,.tprm-table,.finding-table,.incident-table) tbody tr:is(:hover,:focus-within){background:var(--ws-brand-soft)!important;box-shadow:inset 2px 0 var(--ws-brand)}
+.loading-skeleton{display:grid;gap:10px;width:min(100%,780px);padding:12px;box-sizing:border-box}
+.loading-skeleton>span[aria-hidden]{height:12px;border-radius:4px;background:linear-gradient(90deg,var(--ws-surface-secondary),var(--ws-line),var(--ws-surface-secondary));background-size:200% 100%;animation:enterprise-shimmer 1.6s linear infinite}
+.loading-skeleton>span[aria-hidden]:nth-child(3){width:80%}.loading-skeleton>span[aria-hidden]:last-child{width:60%}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+@keyframes enterprise-shimmer{to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.loading-skeleton>span[aria-hidden]{animation:none}html body table tbody tr{transition:none}}
+html body :is(.rap-metrics,.continuity-kpis,.plm-metrics,.tprm-metrics,.ri-metrics,.incident-kpis,.finding-kpis,.ag-kpis,.audit-portfolio-kpis)>:is(article,button,section){display:flex!important;flex-direction:column!important;align-items:stretch;gap:6px}
+html body :is(.rap-metrics,.continuity-kpis,.plm-metrics,.tprm-metrics,.ri-metrics,.incident-kpis,.finding-kpis,.ag-kpis,.audit-portfolio-kpis)>:is(article,button,section)>span:not(.metric-reading){order:-1;margin:0!important;padding-right:14px}
+html body :is(.rap-metrics,.continuity-kpis,.plm-metrics,.tprm-metrics,.ri-metrics,.incident-kpis,.finding-kpis,.ag-kpis,.audit-portfolio-kpis)>:is(article,button,section)>:is(b,strong){margin:0!important}
+
+/* Standalone public routes share the workspace tokens. */
+html[data-theme] body .exchange{--ex-bg:var(--ws-surface);--ex-ink:var(--ws-ink);--ex-line:var(--ws-line);--ex-accent:var(--ws-brand)}
+html body .ex-public{border-color:var(--ws-line);box-shadow:var(--ws-shadow)}
+html body .ag-workspace .ag-nav{display:flex!important;flex-flow:row nowrap!important;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:thin;padding:4px;border:1px solid var(--ws-line);border-radius:8px;background:var(--ws-surface)}
+html body .ag-workspace .ag-nav>button{flex:0 0 auto;width:auto!important;white-space:nowrap}
+@media(min-width:1100px){html body :is(.ic-panes,.audit-portfolio.apw){grid-template-columns:180px minmax(0,1fr)!important}html body .incident-dossier{padding:16px}}
+
+html body .ag-workspace .ag-nav>button{background:var(--ws-surface)!important;color:var(--ws-ink)!important;border-color:var(--ws-line)!important}
+html body .ag-workspace .ag-nav>button[aria-current="page"]{background:var(--ws-brand)!important;color:var(--ws-on-primary)!important;border-color:var(--ws-brand)!important}

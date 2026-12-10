@@ -1,4 +1,3 @@
-import { revealAiWorkspace } from "./qa-ai-workspaces.mjs";
 import { chromium, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
@@ -11,8 +10,8 @@ const browser = await chromium.launch({ executablePath: process.env.QA_CHROMIUM_
 const context = await browser.newContext({ viewport: { width: 1536, height: 960 } });
 const page = await context.newPage(); page.setDefaultTimeout(10000);
 const results = [], errors = [], pending = new Set();
-const languages = ['tr', 'en'], themes = ['light', 'dark'], widths = [1536, 1024, 390];
-const expectedModules = 29;
+const languages = ['tr', 'en'], themes = ['light', 'dark'], widths = (process.env.QA_MATRIX_WIDTHS || "1440,1024,390").split(",").map(Number);
+const expectedModules = 30;
 const expectedViews = expectedModules * languages.length * themes.length * widths.length;
 page.on('pageerror', error => errors.push(error.message));
 page.on('request', request => { if (request.method() === 'GET' && request.url().startsWith(`${base}/api/`)) pending.add(request); });
@@ -51,7 +50,7 @@ try {
     for (const theme of themes) {
       if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('.theme-toggle:visible').click();
       for (const width of widths) {
-        await page.setViewportSize({ width, height: 960 });
+        await page.setViewportSize({ width, height: width===390?844:900 });
         for (const [index, label] of labels.entries()) {
           const id = `${language}-${theme}-${width}-${String(index + 1).padStart(2, '0')}`;
           const result = { id, language, theme, width, label, passed: false };
@@ -59,15 +58,12 @@ try {
             await open(label);
             if (await page.locator('html').getAttribute('data-theme') !== theme) await page.locator('.theme-toggle:visible').click();
             await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-            if ((label === 'AI Governance' || label === 'AI Yönetişimi') && width === 1536) {
-              const chooser = page.locator('.ai-section-picker');
-              await chooser.locator(':scope>summary').click();
-              const inventory = language === 'tr' ? 'AI Envanteri' : 'AI Inventory';
-              await revealAiWorkspace(page,inventory);await expect(chooser.getByRole('button', { name: inventory, exact: true })).toBeVisible();
-              result.aiWorkspaces = await chooser.locator('.fornost-ai-tabs button').allTextContents();
-              assert.equal(result.aiWorkspaces.length, 34);
-              await chooser.screenshot({ path: `${out}/${id}-ai-navigation.png` });
-              await chooser.locator(':scope>summary').click();
+            if ((label === 'AI Governance' || label === 'AI Yönetişimi') && width === 1440) {
+              const chooser = page.locator('.ag-nav');
+              await expect(chooser).toBeVisible();
+              result.aiWorkspaces = await chooser.locator('button').allTextContents();
+              assert.equal(result.aiWorkspaces.length, 5);
+
             }
             result.dom = await page.locator('main').evaluate(main => {
               const visible = node => {
@@ -92,13 +88,13 @@ try {
                 primaryActions: buttons.filter(node => node.classList.contains('primary')).length,
               };
             });
-            await page.screenshot({ path: `${out}/${id}.png`, fullPage: true, animations: 'disabled' });
+            if (index===0 || /Risk Assessment|Risk Değerlendirmesi|System Settings|Sistem Ayarları/.test(label)) await page.screenshot({ path: `${out}/${id}.png`, fullPage: true, animations: 'disabled' });
             assert.ok(result.dom.pageOverflow <= 2, `${label}: page overflow ${result.dom.pageOverflow}px`);
             assert.deepEqual(result.dom.invalidLinks, [], `${label}: invalid or unnamed links`);
             assert.deepEqual(result.dom.unnamedButtons, [], `${label}: unnamed controls`);
             result.passed = true;
           } catch (error) {
-            result.error = error.message;
+            result.error = error.message; console.error("ENTERPRISE_UI_FINDING",id,label,error.message);
             await page.screenshot({ path: `${out}/${id}-failure.png`, fullPage: true, animations: 'disabled' }).catch(() => {});
           } finally {
             const close = page.locator('#fornost-ai-panel .fornost-ai-head button[data-escape-close]');

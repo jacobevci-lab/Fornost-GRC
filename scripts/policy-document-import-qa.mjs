@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
-import {createQaContext,waitForQaIdle} from './qa-browser-harness.mjs';
+import {createQaContext,waitForQaIdle,switchQaLocale,openQaModule} from './qa-browser-harness.mjs';
 import {qaPassword} from './qa-credentials.mjs';
 
 const base='http://127.0.0.1:4173',tag=Date.now(),owner='qa-admin@fornost.test';
@@ -27,9 +27,11 @@ const page=await context.newPage();page.setDefaultTimeout(20000);
 const docxType='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
 async function login(ctx,email){const r=await ctx.request.post(base+'/api/auth',{headers:{origin:base},data:{action:'login',email,password:qaPassword()}});assert.equal(r.status(),200);}
 async function open(){
+ // Finish reads from the linked risk before loading the next import document.
+ await waitForQaIdle(page);
  await page.goto(base);await expect(page.locator('.shell')).toBeVisible();
- await page.locator('.language-switch:visible').getByRole('button',{name:'EN',exact:true}).click();
- await page.locator('nav button[aria-label="Policy Center"]').evaluate(b=>b.click());
+ await switchQaLocale(page,'en');
+ await openQaModule(page,'Policy Center');
  await page.getByRole('button',{name:'Import Word / PDF',exact:true}).click();
  return page.getByRole('dialog',{name:'Import a policy document'});
 }

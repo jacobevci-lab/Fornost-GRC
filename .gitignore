@@ -60,3 +60,7 @@ __pycache__/
 
 # Local browser QA evidence (published as CI artifacts)
 /*-qa-artifacts/
+
+/enterprise-ui-matrix-artifacts/
+
+/dashboard-design-preview/

@@ -101,7 +101,8 @@ try {
   await page.reload();
   const kpis = dashboard.locator(".executive-kpi");
   await expect(kpis).toHaveCount(6);
-  await expect(kpis.filter({hasText:"High & Critical Risk"})).toContainText("3 / 3");
+  await expect(kpis.filter({hasText:"High & Critical Risk"}).locator("[data-typography=metric]")).toHaveText("3");
+  await expect(kpis.filter({hasText:"High & Critical Risk"}).locator(".metric-context")).toHaveText("/ 3");
   await expect(kpis.filter({hasText:"High & Critical Risk"})).toHaveClass(/risk-critical/);
   await expect(kpis.filter({hasText:"Compliance Health"})).toContainText("50%");
   await expect(dashboard.locator(".compliance-portfolio-panel")).toContainText("2 active frameworks");
@@ -185,12 +186,12 @@ try {
     const typography = await dashboard.evaluate(root => {
       const visible = selector => [...root.querySelectorAll(selector)].filter(el => el.checkVisibility());
       const size = selector => visible(selector).map(el => parseFloat(getComputedStyle(el).fontSize));
-      const roleText = visible(".executive-dashboard-header h2,.report-chart h3,.domain-link,.executive-kpi>strong");
+      const roleText = visible(".executive-dashboard-header h2,.report-chart h3,.domain-link,.executive-kpi [data-typography=metric]");
       return {
         sameFamily: roleText.every(el => getComputedStyle(el).fontFamily === getComputedStyle(document.body).fontFamily),
         title: size(".executive-dashboard-header h2"),
         panels: size(".report-chart h3,.domain-link"),
-        metrics: size(".executive-kpi>strong"),
+        metrics: size(".executive-kpi [data-typography=metric]"),
       };
     });
     assert.deepEqual(typography, {sameFamily:true,title:[13],panels:Array(6).fill(13),metrics:Array(6).fill(17)}, JSON.stringify({width,theme,typography}));

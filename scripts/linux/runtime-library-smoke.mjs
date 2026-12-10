@@ -16,8 +16,21 @@ for (const path of ['/bin/sh', '/bin/bash', '/usr/bin/apt', '/usr/bin/dpkg']) {
 }
 const inventory = readdirSync('/var/lib/dpkg/status.d').filter(name => !name.endsWith('.md5sums'))
   .map(name => readFileSync(`/var/lib/dpkg/status.d/${name}`, 'utf8'));
-for (const name of ['libgcc-s1', 'libstdc++6', 'libgomp1', 'gcc-14-base']) {
+for (const name of ['libc6', 'libgcc-s1', 'libstdc++6', 'libgomp1', 'gcc-14-base']) {
   assert.ok(inventory.some(entry => entry.split('\n').includes(`Package: ${name}`)), `Missing inventory: ${name}`);
+}
+// Validate the copied glibc payload, not just a patched version label.
+const libcEntries = inventory.filter(entry => entry.split('\n').includes('Package: libc6'));
+assert.equal(libcEntries.length, 1, 'Ambiguous glibc inventory');
+const libcVersion = libcEntries[0].match(/^Version: (.+)$/m)?.[1];
+assert.ok(libcVersion, 'Missing glibc version');
+assert.equal(libcVersion.split('-')[0], process.report.getReport().header.glibcVersionRuntime);
+const libcManifest = readFileSync('/var/lib/dpkg/status.d/libc6.md5sums', 'utf8').trim().split('\n');
+assert.ok(libcManifest.length > 0);
+for (const entry of libcManifest) {
+  const match = entry.match(/^([a-f0-9]{32})  (.+)$/);
+  assert.ok(match, 'Invalid glibc file manifest');
+  assert.equal(createHash('md5').update(readFileSync('/' + match[2])).digest('hex'), match[1], `glibc payload mismatch: ${match[2]}`);
 }
 for (const name of ['zlib1g', 'libssl3t64', 'libzstd1']) {
   assert.ok(!inventory.some(entry => entry.split('\n').includes(`Package: ${name}`)), `Unexpected system package: ${name}`);
@@ -50,4 +63,4 @@ assert.equal((await PDFDocument.load(await pdf.save())).getPageCount(), 1);
 const wranglerRequire = createRequire(require.resolve('wrangler/package.json'));
 const workerd = wranglerRequire('workerd').default;
 assert.match(execFileSync(workerd, ['--version'], { encoding: 'utf8', timeout: 15000 }), /workerd/);
-console.log('RUNTIME_LIBRARIES_PASS: nonroot Node22, truthful package inventory, no system zlib/OpenSSL, compression/error handling, crypto/TLS roots, sharp/canvas/PDF, workerd startup');
+console.log('RUNTIME_LIBRARIES_PASS: nonroot Node22, verified glibc payload and package inventory, no system zlib/OpenSSL, compression/error handling, crypto/TLS roots, sharp/canvas/PDF, workerd startup');

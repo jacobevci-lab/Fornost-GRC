@@ -38,7 +38,7 @@ export function FindingReferencePicker({ label, targets, value, onChange, tr, st
     input.current?.focus();
   }
 
-  return <div className="capa-reference-field" data-escape-layer={expanded || undefined}>
+  return <div className="capa-reference-field" data-escape-local data-escape-layer={expanded || undefined}>
     <label htmlFor={id}>{label}</label>
     <div className="capa-reference-input">
       <input ref={input} id={id} role="combobox" autoComplete="off" aria-autocomplete="list"
@@ -60,7 +60,7 @@ export function FindingReferencePicker({ label, targets, value, onChange, tr, st
             else { setOpen(true); input.current?.reportValidity(); }
           }
         }}/>
-      {(value || query) && <button type="button" data-escape-close={expanded || undefined} aria-label={label + (tr ? ' seçimini temizle' : ' — clear selection')}
+      {(value || query) && <button type="button" aria-label={label + (tr ? ' seçimini temizle' : ' — clear selection')}
         onClick={() => { onChange(''); setQuery(''); setOpen(false); setIndex(-1); input.current?.focus(); }}>×</button>}
     </div>
     {expanded && <ul id={id + '-results'} role="listbox" aria-label={label}>

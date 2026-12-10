@@ -52,13 +52,13 @@ export async function verifyIncidentCaseWorkspace(page) {
     await dossier.getByRole('button',{name:'Decision history',exact:true}).click();await expect(dossier).toContainText('İleti incelendi.');
     await panel.getByRole('button',{name:/Ödeme API’sinde/}).click();
     for (const lang of ['TR','EN']) {
-      await page.setViewportSize({width:1440,height:960});
+      await page.setViewportSize({width:1440,height:900});
       await page.locator('.language-switch:visible').getByRole('button',{name:lang,exact:true}).click();
       for (const theme of ['light','dark']) {
-        await page.setViewportSize({width:1440,height:960});
+        await page.setViewportSize({width:1440,height:900});
         if(await page.locator('html').getAttribute('data-theme')!==theme)await page.locator('.theme-toggle:visible').click();
         for (const width of [1440,390]) {
-          await page.setViewportSize({width,height:960});
+          await page.setViewportSize({width,height:width===390?844:900});
           await expect(dossier.getByRole('link',{name:lang==='TR'?'Kanıtı aç':'Open evidence'})).toBeVisible();
           assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+2));
           await page.evaluate(async()=>{

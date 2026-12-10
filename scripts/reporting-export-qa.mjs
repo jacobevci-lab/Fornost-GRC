@@ -9,6 +9,9 @@ const context=await browser.newContext({viewport:{width:1536,height:960}});
 const page=await context.newPage();page.setDefaultTimeout(20000);
 const rows=Array.from({length:121},(_,i)=>({id:`REPORT-${i}`,record_code:`REP-${i}`,module:'BIA',data_json:JSON.stringify({process:`Ödeme Süreci ${i}`,owner:i===120?'Excluded':'Çağrı',businessUnit:'Finans',status:'Aktif',description:`DETAIL-${i}`}),created_at:'2026-10-06T12:00:00Z',updated_at:'2026-10-06T12:00:00Z'}));
 await page.route('**/api/grc',route=>route.fulfill({json:{rows,nextCursor:null}}));
+// Keep every report source independent of records created by earlier QA suites.
+const workflowRecords=[{id:'POL-REPORT-QA',code:'POL-REPORT-QA',module:'Politika Merkezi',data:{title:'Workflow report fixture',owner:'Reviewer',status:'published',recordType:'policy'}}];
+await page.route('**/api/reports/sources',route=>route.fulfill({json:{records:workflowRecords,modules:['Politika Merkezi'],uninitialized:[],complete:true}}));
 async function assertPdfContrast(disabled){
  const button=page.locator('.report-hero-actions button.primary');
  if(disabled)await expect(button).toBeDisabled();else await expect(button).toBeEnabled();
@@ -86,7 +89,10 @@ try{
   const text=(await readFile(await download.path())).toString('utf8');assert.match(text,/RISK-QA/);assert.match(text,/CTRL-QA/);assert.match(text,/CAPA-DETAIL/);
  }
  await panel.getByLabel('Report module',{exact:true}).selectOption('__all__');
- await expect(panel.getByRole('button',{name:/^Source records/})).toContainText('122');
+ await expect(panel.getByRole('button',{name:/^Source records/})).toHaveText(`Source records (${rows.length+1+workflowRecords.length})`);
+ const [combinedDownload]=await Promise.all([page.waitForEvent('download'),panel.getByRole('button',{name:'CSV',exact:true}).click()]);
+ const combinedCsv=(await readFile(await combinedDownload.path())).toString('utf8');
+ for(const expected of ['DETAIL-120','CAPA-DETAIL','Workflow report fixture'])assert.ok(combinedCsv.includes(expected),`Combined report must include ${expected}`);
  await panel.locator('.workspace-export summary').click();
  capaUnavailable=true;await panel.locator('.report-source-status').first().locator('button').click();
  await expect(panel.locator('.report-source-status').first()).toContainText('CAPA is unavailable');
