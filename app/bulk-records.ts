@@ -68,12 +68,12 @@ export const bulkStatuses: Record<string, [string, string][]> = {
     ['Uyumlu Değil', 'Noncompliant'],
   ],
 };
-export function ownerData(row: Row, email: string) {
+export function ownerData(row: Row, email: string, name: string) {
   return {
     ...row.data,
     owner: email,
     ...(['Risk Assessment', 'BIA', 'Varlık Envanteri', 'Kontroller'].includes(row.module)
-      ? { ownerEmail: email, ownerSource: 'directory' }
+      ? { owner: name || email, ownerEmail: email, ownerSource: 'directory' }
       : {}),
   };
 }

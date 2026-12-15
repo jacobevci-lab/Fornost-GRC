@@ -1,3 +1,4 @@
+import { pageRange } from '../register-page-range';
 import type { Data } from './workspace';
 
 // The endpoint serves 20 rows. Combine only overlapping server pages, keeping
@@ -14,22 +15,12 @@ export async function readRegisterPage(path: string, signal: AbortSignal): Promi
     if (!response.ok) throw Error('read');
     return response.json();
   }
-  const first = await get(Math.floor(((requested - 1) * size) / 20) + 1);
-  const { total, pageSize } = first.pagination;
-  const pages = Math.max(1, Math.ceil(total / size)),
-    page = Math.min(requested, pages);
-  const offset = (page - 1) * size,
-    from = Math.floor(offset / pageSize) + 1;
-  const to = Math.max(from, Math.ceil(Math.min(page * size, total) / pageSize));
-  const parts = await Promise.all(
-    Array.from({ length: to - from + 1 }, (_, i) => (first.pagination.page === from + i ? first : get(from + i))),
-  );
-  if (parts.some((d, i) => d.pagination.total !== total || d.pagination.page !== from + i))
-    throw Error('page changed');
-  function slice<T extends { id: string }>(rows: T[]) {
-    if (new Set(rows.map((r) => r.id)).size !== rows.length) throw Error('page changed');
-    return rows.slice(offset % pageSize, (offset % pageSize) + size);
-  }
+  const {
+    first,
+    parts,
+    slice,
+    pagination: { page, pages, total },
+  } = await pageRange(requested, size, 20, get, (d) => d.pagination);
   return {
     ...first,
     pagination: { page, pages, pageSize: size, total },

@@ -60,3 +60,26 @@ export function PaginatedTable({ children, ...props }: TableHTMLAttributes<HTMLT
     </>
   );
 }
+
+export function PageSize({
+  tr,
+  size,
+  onChange,
+  disabled = false,
+}: {
+  tr: boolean;
+  size: number;
+  onChange: (n: number) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <label>
+      {tr ? 'Sayfa başına satır' : 'Rows per page'}{' '}
+      <select disabled={disabled} value={size} onChange={(e) => onChange(Number(e.target.value))}>
+        {[10, 25, 50].map((n) => (
+          <option key={n}>{n}</option>
+        ))}
+      </select>
+    </label>
+  );
+}

@@ -21,6 +21,7 @@ export function useRegisterTable<T extends Row>(
     [messages, setMessages] = useState<string[]>([]);
   const [busy, setBusy] = useState(false),
     [owner, setOwner] = useState(''),
+    [ownerName, setOwnerName] = useState(''),
     [status, setStatus] = useState('');
   const pending = useRef(false);
   const enabled = write && !!context?.actor && canWriteModule(context.actor, moduleName);
@@ -32,7 +33,7 @@ export function useRegisterTable<T extends Row>(
       (v): v is string => typeof v === 'string',
     ),
   );
-  const conflict = exclude.some((v) => v.toLowerCase() === owner.toLowerCase());
+  const conflict = exclude.some((v) => [owner.toLowerCase(), ownerName.toLowerCase()].includes(v.toLowerCase()));
   function choose(items: Row[], checked: boolean) {
     const next = new Set(selected.map((r) => r.id));
     for (const item of items) {
@@ -88,7 +89,7 @@ export function useRegisterTable<T extends Row>(
                     id: row.id,
                     module: moduleName,
                     expectedUpdatedAt: row.updatedAt,
-                    data: action === 'owner' ? ownerData(row, owner) : { ...row.data, status },
+                    data: action === 'owner' ? ownerData(row, owner, ownerName) : { ...row.data, status },
                   }),
                 });
           if (response.ok) {
@@ -157,6 +158,7 @@ export function useRegisterTable<T extends Row>(
               label={tr ? 'Sahip' : 'Owner'}
               value={owner}
               choose={setOwner}
+              onPerson={setOwnerName}
             />
           </fieldset>
           <button

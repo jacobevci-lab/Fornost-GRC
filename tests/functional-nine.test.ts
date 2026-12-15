@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { sourceSignals, workSignals } from '../app/notification-model';
-import { bulkLocked, bulkStatuses } from '../app/bulk-records';
+import { bulkLocked, bulkStatuses, ownerData } from '../app/bulk-records';
 import { ghostGraph } from '../app/connected-ghost-gaps';
 import { soaRows, soaHtml, soaCsv } from '../app/framework-posture/soa-export';
 import type { Matrix } from '../app/framework-posture/types';
@@ -170,4 +170,17 @@ test('client page sizes preserve every regulatory row across 20-row API windows'
       rows.map((r) => r.id),
     );
   }
+});
+
+test('bulk assignment keeps the canonical directory name and email pair', () => {
+  for (const moduleName of ['Risk Assessment', 'Kontroller', 'BIA', 'Varlık Envanteri']) {
+    assert.deepEqual(ownerData({ ...risk, module:moduleName }, 'qa@example.test', 'Test Owner'), {
+      owner: 'Test Owner',
+      ownerEmail: 'qa@example.test',
+      ownerSource: 'directory',
+    });
+  }
+  assert.deepEqual(ownerData({ ...risk, module: 'Kanıtlar' }, 'qa@example.test', 'Test Owner'), {
+    owner: 'qa@example.test',
+  });
 });
