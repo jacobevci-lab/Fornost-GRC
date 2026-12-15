@@ -101,7 +101,15 @@ export function useRegisterTable<T extends Row>(
                 ' · ' +
                 (tr ? 'İşlem reddedildi' : 'Operation rejected') +
                 ' (' +
-                (body.code || response.status) +
+                (body.code ||
+                  (response.status === 400 &&
+                  moduleName === 'Risk Assessment' &&
+                  action === 'status' &&
+                  String(body.error).startsWith('Risk değerlendirmesi tamamlanmadan')
+                    ? tr
+                      ? 'Önce risk değerlendirmesini tamamlayın'
+                      : 'Complete the risk assessment first'
+                    : response.status)) +
                 ')',
             );
             if (response.status === 401 || response.status === 403) break;

@@ -7,6 +7,12 @@ const terminal = new Set([
   'kapatıldı',
   'kabul edildi',
   'retired',
+  'offboarding',
+  'offboarded',
+  'sonlandırıldı',
+  'çıkış sürecinde',
+  'çıkış / sonlandırıldı',
+  'emekli / eol',
   'archived',
   'arşivlendi',
   'published',
@@ -20,7 +26,9 @@ export function bulkLocked(row: Row) {
   return (
     !row.updatedAt ||
     terminal.has(String(d.status || '').toLocaleLowerCase('tr')) ||
-    [d.reviewStatus, d.approvalStatus].some((v) => ['approved', 'pending', 'submitted'].includes(String(v))) ||
+    [d.reviewStatus, d.approvalStatus].some((v) =>
+      ['approved', 'pending', 'submitted', 'pending-review', 'in-review'].includes(String(v).toLowerCase()),
+    ) ||
     d.closureState === 'closed'
   );
 }

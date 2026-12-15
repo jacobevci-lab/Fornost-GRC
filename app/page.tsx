@@ -1,4 +1,5 @@
 "use client";
+import {PaginatedTable} from "./paginated-table";
 import {useRegisterTable} from "./bulk-action-bar";
 import {NotificationProvider,NotificationCenter,PartialSource} from "./notification-center";
 import "./functional-additions.css";
@@ -3095,6 +3096,7 @@ function Reports({ rows: coreRows, lang, go, preparedBy, includeCapa, coreState,
     [exporting,setExporting] = useState(false),
     [exportError,setExportError] = useState(""),
     [previewPage,setPreviewPage] = useState(1),
+    [previewSize,setPreviewSize] = useState(10),
     tr = lang === "tr",
     widths = useColumnWidths("Raporlar");
   const needsCore=module===all||reportModules.some(m=>m===module);
@@ -3152,7 +3154,7 @@ function Reports({ rows: coreRows, lang, go, preparedBy, includeCapa, coreState,
     catch{setExportError(tr?"PDF oluşturulamadı. Türkçe/Latin dışı desteklenmeyen karakter veya font yükleme sorunu olabilir. Veriyi korumak için HTML veya CSV kullanın.":"PDF could not be generated. Unsupported characters or a font loading failure may be involved. Use HTML or CSV to preserve the data.");}
     finally{exportInFlight.current=false;setExporting(false);}
   }
-  const pages=Math.max(1,Math.ceil(filtered.length/50)),currentPage=Math.min(previewPage,pages);
+  const pages=Math.max(1,Math.ceil(filtered.length/previewSize)),currentPage=Math.min(previewPage,pages);
   function assuranceReport() {
     if (!evidenceState.ready) return;
     downloadBlob(`Fornost-GRC-assurance-pack-${new Date().toISOString().slice(0,10)}.html`, new Blob([buildAssuranceReportHtml(evidenceState.rows, tr, evidenceState.generatedAt, evidenceState.auditPortfolio)], { type: "text/html;charset=utf-8" }));
@@ -3278,7 +3280,7 @@ function Reports({ rows: coreRows, lang, go, preparedBy, includeCapa, coreState,
               </tr>
             </thead>
             <tbody>
-              {filtered.slice((currentPage-1)*50,currentPage*50).map((r) => (
+              {filtered.slice((currentPage-1)*previewSize,currentPage*previewSize).map((r) => (
                 <tr key={r.id}>
                   <td><b className="code" title={r.id}>{displayRecordCode(r)}</b></td>
                   <td>{moduleLabel(r.module)}</td>
@@ -3302,7 +3304,7 @@ function Reports({ rows: coreRows, lang, go, preparedBy, includeCapa, coreState,
             </tbody>
           </table>
         </div>
-        <div role="navigation" className="report-pagination" aria-label={tr?"Rapor önizleme sayfaları":"Report preview pages"}><span>{tr?"Sayfa":"Page"} {currentPage}/{pages} · {filtered.length} {tr?"kayıt; dışa aktarım tümünü içerir":"records; all are included in exports"}</span><button type="button" disabled={currentPage<=1} onClick={()=>setPreviewPage(currentPage-1)}>{tr?"Önceki":"Previous"}</button><button type="button" disabled={currentPage>=pages} onClick={()=>setPreviewPage(currentPage+1)}>{tr?"Sonraki":"Next"}</button></div>
+        <div role="navigation" className="report-pagination" aria-label={tr?"Rapor önizleme sayfaları":"Report preview pages"}><label>{tr?"Sayfa başına satır":"Rows per page"} <select value={previewSize} onChange={e=>{setPreviewPage(1);setPreviewSize(Number(e.target.value))}}>{[10,25,50].map(n=><option key={n}>{n}</option>)}</select></label><span>{tr?"Sayfa":"Page"} {currentPage}/{pages} · {filtered.length} {tr?"kayıt; dışa aktarım tümünü içerir":"records; all are included in exports"}</span><button type="button" disabled={currentPage<=1} onClick={()=>setPreviewPage(currentPage-1)}>{tr?"Önceki":"Previous"}</button><button type="button" disabled={currentPage>=pages} onClick={()=>setPreviewPage(currentPage+1)}>{tr?"Sonraki":"Next"}</button></div>
       </section>
       </>}
       </section></div>
@@ -4613,7 +4615,7 @@ function AuditWorkspaceTabs({
             </b>
           </header>
           <div className="table-wrap" tabIndex={0} role="region" aria-label={lang === "tr" ? "Kayıt tablosu" : "Record table"}>
-            <table>
+            <PaginatedTable>
               <thead>
                 <tr>
                   <th>TSC</th>
@@ -4655,7 +4657,7 @@ function AuditWorkspaceTabs({
                   );
                 })}
               </tbody>
-            </table>
+            </PaginatedTable>
           </div>
         </section>
       )}
@@ -4677,7 +4679,7 @@ function AuditWorkspaceTabs({
             </b>
           </header>
           <div className="table-wrap" tabIndex={0} role="region" aria-label={lang === "tr" ? "Kayıt tablosu" : "Record table"}>
-            <table>
+            <PaginatedTable>
               <thead>
                 <tr>
                   <th>TSC</th>
@@ -4718,7 +4720,7 @@ function AuditWorkspaceTabs({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PaginatedTable>
           </div>
         </section>
       )}

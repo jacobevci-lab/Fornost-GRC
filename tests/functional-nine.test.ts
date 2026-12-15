@@ -97,3 +97,77 @@ test('SoA exports all requirements in both languages without active formulas, HT
     assert.ok(soaCsv(matrix, tr).includes("'=1+1"));
   }
 });
+
+test('only a passing run tied to current approved evidence clears a control gap', () => {
+  const control = { ...risk, id: 'c', module: 'Kontroller' };
+  const run = { ...risk, id: 'run', module: 'Kanıt Otomasyonu', data: { kind: 'automation-run', status: 'pass' } };
+  const proof = {
+    ...risk,
+    id: 'proof',
+    module: 'Kanıtlar',
+    data: { status: 'Onaylandı', reviewStatus: 'approved', reviewedVersion: 1, expiresAt: '2099-12-31' },
+  };
+  const links = [
+    { source: run, target: control, field: 'automationControlRefs', relation: 'automation-control', matched: 'c' },
+    {
+      source: run,
+      target: proof,
+      field: 'automationEvidenceRef',
+      relation: 'automation-evidence',
+      matched: 'proof',
+    },
+  ];
+  const count = () => ghostGraph([control], [], links, false).sources.size;
+  assert.equal(count(), 0);
+  run.data.status = 'fail';
+  assert.equal(count(), 1);
+  run.data.status = 'pass';
+  proof.data.expiresAt = '2000-01-01';
+  assert.equal(count(), 1);
+});
+
+test('pending reviews and vendor exit cannot be bypassed by a bulk update', () => {
+  for (const data of [
+    { reviewStatus: 'pending-review' },
+    { approvalStatus: 'pending' },
+    { status: 'Sonlandırıldı' },
+    { status: 'offboarding' },
+  ])
+    assert.ok(bulkLocked({ ...risk, data }));
+});
+
+test('client page sizes preserve every regulatory row across 20-row API windows', async (t) => {
+  const { readRegisterPage } = await import('../app/regulatory-intelligence/register-page');
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'location', { value: { origin: 'http://localhost' }, configurable: true });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'location', original);
+    else Reflect.deleteProperty(globalThis, 'location');
+  });
+  const rows = Array.from({ length: 107 }, (_, i) => ({ id: String(i) }));
+  t.mock.method(globalThis, 'fetch', async (url: URL) => {
+    assert.equal(url.hash, '');
+    assert.equal(url.searchParams.get('filter'), 'mine');
+    const page = Number(url.searchParams.get('page'));
+    return Response.json({
+      pagination: { page, pages: 6, total: 107, pageSize: 20 },
+      sources: [],
+      impacts: [],
+      changes: rows.slice((page - 1) * 20, page * 20),
+    });
+  });
+  for (const size of [10, 25, 50]) {
+    const ids: string[] = [];
+    for (let i = 1; i <= Math.ceil(rows.length / size); i++) {
+      const data = await readRegisterPage(
+        '/api/regulatory-intelligence?filter=mine&page=' + i + '#' + size,
+        new AbortController().signal,
+      );
+      ids.push(...data.changes.map((r) => r.id));
+    }
+    assert.deepEqual(
+      ids,
+      rows.map((r) => r.id),
+    );
+  }
+});
