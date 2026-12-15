@@ -1,4 +1,5 @@
 'use client';
+import {PaginatedTable} from '../paginated-table';
 
 import {EntityLabel} from '../enterprise/entity-label';
 import {DeepGovernanceTools,ShadowImport} from '../ai/agentic/deep-ui';
@@ -271,7 +272,7 @@ export default function Workspace({
           </label>
         </div>
         <div className="ag-table">
-          <table>
+          <PaginatedTable>
             <thead>
               <tr>{[t('Kısa kod', 'Code'), t('Sistem / Agent adı', 'System / agent'), t('Mimari tür', 'Architecture'), t('Sağlayıcı', 'Provider'), 'EU AI Act', t('Veri & KVKK / ZDR', 'Data & privacy / ZDR'), 'HITL', t('Yaşam döngüsü', 'Lifecycle')].map(x => <th key={x}>{x}</th>)}</tr>
             </thead>
@@ -292,7 +293,7 @@ export default function Workspace({
                 <td>{word(m.phase, tr)}{m.openIssue && <small>{t('Açık bulgu / ihlal', 'Open finding / breach')}</small>}</td>
               </tr>;
               })}</tbody>
-          </table>
+          </PaginatedTable>
         </div>
         {!filtered.length && <p className="ag-empty">{models.length ? t('Filtreye uyan sistem yok.', 'No systems match the filter.') : t('Henüz kayıtlı AI sistemi yok.', 'No AI systems registered yet.')}</p>}
       </>}

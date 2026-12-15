@@ -5,9 +5,9 @@ import type { RecordSearchPage, RecordSearchResult } from './record-search-store
 import NavIcon from './nav-icon';
 import './record-search.css';
 
-type Props = { lang: 'tr' | 'en'; modules: string[]; names: Record<string, string>; open: (result: RecordSearchResult) => void; close: () => void };
-export function RecordSearch({ lang, modules, names, open, close }: Props) {
-  const tr = lang === 'tr', [query, setQuery] = useState(''), [module, setModule] = useState('');
+type Props = { initialQuery?:string; lang: 'tr' | 'en'; modules: string[]; names: Record<string, string>; open: (result: RecordSearchResult) => void; close: () => void };
+export function RecordSearch({ initialQuery="", lang, modules, names, open, close }: Props) {
+  const tr = lang === 'tr', [query, setQuery] = useState(initialQuery), [module, setModule] = useState('');
   const [cursor, setCursor] = useState<string | null>(null), [attempt, setAttempt] = useState(0), [index, setIndex] = useState(0);
   const [state, setState] = useState<{ signature: string; page: RecordSearchPage; pending: boolean; error: boolean } | null>(null);
   const signature = JSON.stringify([query.trim(), module]), valid = query.trim().length >= 2 && query.trim().length <= 120;

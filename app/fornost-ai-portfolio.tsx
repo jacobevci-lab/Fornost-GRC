@@ -1,4 +1,5 @@
 "use client";
+import {PaginatedTable} from './paginated-table';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { withBasePath } from "./base-path";
 import { aiDisplayStatus, portfolioGaps, sortPortfolioWork, systemReviewOverdue, type PortfolioSystem as Row } from "./ai-portfolio-work";
@@ -114,7 +115,7 @@ export default function FornostAiPortfolio({ lang = "tr", onCreate, onOpenModel,
           </small>
         </header>
         <div className="table">
-          <table>
+          <PaginatedTable>
             <thead>
               <tr>
                 <th>{t("AI sistemi", "AI system")}</th>
@@ -180,7 +181,7 @@ export default function FornostAiPortfolio({ lang = "tr", onCreate, onOpenModel,
                 </tr>
               ))}
             </tbody>
-          </table>
+          </PaginatedTable>
         </div>
       </section>
       <section className="dossier">
@@ -220,10 +221,10 @@ export default function FornostAiPortfolio({ lang = "tr", onCreate, onOpenModel,
               <button onClick={() => chooseFilter("all")}>{t("Filtreleri temizle", "Clear filters")}</button>
             </div>
             <small>{filtered.length} / {all.length} {t("sistem · Tarihler sistem incelemesine aittir.", "systems · Dates refer to system reviews.")}</small>
-            {!filtered.length ? <div className="ai-decision-empty"><h4>{t("Bu görünümde sistem yok", "No systems in this view")}</h4><p>{t("Arama ve kapsam filtrelerini temizleyerek diğer sistemleri görebilirsiniz.", "Clear search and scope filters to see other systems.")}</p></div> : <div className="ai-decision-table"><table><thead><tr><th scope="col">{t("AI sistemi", "AI system")}</th><th scope="col">{t("Sonraki iş", "Next step")}</th><th scope="col">{t("Sistem sorumlusu", "System owner")}</th><th scope="col">{t("İnceleme tarihi", "Review date")}</th></tr></thead><tbody>{visible.map(row => <tr key={row.id} className={selected?.id === row.id ? "selected" : ""}>
+            {!filtered.length ? <div className="ai-decision-empty"><h4>{t("Bu görünümde sistem yok", "No systems in this view")}</h4><p>{t("Arama ve kapsam filtrelerini temizleyerek diğer sistemleri görebilirsiniz.", "Clear search and scope filters to see other systems.")}</p></div> : <div className="ai-decision-table"><PaginatedTable><thead><tr><th scope="col">{t("AI sistemi", "AI system")}</th><th scope="col">{t("Sonraki iş", "Next step")}</th><th scope="col">{t("Sistem sorumlusu", "System owner")}</th><th scope="col">{t("İnceleme tarihi", "Review date")}</th></tr></thead><tbody>{visible.map(row => <tr key={row.id} className={selected?.id === row.id ? "selected" : ""}>
               <th scope="row"><button aria-pressed={selected?.id === row.id} onClick={() => {setSelectedId(row.id); detailRef.current?.focus();}}>{row.systemName}</button><small>{row.modelName}</small></th>
               <td>{gaps(row)[0] || t("Açık aksiyon yok", "No open action")}</td><td>{row.owner || t("Atanmadı", "Unassigned")}</td><td>{dateLabel(row.reviewDate)}{systemReviewOverdue(row, today) && <small className="ai-work-overdue">{t("Gecikmiş", "Overdue")}</small>}</td>
-            </tr>)}</tbody></table></div>}
+            </tr>)}</tbody></PaginatedTable></div>}
             {pages > 1 && <nav className="ai-decision-pager" aria-label={t("İş listesi sayfaları", "Worklist pages")}><button disabled={currentPage === 0} onClick={() => setPage(currentPage-1)}>{t("Önceki", "Previous")}</button><span>{currentPage+1} / {pages}</span><button disabled={currentPage+1 === pages} onClick={() => setPage(currentPage+1)}>{t("Sonraki", "Next")}</button></nav>}
           </section>
           {selected && <aside ref={detailRef} tabIndex={-1} className="ai-decision-detail" aria-label={t("Seçili AI sistemi", "Selected AI system")}>

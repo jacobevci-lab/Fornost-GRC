@@ -43,6 +43,8 @@ export function ContinuityPlanEditor({draft,set,rows,tr,email,creator,busy,notic
   const t=(a:string,b:string)=>tr?a:b;
   const rpoBad=hasRecoveryTarget(draft.rpoHours)&&hasRecoveryTarget(draft.rtoHours)&&+draft.rpoHours>+draft.rtoHours;
   const rtoBad=hasRecoveryTarget(draft.rtoHours)&&hasRecoveryTarget(draft.mtpdHours)&&+draft.rtoHours>+draft.mtpdHours;
+  const linkedBia=rows.find(r=>r.module==="BIA"&&[r.id,r.code].includes(draft.biaRef));
+  const exceedsBia=!!linkedBia&&hasRecoveryTarget(linkedBia.data.rto)&&hasRecoveryTarget(draft.rtoHours)&&Number(draft.rtoHours)>Number(linkedBia.data.rto);
   const roles=["owner","reviewer","crisisLead"] as const;
   const people=roles.map(k=>draft[k].toLowerCase()),sod=people.some((v,i)=>v&&people.indexOf(v)!==i)||Boolean(draft.reviewer&&[email,creator].some(x=>x?.toLowerCase()===draft.reviewer.toLowerCase()));
   function field(k:keyof PlanDraft,label:string,type="text",required=true,minLength?:number){
@@ -72,6 +74,7 @@ export function ContinuityPlanEditor({draft,set,rows,tr,email,creator,busy,notic
       <ExerciseDate tr={tr} value={draft.nextExerciseDate} onChange={nextExerciseDate=>patch({nextExerciseDate})}/>
     </div></fieldset>
     <fieldset><legend>{t("2. Kurtarma hedefleri","2. Recovery targets")}</legend><div className="form-grid">
+      {exceedsBia&&<p className="wide bia-warning" role="alert">{t("Plan hedef RTO süresi, bağlı BIA’nın maksimum RTO hedefini aşıyor.","The plan target RTO exceeds the linked BIA’s maximum RTO target.")} ({linkedBia?.code} · {String(linkedBia?.data.rto)} {t("saat","hours")})</p>}
       {(["rpoHours","rtoHours","mtpdHours"] as const).map(k=>field(k,k.replace("Hours","").toUpperCase()+t(" (saat)"," (hours)"),"number"))}{field("minimumStaff",t("Minimum personel","Minimum staff"),"number")}
     </div></fieldset>
     <fieldset><legend>{t("3. Kurtarma ve iletişim","3. Recovery and communication")}</legend><div className="form-grid">

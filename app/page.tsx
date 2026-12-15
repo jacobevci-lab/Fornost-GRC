@@ -1,4 +1,8 @@
 "use client";
+import {useRegisterTable} from "./bulk-action-bar";
+import {NotificationProvider,NotificationCenter,PartialSource} from "./notification-center";
+import "./functional-additions.css";
+import {FairInputs,FairSummary} from "./fair-pert-panel";
 import EnterpriseLogin from "./authentication/login";
 import {QuestionnaireCopilot} from "./ai/grc/questionnaire-ui";
 import {EvidenceAiReview} from "./ai/grc/evidence-ui";
@@ -1127,7 +1131,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
   const lens = dashboardLens?.module === active ? dashboardLens : null;
   const { query, setQuery, filters: registerFilters, setFilters: setRegisterFilters, sort: registerSort, setSort: setRegisterSort } = useRegisterView(String(currentUser.id), active, Boolean(lens));
   const [commandMode, setCommandMode] = useState<"modules" | "records">("modules");
-  const closeCommand = useCallback(() => { setCommandOpen(false); requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".command-trigger")?.focus()); }, []);
+  const closeCommand = useCallback(() => { setCommandOpen(false); requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".command-trigger")?.focus()); }, [setCommandOpen]);
   const commandDialogRef = useRecordDialog(commandOpen, closeCommand);
   const [recordRequest, setRecordRequest] = useState<FornostNavigationRequest | null>(null);
   const [focusedRecord, setFocusedRecord] = useState<{ id: string; ref: string; auditName?: string; openDetail?:boolean; state?: "loading" | "error"; request?: FornostNavigationRequest } | null>(null);
@@ -1384,7 +1388,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
         const target = resolveCoreRecord(freshRows, recordRequest);
         const auditName = target?.module === "Denetim Yönetimi" ? String(target.data.auditName || "") : undefined;
         const fromDecisionQueue = returnsToDecisionQueue(recordRequest) || ["dashboard-action","my-work","my-work-assurance"].includes(recordRequest.source || "");
-        setFocusedRecord({ id: target?.id || "", ref: target?.code || coreRecordReference(recordRequest), auditName: fromDecisionQueue ? auditName : undefined, openDetail: ["dashboard-action","my-work","my-work-assurance","relationship-chain"].includes(recordRequest.source || ""), request: target ? undefined : recordRequest });
+        setFocusedRecord({ id: target?.id || "", ref: target?.code || coreRecordReference(recordRequest), auditName: fromDecisionQueue ? auditName : undefined, openDetail: ["dashboard-action","my-work","my-work-assurance","relationship-chain","global-search"].includes(recordRequest.source || ""), request: target ? undefined : recordRequest });
         if (auditName !== undefined && !fromDecisionQueue) setSelectedAudit(auditName);
       } else {
         setFocusedRecord({ id: "", ref: coreRecordReference(recordRequest), state: "error", request: recordRequest });
@@ -1980,7 +1984,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
               <button type="button" aria-pressed={commandMode === "modules"} onClick={() => setCommandMode("modules")}>{lang === "tr" ? "Modüller" : "Modules"}</button>
               <button type="button" aria-pressed={commandMode === "records"} onClick={() => setCommandMode("records")}>{lang === "tr" ? "Kayıtlar" : "Records"}</button>
             </div>
-            {commandMode === "records" ? <RecordSearch key={JSON.stringify([currentUser.id, currentUser.role, currentUser.moduleAccess])} lang={lang} modules={[...readableModules(currentUser)]} names={names[lang]} close={closeCommand} open={result => {
+            {commandMode === "records" ? <RecordSearch initialQuery={/^[a-z]+-\d+$/i.test(commandQuery.trim())?commandQuery.trim():""} key={JSON.stringify([currentUser.id, currentUser.role, currentUser.moduleAccess])} lang={lang} modules={[...readableModules(currentUser)]} names={names[lang]} close={closeCommand} open={result => {
               navigateToFornost({ module: result.module, ref: result.id, kind: result.module === "Tedarikçiler" && !scoped ? "vendor-review" : "record", source: "global-search" });
               closeCommand();
             }} /> : <>
@@ -1994,6 +1998,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
                 value={commandQuery}
                 onChange={(event) => {
                   setCommandQuery(event.target.value);
+                  if(/^[a-z]+-\d+$/i.test(event.target.value.trim()))setCommandMode("records");
                   setCommandIndex(0);
                 }}
                 placeholder={
@@ -2056,7 +2061,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
           </div>
         </div>
       )}
-      <ModuleTrailContext.Provider value={{rows:readableRows,lang,label:module => names[lang][module] || module,scoped,
+      <NotificationProvider key={JSON.stringify([currentUser.id,currentUser.role,scoped])} admin={currentUser.role==="Admin"} scoped={scoped}><ModuleTrailContext.Provider value={{rows:readableRows,lang,label:module => names[lang][module] || module,scoped,
         includeAi:active==="AI Yönetişimi" && currentUser.role==="Admin",coreState:registerLoadState,retryCore:()=>void load(),actor:currentUser,refreshCore:async()=>!!(await load())}}>
       <main>
         <RecordLinkEntry ready={pageRestored} lang={lang} scoped={scoped} />
@@ -2087,11 +2092,11 @@ function FornostApp({ currentUser }: { currentUser: any }) {
             </button>
             <div className="header-context">
               <small>Fornost / {navGroups.find(group => group.id === activeNavGroup)?.label || u.workspace}</small>
-              <h1>{names[lang][active]}</h1>
+              <h1>{names[lang][active]}</h1>{["Ana Sayfa","Kontroller","Risk İştahı ve KRI"].includes(active)&&<PartialSource tr={lang==="tr"}/>}
             </div>
           </div>
           <div className="header-actions">
-            <ScopeSelect tr={lang==="tr"}/>
+            <ScopeSelect tr={lang==="tr"}/><NotificationCenter tr={lang==="tr"} user={currentUser} rows={readableRows} go={navigateToModule}/>
             <button
               type="button"
               className="context-ai-trigger"
@@ -2367,7 +2372,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
               </div>
             </section>
             {registerLoadState === "ready" && active === "Risk Assessment" && (
-              <><RiskOverview rows={by("Risk Assessment")} lang={lang} /><FinancialSummary tr={lang==="tr"}/></>
+              <><RiskOverview rows={by("Risk Assessment")} lang={lang} /><FairSummary tr={lang==="tr"} rows={by("Risk Assessment")}/><FinancialSummary tr={lang==="tr"}/></>
             )}
             {registerLoadState === "ready" && !scoped && ["BIA","Varlık Envanteri","Uyum","Kontroller"].includes(active) && (
               <CoreModuleOverview module={active} rows={by(active)} controlEvidenceCount={Array.from(controlLinks.values()).filter(item=>item.evidence.size>0).length} lang={lang}/>
@@ -2461,7 +2466,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
             </section>
           </>
         )}
-      </main></ModuleTrailContext.Provider>
+      </main></ModuleTrailContext.Provider></NotificationProvider>
       {modal && (
         <div className="overlay" onMouseDown={closeRecordDialog}>
           <div data-escape-layer
@@ -2517,6 +2522,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
                     auditNames={auditPortfolio.map(audit => audit.name)}
                   />
                 ))}
+                {active==="Risk Assessment"&&<FairInputs tr={lang==="tr"} id={editing?.id||"preview"} value={form.fair} update={fair=>setForm(prev=>({...prev,fair}))}/>}
                 {active==="Risk Assessment"&&<FairFields tr={lang==="tr"} value={form.fairLite} update={fairLite=>setForm(prev=>({...prev,fairLite}))}/>}
                 {notice&&<p className="record-form-notice wide" role="alert">{notice}</p>}
                 <div className="form-actions">
@@ -3547,15 +3553,16 @@ function RiskRegister({
     cols = getAvailableRegisterColumns("Risk Assessment").filter((c) =>
       columns.includes(c.key),
     ), widths = useColumnWidths("Risk Assessment");
+  const bulk=useRegisterTable(rows,lang==="tr",canWrite,canDelete);
   return (
-    <table className="risk-table">
-      <colgroup>
+    <>{bulk.bar}<table className="risk-table">
+      <colgroup>{bulk.enabled&&<col className="bulk-checkbox"/>}
         <col style={{ width: widths.width("recordCode", 96) }} />
         {cols.map((c) => <col key={c.key} style={{ width: widths.width(c.key, ({ title: 235, inherentRisk: 112, residualRisk: 112, status: 150, owner: 155, treatment: 130 } as Record<string, number>)[c.key] || 160) }} />)}
         {canWrite && <col className="row-actions-column" style={{ width: 180 }} />}
       </colgroup>
       <thead>
-        <tr>
+        <tr>{bulk.header}
           <ResizableTh lang={lang} columnKey="recordCode" widths={widths}>{lang === "tr" ? "Kod" : "Code"}</ResizableTh>
           {cols.map((c) => (
             <ResizableTh lang={lang} key={c.key} columnKey={c.key} widths={widths}>{c[lang]}</ResizableTh>
@@ -3564,8 +3571,8 @@ function RiskRegister({
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
-          <tr key={r.id} onDoubleClick={() => canWrite && edit(r)}>
+        {bulk.visible.map((r) => (
+          <tr key={r.id} onDoubleClick={() => canWrite && edit(r)}>{bulk.cell(r)}
             <td>
               <RecordCode row={r} inspect={inspect} lang={lang} />
             </td>
@@ -3592,7 +3599,7 @@ function RiskRegister({
           </tr>
         )}
       </tbody>
-    </table>
+    </table>{bulk.pager}</>
   );
 }
 
@@ -5602,9 +5609,10 @@ function SmartRegister({
     u = ui[lang],
     showRecordCode = module !== "Denetim Yönetimi",
     widths = useColumnWidths(module);
+  const bulk=useRegisterTable(rows,lang==="tr",canWrite,canDelete);
   return (
-    <EvidenceAssessmentContext.Provider value={evidenceAssessment || null}><table className={`smart-table ${module === "BIA" ? "bia-table" : ""}`}>
-      <colgroup>
+    <EvidenceAssessmentContext.Provider value={evidenceAssessment || null}><>{bulk.bar}<table className={`smart-table ${module === "BIA" ? "bia-table" : ""}`}>
+      <colgroup>{bulk.enabled&&<col className="bulk-checkbox"/>}
         {showRecordCode && <col style={{ width: widths.width("recordCode", 130) }} />}
         {cols.map((c) => (
           <col
@@ -5620,7 +5628,7 @@ function SmartRegister({
         {canWrite && <col className="row-actions-column" style={{ width: 180 }} />}
       </colgroup>
       <thead>
-        <tr>
+        <tr>{bulk.header}
           {showRecordCode && <ResizableTh lang={lang} columnKey="recordCode" widths={widths}>{lang === "tr" ? "Kod" : "Code"}</ResizableTh>}
           {cols.map((c) => (
             <ResizableTh lang={lang} key={c.key} columnKey={c.key} widths={widths}>{c[lang]}</ResizableTh>
@@ -5629,8 +5637,8 @@ function SmartRegister({
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
-          <tr key={r.id} onDoubleClick={() => canWrite && edit(r)}>
+        {bulk.visible.map((r) => (
+          <tr key={r.id} onDoubleClick={() => canWrite && edit(r)}>{bulk.cell(r)}
             {showRecordCode && (
               <td>
                 {module === "Kanıtlar" ? (
@@ -5682,6 +5690,6 @@ function SmartRegister({
           </tr>
         )}
       </tbody>
-    </table></EvidenceAssessmentContext.Provider>
+    </table>{bulk.pager}</></EvidenceAssessmentContext.Provider>
   );
 }

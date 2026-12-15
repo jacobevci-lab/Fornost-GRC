@@ -1,4 +1,5 @@
 "use client";
+import {PaginatedTable} from '../paginated-table';
 import { useEffect, useState } from "react";
 import { withBasePath } from "../base-path";
 import "./settings.css";
@@ -112,7 +113,7 @@ export default function AuthenticationAudit({ lang }: { lang: "tr" | "en" }) {
       ) : (
         <>
           <div className="audit-scroll">
-            <table>
+            <PaginatedTable>
               <thead>
                 <tr>
                   {(tr
@@ -174,7 +175,7 @@ export default function AuthenticationAudit({ lang }: { lang: "tr" | "en" }) {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PaginatedTable>
           </div>
           {!rows.length && (
             <p>{tr ? "Henüz giriş kaydı yok." : "No sign-in events yet."}</p>

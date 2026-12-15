@@ -1,4 +1,5 @@
 "use client";
+import {usePartialSource} from "./notification-center";
 import {MetricValue} from "./enterprise-ui";
 import type { useExecutiveAssurance } from './use-executive-assurance';
 import AuditReadinessPortfolioPanel from './audit-readiness-portfolio-panel';
@@ -87,7 +88,8 @@ export default function ExecutiveAssurancePanel({
   }), [scoredRisks]);
   const highRisks = riskBands.critical + riskBands.high;
   const percent = (value: number | null, total: number) => total && value !== null ? new Intl.NumberFormat(tr?"tr-TR":"en-GB",{style:"percent",maximumFractionDigits:0}).format(value/100) : "—";
-  const confidencePercent = (value: number | null, total: number, ready = evidenceState.evidenceReady) => ready ? percent(value, total) : "—";
+  const partial=usePartialSource();
+  const confidencePercent = (value: number | null, total: number, ready = evidenceState.evidenceReady) => ready && !partial ? percent(value, total) : "—";
   const assessedAudits = evidenceState.auditPortfolio?.audits.filter(audit => audit.verified && audit.gate !== "empty").length ?? 0;
   const freshnessKnown = evidenceState.evidenceReady && evidenceState.rows.filter(row => row.module === "Kanıtlar")
     .every(row => Boolean(String(row.data.status ?? "").trim()));

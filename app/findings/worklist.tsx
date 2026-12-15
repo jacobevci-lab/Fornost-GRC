@@ -1,3 +1,4 @@
+import {PaginatedTable} from '../paginated-table';
 import {EntityLabel} from '../enterprise/entity-label';
 import {savedFindingTarget,type FindingTarget,type FindingReferenceField} from "./record-references";
 import {Fragment, useState} from "react";
@@ -40,7 +41,7 @@ export function FindingWorklist({rows, lang, disabled, onOpen, targets}: {
   const tr = lang === "tr";
   const today = new Date().toISOString().slice(0, 10);
   const columns = tr ? ["Bulgu", "Kaynak", "Önem", "Sorumlu", "Termin", "Durum", "İşlem"] : ["Finding", "Source", "Severity", "Owner", "Due", "Status","Action"];
-  return <table className="finding-table capa-list">
+  return <PaginatedTable className="finding-table capa-list">
     <thead><tr>{columns.map(label => <th key={label} scope="col">{label}</th>)}</tr></thead>
     <tbody>{rows.map(row => {
       const open = expanded === row.id;
@@ -77,5 +78,5 @@ export function FindingWorklist({rows, lang, disabled, onOpen, targets}: {
         </td></tr>}
       </Fragment>;
     })}</tbody>
-  </table>;
+  </PaginatedTable>;
 }

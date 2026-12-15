@@ -40,6 +40,7 @@ function PersonField({role,tr,data,update}:{role:"owner"|"reviewer";tr:boolean;d
 }
 
 function EvidenceFile({tr,onFile,title,update}:{tr:boolean;onFile:(file:File|null)=>void;title:string;update:Update}){
+  const [raw,setRaw]=useState(""),[format,setFormat]=useState("txt"),[rawError,setRawError]=useState("");
   const ref=useRef<HTMLInputElement>(null),generation=useRef(0),[file,setFile]=useState<File|null>(null),[hash,setHash]=useState(""),[error,setError]=useState(false),[drag,setDrag]=useState(false);
   async function select(f:File|undefined){
     const revision=++generation.current;setFile(f||null);setHash("");setError(false);onFile(null);
@@ -60,6 +61,11 @@ function EvidenceFile({tr,onFile,title,update}:{tr:boolean;onFile:(file:File|nul
     {file&&<div aria-live="polite"><strong>{file.name}</strong> · {file.size.toLocaleString(tr?"tr-TR":"en-US")} {tr?"bayt":"bytes"}
       {hash?<small>SHA-256 <code>{hash}</code></small>:!error&&<small>{tr?"SHA-256 hesaplanıyor…":"Calculating SHA-256…"}</small>}</div>}
     {error&&<p role="alert">{tr?"Dosya okunamadı. Boyutunu kontrol edip yeniden seçin.":"Unable to read the file. Check its size and select it again."}</p>}
+    <details><summary>{tr?"Ham JSON / CLI / log metni yapıştır":"Paste raw JSON / CLI / log text"}</summary>
+      <label>{tr?"Biçim":"Format"}<select value={format} onChange={e=>{setFormat(e.target.value);setRawError("");void select(undefined)}}><option value="txt">CLI / Log / TXT</option><option value="json">JSON</option><option value="csv">CSV</option></select></label>
+      <label>{tr?"Ham kanıt metni":"Raw evidence text"}<textarea rows={7} value={raw} onChange={e=>{setRaw(e.target.value);setRawError("");void select(undefined)}}/></label>
+      <button type="button" disabled={!raw.trim()} onClick={()=>{if(format==="json"){try{JSON.parse(raw)}catch{setRawError(tr?"Geçerli JSON girin.":"Enter valid JSON.");return}}setRawError("");void select(new File([raw],"evidence."+format,{type:format==="json"?"application/json":format==="csv"?"text/csv":"text/plain"}))}}>{tr?"Metni kanıt olarak hazırla":"Prepare text as evidence"}</button>
+      {rawError&&<p role="alert">{rawError}</p>}</details>
     <small>{EVIDENCE_FILE_HELP[tr?"tr":"en"]}</small></div>;
 }
 

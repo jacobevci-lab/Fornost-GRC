@@ -1,4 +1,5 @@
 'use client';
+import {downloadSoa} from './soa-export';
 import {Fragment,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {displayTitle} from './iso-display';
 import {getCatalogStatus} from '../framework-catalog-status';
@@ -15,11 +16,12 @@ const preferred:Record<string,string>={
   'ISO/IEC 27001:2022':'ISO 27001','SOC 2 Trust Services Criteria':'SOC 2','KVKK (6698)':'KVKK',
   'NIST Cybersecurity Framework (CSF) 2.0':'NIST CSF','PCI DSS 4.0.1':'PCI DSS','DORA (EU 2022/2554)':'DORA',
 };
-const pageSize=12;
+
 const rowId=(ref:string)=>'posture-ref-'+encodeURIComponent(ref);
 
 function Program({name,enrolled,initialRef,counts,frameworks,onSaved,...props}:WorkspaceProps & {name:string;enrolled:boolean;initialRef:string;counts:Overview['controlFrameworkCounts'];frameworks:Overview['controlFrameworks'];onSaved:()=>void}) {
   const {tr}=props;
+  const [pageSize,setPageSize]=useState(10);
   const [revision,refresh]=useState(0),[query,setQuery]=useState(''),[openOnly,setOpenOnly]=useState(enrolled && !initialRef);
   const [page,setPage]=useState<number|null>(null),[selected,select]=useState(initialRef),[message,setMessage]=useState('');
   const [branch,setBranch]=useState(''),[shared,setShared]=useState(false);
@@ -74,7 +76,7 @@ function Program({name,enrolled,initialRef,counts,frameworks,onSaved,...props}:W
   }
   return <div className="posture-layout">
     <section className="posture-register" aria-label={name}>
-      <div className="posture-program-heading"><h3>{name}</h3>
+      <div className="posture-program-heading"><h3>{name}</h3>{enrolled&&<div>{(["html","csv"] as const).map(format=><button key={format} type="button" onClick={()=>downloadSoa(data,tr,format)}>{tr?"SoA Dışa Aktar":"Export SoA"} · {format.toUpperCase()}</button>)}</div>}
         <details className="posture-catalog-note"><summary>{tr?'Katalog kapsamı':'Catalog scope'}</summary><p>{tr?notice.tr:notice.en}</p></details></div>
       <div className="posture-viewbar"><div className="posture-tabs">
         <button type="button" aria-pressed={!openOnly&&!shared} onClick={()=>changeView(false)}>{tr?'Tüm maddeler':'All requirements'} <b>{rows.length}</b></button>
@@ -120,7 +122,7 @@ function Program({name,enrolled,initialRef,counts,frameworks,onSaved,...props}:W
         </td></tr>}</Fragment>;
       })}</tbody></table></div>
       {!filtered.length&&<p className="posture-empty">{openOnly&&!query&&!branch&&!shared&&gapFilter==='all'?(tr?'Bu çerçevede açık madde yok.':'No open requirements in this framework.'):(tr?'Eşleşen madde yok.':'No matching requirements.')}</p>}
-      <footer><span>{filtered.length} {tr?'madde':'requirements'} · {current+1}/{pages}</span>
+      <footer><label>{tr?"Satır":"Rows"} <select value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(0)}}>{[10,25,50].map(n=><option key={n}>{n}</option>)}</select></label><span>{filtered.length} {tr?'madde':'requirements'} · {current+1}/{pages}</span>
         <button type="button" disabled={!current} onClick={()=>{setPage(current-1);select('');}}>{tr?'Önceki':'Previous'}</button>
         <button type="button" disabled={current+1>=pages} onClick={()=>{setPage(current+1);select('');}}>{tr?'Sonraki':'Next'}</button></footer>
     </section>

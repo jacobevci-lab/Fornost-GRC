@@ -1,4 +1,5 @@
 "use client";
+import {PaginatedTable} from './paginated-table';
 import { executionConflictMessage } from "./evidence/execution-feedback";
 import { sourceCreationConflictMessage } from "./evidence/source-save-feedback";
 import { ruleCreationConflictMessage } from "./evidence/rule-save-feedback";
@@ -297,5 +298,5 @@ export default function EvidenceAutomation({lang,currentUser}:{lang:Lang;current
 }
 
 function Status({value,lang}:{value:string;lang:Lang}){const tr=lang==="tr";if(value==="pass")return <span className="ea-status pass">{tr?"Uygun":"Passed"}</span>;const labels:Record<string,string>={fresh:tr?"Güncel":"Fresh",unknown:tr?"Doğrulanamadı":"Unverified",fail:tr?"Başarısız":"Failed",success:tr?"Bağlı":"Connected",error:tr?"Hata":"Error",healthy:tr?"Sağlıklı":"Healthy",failing:tr?"Başarısız":"Failing",stale:tr?"Kanıt eski":"Stale",missing:tr?"Kanıt eksik":"Missing",expiring:tr?"Süresi doluyor":"Expiring",paused:tr?"Duraklatıldı":"Paused",open:tr?"Açık":"Open",acknowledged:tr?"Sahiplenildi":"Acknowledged",closed:tr?"Kapalı":"Closed"};return <span className={`ea-status ${value}`}>{labels[value]||(tr?"Test edilmedi":"Not tested")}</span>}
-function DataTable({heads,rows,empty}:{heads:string[];rows:React.ReactNode[][];empty:string}){return <div className="ea-table"><div className="table-wrap"><table><thead><tr>{heads.map((x,i)=><th key={`${x}-${i}`}>{x}</th>)}</tr></thead><tbody>{rows.length?rows.map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{cell}</td>)}</tr>):<tr><td colSpan={heads.length} className="empty">{empty}</td></tr>}</tbody></table></div></div>}
+function DataTable({heads,rows,empty}:{heads:string[];rows:React.ReactNode[][];empty:string}){return <div className="ea-table"><div className="table-wrap"><PaginatedTable><thead><tr>{heads.map((x,i)=><th key={`${x}-${i}`}>{x}</th>)}</tr></thead><tbody>{rows.length?rows.map((row,i)=><tr key={i}>{row.map((cell,j)=><td key={j}>{cell}</td>)}</tr>):<tr><td colSpan={heads.length} className="empty">{empty}</td></tr>}</tbody></PaginatedTable></div></div>}
 function Modal({title,closeLabel="Close dialog",onClose,children}:{title:string;closeLabel?:string;onClose:()=>void;children:React.ReactNode}){return <div className="overlay" onMouseDown={onClose}><div data-escape-layer className="modal ea-modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={e=>e.stopPropagation()}><div className="modal-head"><h2>{title}</h2><button data-escape-close type="button" aria-label={closeLabel} onClick={onClose}>×</button></div>{children}</div></div>}

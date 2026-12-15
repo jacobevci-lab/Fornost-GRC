@@ -87,3 +87,26 @@ test('assurance links are scoped to their declared target modules',async()=>{
   const f=fixture('BIA');try{enterpriseTable(f.sqlite,table);f.sqlite.prepare(`INSERT INTO ${table}(${column}) VALUES('target')`).run();await f.remove();assert.equal(f.read(),undefined);}finally{f.sqlite.close()}
  }
 });
+
+test('map collections prune exact ID/code in both directions, preserving similar tokens and other edges',async()=>{
+ const f=fixture('Kontroller');
+ try{
+  f.sqlite.exec("CREATE TABLE connected_map_context_links(source_id TEXT,target_id TEXT); INSERT INTO connected_map_context_links VALUES ('risk','target'),('AST-001','other'),('other','risk')");
+  f.add('risk','Risk Assessment',{existingControls:'other; target, AST-001|AST-0011'});
+  await f.remove();
+  assert.equal(JSON.parse(String(f.sqlite.prepare("SELECT data_json FROM simple_grc_records WHERE id='risk'").get()?.data_json)).existingControls,'other; AST-0011');
+  assert.equal(f.sqlite.prepare('SELECT count(*) n FROM connected_map_context_links').get()?.n,1);
+ }finally{f.sqlite.close()}
+});
+test('pruning handles arrays and concurrent additions, and retains signed relationships',async()=>{
+ for(const frozen of [false,true]){
+  const f=fixture('Risk Assessment');
+  try{
+   f.race(()=>f.add('control','Kontroller',{controlRiskRefs:['other','target'],status:frozen?'Onaylandı':'Taslak'}));
+   if(frozen){await assert.rejects(f.remove(),CoreRecordLinked);f.retained()}
+   else await f.remove();
+   const row=f.sqlite.prepare("SELECT data_json FROM simple_grc_records WHERE id='control'").get();
+   assert.deepEqual(JSON.parse(String(row?.data_json)).controlRiskRefs,frozen?['other','target']:['other']);
+  }finally{f.sqlite.close()}
+ }
+});

@@ -1,4 +1,5 @@
 "use client";
+import {usePartialSource} from "./notification-center";
 
 import {assessmentStateText} from "./evidence/assessment-labels";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -69,7 +70,8 @@ export default function ControlAssuranceWorkspace({ rows, lang, go }: { rows: As
   ] : [];
   const openRow = (row: AssuranceRow) => { const target = controlAssuranceRecordTarget(row); if (target) navigateToFornost(target); };
   const select = (id: string) => { setSelectedId(id); setDetailTab('overview'); window.requestAnimationFrame(() => detailRef.current?.focus({ preventScroll: false })); };
-  const showScore = reliable && summary && !summary.unverified;
+  const partial=usePartialSource();
+  const showScore = !partial && reliable && summary && !summary.unverified;
   const stageContent = (keys: string[]) => <div className="control-assurance-stages">{stages.filter(stage => keys.includes(stage.key)).map(stage => <details key={stage.key} className="control-assurance-stage"><summary>{stage.label}<span>{stage.rows.length}</span></summary><div className="control-assurance-stage-records">{stage.rows.map(row => {
         const target = controlAssuranceRecordTarget(row), eligible = row.module === 'Kanıtlar' ? evaluateEvidenceEligibility(row.data, new Date(snapshot!.generatedAt)).current : null;
         return <article key={row.id}><div><b>{reference(row)}</b><span>{title(row)}</span><small>{eligible === null ? text(row.data.status || row.data.automationHealth || row.data.owner) : `${eligible ? (tr ? 'Güncel kanıt' : 'Current evidence') : (tr ? 'Kullanılabilirliği doğrulanmadı' : 'Eligibility not established')} · ${integrityLabel(row.data.evidenceIntegrity)}`}</small>{Boolean(row.data.automationAssessment||row.data.automationAssessmentIssue)&&<small>{assessmentStateText[text(row.data.automationAssessment||row.data.automationAssessmentIssue)]?.[lang]||text(row.data.automationAssessment||row.data.automationAssessmentIssue)}</small>}</div>{target && <button type="button" onClick={() => openRow(row)} aria-label={`${tr ? 'Kaydı aç' : 'Open record'} ${reference(row)}`}>{tr ? 'Kaydı aç' : 'Open record'} →</button>}</article>;

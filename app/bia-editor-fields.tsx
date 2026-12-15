@@ -1,4 +1,5 @@
 "use client";
+import {hasRecoveryTarget} from "./bia-recovery";
 import {Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode} from "react";
 import {ChoiceInput} from "./risk-editor-fields";
 import {EntityField,entity} from "./asset-inventory-fields";
@@ -31,16 +32,17 @@ function Person({tr,form,update,role}:{role:"owner"|"approver"} & Editor) {
 export function BiaFields({tr,form,update,rows,field}:Editor & {rows:ConnectedGrcRow[];field:(key:string)=>ReactNode}){
   const [advanced,setAdvanced]=useState(false),[section,setSection]=useState(0);
   const id=useId(),rto=useRef<HTMLInputElement>(null),lang=tr?"tr":"en";
-  const invalid=exceedsMtpd(form),impact=biaImpact(form);
+  const rpoBad=hasRecoveryTarget(form.rpo)&&hasRecoveryTarget(form.rto)&&Number(form.rpo)>Number(form.rto);
+  const invalid=exceedsMtpd(form)||rpoBad,impact=biaImpact(form),warning=rpoBad?(tr?"RPO, RTO süresini aşamaz.":"RPO cannot exceed RTO."):mtpdWarning[lang];
   const targets=useMemo(()=>rows.filter(r=>["Varlık Envanteri","Tedarikçiler"].includes(r.module)).map(entity),[rows]);
-  useEffect(()=>{rto.current?.setCustomValidity(invalid?mtpdWarning[lang]:"");},[lang,invalid]);
+  useEffect(()=>{rto.current?.setCustomValidity(invalid?warning:"");},[warning,invalid]);
   function render(key:string):ReactNode {
     if(key==="owner" || key==="approver")return <Person role={key} tr={tr} form={form} update={update}/>;
     if(biaRecoveryFields.includes(key))return <label>{(key==="mtpd"?"MTPD / MAO":key.toUpperCase())+(tr?" (saat)":" (hours)")}
       <input name={key} type="number" step="any" min="0" required={key!=="mtpd"} value={String(form[key]??"")}
         ref={key==="rto"?rto:undefined} aria-invalid={key==="rto" && invalid || undefined} aria-describedby={key==="rto"&&invalid?id+"-error":undefined}
         onChange={e=>update({[key]:e.target.value})}/>
-      {key==="rto" && invalid && <small className="bia-warning" role="alert" id={id+"-error"}>{mtpdWarning[lang]}</small>}</label>;
+      {key==="rto" && invalid && <small className="bia-warning" role="alert" id={id+"-error"}>{warning}</small>}</label>;
     if(key==="technologyDependency"||key==="supplierDependency"){
       const tech=key==="technologyDependency",refsKey=tech?"technologyRefs":"supplierRefs",value=form[refsKey];
       const refs=Array.isArray(value)?value.map(String):[];
@@ -59,6 +61,8 @@ export function BiaFields({tr,form,update,rows,field}:Editor & {rows:ConnectedGr
       <fieldset className="wide risk-editor-group"><legend>{tr?"Kurtarma hedefleri":"Recovery targets"}</legend>
         <div className="bia-recovery-fields">{biaRecoveryFields.map(k=><div key={k}>{render(k)}</div>)}</div>
       </fieldset>
+      <label>{tr?"24 Saatlik Finansal Kesinti Etkisi":"24-hour financial interruption impact"}<input name="financialImpact24h" type="number" min="0" step="any" value={String(form.financialImpact24h??"")} onChange={e=>update({financialImpact24h:e.target.value,financialImpactCurrency:form.financialImpactCurrency||"TRY"})}/></label>
+      <label>{tr?"Para Birimi":"Currency"}<select name="financialImpactCurrency" value={String(form.financialImpactCurrency||"TRY")} onChange={e=>update({financialImpactCurrency:e.target.value})}>{["TRY","USD","EUR","GBP"].map(c=><option key={c}>{c}</option>)}</select></label>
     </div>
     <div className="wide asset-advanced"><button type="button" aria-expanded={advanced} aria-controls={id+"-advanced"} onClick={()=>setAdvanced(!advanced)}>
       {advanced?(tr?"Gelişmiş alanları gizle":"Hide advanced fields"):(tr?"Gelişmiş alanları göster":"Show advanced fields")}</button>
