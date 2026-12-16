@@ -4,7 +4,8 @@ import {
   types,
   relations,
   topology,
-  walk,
+  routeEdges,
+  edgeLabels,
   curve,
   weak,
   fitZoom,
@@ -17,7 +18,7 @@ import {
 } from './engine';
 
 const lanes = [
-  ['Varlıklar ve Sistemler', 'Assets and systems'],
+  ['Varlıklar ve Tetikleyiciler', 'Assets and triggers'],
   ['Riskler ve Maddeler', 'Risks and clauses'],
   ['Kontroller ve YZ Kapıları', 'Controls and AI gates'],
   ['Kanıt ve Testler', 'Evidence and tests'],
@@ -41,10 +42,9 @@ type Props = {
   open: (node: Node) => void;
   solve: (gap: Gap) => void;
   can: (node: Node) => boolean;
-  selected?: Edge;
   select: (e: Edge) => void;
 };
-export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve, can, selected, select }: Props) {
+export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve, can, select }: Props) {
   const layout = useMemo(() => topology(g, n.id, scope, complete), [g, n.id, scope, complete]);
   const viewport = useRef<HTMLDivElement>(null);
   const drag = useRef<{ pointer: number; x: number; y: number } | null>(null);
@@ -71,16 +71,15 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
     drag.current = null;
     pan(false);
   };
-  const chain = useMemo(
-    () => (hover ? new Set([...walk(g, hover, 'up').keys(), ...walk(g, hover, 'down').keys()]) : null),
-    [g, hover],
-  );
+  const activeNode = hover || n.id;
+  const routes = useMemo(() => routeEdges(t), [t]);
+  const labels = useMemo(() => edgeLabels(routes, activeNode, line, t.height), [routes, activeNode, line, t.height]);
   useEffect(() => {
     const el = viewport.current,
       box = t.boxes.get(n.id);
     if (el && box) {
       el.scrollTop = 0;
-      el.scrollLeft = Math.max(0, (box.x + 90) * z - el.clientWidth / 2);
+      el.scrollLeft = Math.max(0, (box.x + NODE_WIDTH / 2) * z - el.clientWidth / 2);
     }
   }, [n.id, t, z]);
   const file = tr ? 'Dosyayı aç' : 'Open file';
@@ -144,7 +143,7 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
         <div style={{ width: t.width * z, height: t.height * z, overflow: 'hidden' }}>
           <div className="ct-stage" style={{ width: t.width, height: t.height, transform: 'scale(' + z + ')' }}>
             {t.cols.map((c, i) => (
-              <div className="ct-lane" key={c} style={{ left: t.left[i] - 10 }}>
+              <div className="ct-lane" key={c} style={{ left: t.left[i] - 10, width: NODE_WIDTH + 20 }}>
                 <span className="ct-id font-mono">L{c + 1}</span> {lanes[c][tr ? 0 : 1]}
               </div>
             ))}
@@ -155,24 +154,25 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
                   b.gap && (
                     <path
                       key={id}
-                      d={curve(t.boxes.get(b.gap.node.id)!, b).d}
+                      d={curve(t.boxes.get(b.gap.node.id)!, b, t.step).d}
                       stroke="var(--ws-danger)"
                       strokeDasharray="4 4"
-                      opacity={!chain || chain.has(b.gap.node.id) ? 1 : 0.25}
+                      strokeWidth={b.gap.node.id === activeNode ? 1.8 : 1}
+                      vectorEffect="non-scaling-stroke"
+                      opacity={b.gap.node.id === activeNode ? 1 : 0.18}
                     />
                   ),
               )}
-              {t.edges.map((e) => {
-                const { d, x, y } = curve(t.boxes.get(e.from.id)!, t.boxes.get(e.to.id)!, t.step),
-                  bad = weak(e.from) || weak(e.to),
-                  direct = e.from.id === n.id || e.to.id === n.id,
-                  active = (chain?.has(e.from.id) && chain.has(e.to.id)) || line === e.id || selected?.id === e.id;
+              {routes.map(({ edge: e, d }) => {
+                const bad = weak(e.from) || weak(e.to);
+                const direct = e.from.id === activeNode || e.to.id === activeNode;
+                const active = direct || line === e.id;
                 const label = relations[e.relation][tr ? 0 : 1];
                 return (
                   <g
                     key={e.id}
                     data-direct={direct}
-                    opacity={active || direct ? 1 : chain ? 0.25 : 0.42}
+                    opacity={active ? 1 : 0.18}
                     onMouseEnter={() => highlight(e.id)}
                     onMouseLeave={() => highlight('')}
                     onFocus={() => highlight(e.id)}
@@ -195,30 +195,40 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
                     />
                     <path
                       d={d}
-                      stroke={
-                        bad ? 'var(--ws-warning)' : active || direct ? 'var(--ws-primary)' : 'var(--ws-line-strong)'
-                      }
+                      stroke={bad ? 'var(--ws-warning)' : active ? 'var(--ws-primary)' : 'var(--ws-line-strong)'}
                       strokeDasharray={bad ? '6 3' : undefined}
-                      strokeWidth={direct ? 2 : active ? 2.5 : 1.5}
+                      strokeWidth={active ? 1.8 : 1}
                       vectorEffect="non-scaling-stroke"
                       pointerEvents="none"
                     />
-                    {(active || direct) && (
-                      <g className="ct-label" onClick={() => select(e)}>
-                        <rect
-                          x={x - 51}
-                          y={y - 10}
-                          width={102}
-                          height={20}
-                          rx={5}
-                          fill="var(--ws-surface)"
-                          stroke="var(--ws-line)"
-                        />
-                        <text x={x} y={y + 4} textAnchor="middle" fill="var(--ws-ink)">
-                          {label}
-                        </text>
-                      </g>
-                    )}
+                  </g>
+                );
+              })}
+              {/* Draw the complete label layer last so shared bends cannot strike through text. */}
+              {routes.map(({ edge: e, x }) => {
+                const y = labels.get(e.id);
+                if (y === undefined) return null;
+                return (
+                  <g
+                    key={e.id}
+                    className="ct-label"
+                    data-direct={e.from.id === activeNode || e.to.id === activeNode}
+                    onMouseEnter={() => highlight(e.id)}
+                    onMouseLeave={() => highlight('')}
+                    onClick={() => select(e)}
+                  >
+                    <rect
+                      x={x - 51}
+                      y={y - 10}
+                      width={102}
+                      height={20}
+                      rx={5}
+                      fill="var(--ws-surface)"
+                      stroke="var(--ws-line)"
+                    />
+                    <text x={x} y={y + 4} textAnchor="middle" fill="var(--ws-ink)">
+                      {relations[e.relation][tr ? 0 : 1]}
+                    </text>
                   </g>
                 );
               })}
@@ -229,7 +239,6 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
                 top: b.y,
                 height: b.height,
                 width: NODE_WIDTH,
-                opacity: chain && !chain.has(b.gap?.node.id || id) ? 0.36 : 1,
               };
               const a = b.node,
                 gap = b.gap;
@@ -274,7 +283,12 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
                     onFocus={() => over(id)}
                     onBlur={() => over('')}
                   >
-                    <button className="ct-main" onClick={() => focus(a)} title={a.title}>
+                    <button
+                      className="ct-main"
+                      style={{ rowGap: 6, alignContent: 'start', gridTemplateRows: '15px 35px 16px' }}
+                      onClick={() => focus(a)}
+                      title={a.title}
+                    >
                       <span>
                         <NavIcon module={types[a.entityType][3]} />
                         <span className="ct-id font-mono">{a.code}</span>

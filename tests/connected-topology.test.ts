@@ -13,6 +13,10 @@ import {
   fitZoom,
   spread,
   curve,
+  routeEdges,
+  edgeLabels,
+  NODE_WIDTH,
+  NODE_HEIGHT,
   pruneEdgesForDeletedCode,
   suggest,
   type Entity,
@@ -99,14 +103,14 @@ test('ghost lanes, fixed positions, routing and partial-source suppression', () 
   assert.equal(f.boxes.get('missing_control:risk2')?.height, 68);
   assert.equal(topology(g, 'risk2', false, false).boxes.size, 1);
   const t = topology(g, 'risk2', true, true);
-  assert.equal(t.width, 1388);
+  assert.equal(t.width, 1508);
   assert.equal(t.boxes.size, 7);
   const a = t.boxes.get('risk2')!,
     b = t.boxes.get('control1')!;
   assert.equal(a.y, 50);
-  assert.equal(t.boxes.get('risk1')?.y, 150);
-  assert.equal(curve(a, b).d, 'M492 91 C545.76 91 550.24 91 604 91');
-  assert.equal(curve(b, a).d, 'M694 132 C694 168.9 402 13.100000000000001 402 50');
+  assert.equal(t.boxes.get('risk1')?.y, 160);
+  assert.equal(curve(a, b).d, 'M540 96 C593.76 96 598.24 96 652 96');
+  assert.equal(curve(b, a).d, 'M652 96 C598.24 96 593.76 96 540 96');
 });
 test('bounded cycle-free audit paths and no dangling, duplicate or self edges', () => {
   const nodes = canonicalNodes(
@@ -192,18 +196,70 @@ test('Fit responds independently to height and width and the canvas distributes 
   }
   const big = spread(t, { width: 1920, height: 900 }, 1);
   assert.equal(big.boxes.get('risk1')!.y, 50);
-  assert.ok(big.boxes.get('risk2')!.y > 150);
-  assert.ok(big.boxes.get('risk3')!.y > big.boxes.get('risk2')!.y + 100);
-  for (const b of big.boxes.values()) assert.ok(b.y + b.height <= big.height - 24);
-  assert.equal(t.boxes.get('risk2')!.y, 150);
+  assert.ok(big.boxes.get('risk2')!.y > 160);
+  assert.ok(big.boxes.get('risk3')!.y > big.boxes.get('risk2')!.y + 110);
+  for (const b of big.boxes.values()) assert.ok(b.y + b.height <= big.height - 44);
+  assert.equal(t.boxes.get('risk2')!.y, 160);
 });
 
-test('direct labels leave the horizontal stroke visible and skip intermediate cards', () => {
-  const a = { x: 20, y: 50, height: 82 };
-  const mid = { ...a, x: 312 };
-  const b = { ...a, x: 604, y: 150 };
-  assert.ok(curve(a, mid).y + 10 < a.y + a.height / 2);
-  const long = curve(a, b);
-  assert.ok(long.x - 51 > mid.x + 180 && long.x + 51 < b.x);
-  assert.ok(long.y > a.y + 41 && long.y < b.y + 41);
+test('incident triggers flow from L1 to L2 and every long or returning path stays below the header', () => {
+  const rows = [
+    row('incident', {}, 2),
+    row('risk', {}, 698),
+    row('control'),
+    row('evidence'),
+    row('finding_capa'),
+    row('risk', {}, 699),
+  ];
+  const nodes = canonicalNodes(rows, 'root', false);
+  const links = [
+    [0, 1],
+    [1, 4],
+    [4, 1],
+    [5, 1],
+    [1, 3],
+    [1, 2],
+  ].map(([a, b]) => ({
+    source: rows[a],
+    target: rows[b],
+    field: 'mapContext',
+    matched: '',
+    relation: 'context-affects',
+  }));
+  const g = graphFor(nodes, links);
+  assert.equal(NODE_WIDTH, 204);
+  assert.equal(NODE_HEIGHT, 92);
+  for (const scope of [false, true]) {
+    const t = spread(topology(g, 'risk698', scope, true), { width: 1540, height: 600 }, 1);
+    const routes = routeEdges(t);
+    assert.ok(t.boxes.get('incident2')!.x < t.boxes.get('risk698')!.x);
+    assert.equal(types.incident[4], 0);
+    assert.match(routes[0].d, / C/);
+    assert.equal(routes.length, 6);
+    for (const r of routes) {
+      const a = t.boxes.get(r.edge.from.id)!,
+        b = t.boxes.get(r.edge.to.id)!;
+      if (Math.abs(a.x - b.x) > t.step + 1) {
+        assert.match(r.d, / Q.* H/);
+        assert.ok(r.y > Math.max(a.y + a.height, b.y + b.height));
+        for (const box of t.boxes.values())
+          if (box.x > Math.min(a.x, b.x) && box.x < Math.max(a.x, b.x))
+            assert.ok(r.y < box.y || r.y > box.y + box.height);
+      }
+      for (const [, op, args] of r.d.matchAll(/([MCQHV])([^MCQHV]+)/g)) {
+        if (op === 'H') continue;
+        const points = args.trim().split(/ +/).map(Number);
+        for (let i = op === 'V' ? 0 : 1; i < points.length; i += 2)
+          assert.ok(points[i] >= 48 && points[i] <= t.height);
+      }
+      for (const box of t.boxes.values()) assert.ok(r.x + 51 < box.x || r.x - 51 > box.x + NODE_WIDTH);
+    }
+    const ys = edgeLabels(routes, 'risk698', '', t.height);
+    assert.equal(ys.size, 6);
+    for (const a of routes)
+      for (const b of routes)
+        if (a !== b && Math.abs(a.x - b.x) < 102) assert.ok(Math.abs(ys.get(a.edge.id)! - ys.get(b.edge.id)!) >= 24);
+    assert.equal(edgeLabels(routes, 'incident2', '', t.height).size, 1);
+    assert.equal(edgeLabels(routes, 'incident2', routes[1].edge.id, t.height).size, 2);
+  }
 });
