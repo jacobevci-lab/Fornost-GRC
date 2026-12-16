@@ -10,6 +10,8 @@ import {
   walk,
   focusChain,
   topology,
+  fitZoom,
+  spread,
   curve,
   pruneEdgesForDeletedCode,
   suggest,
@@ -148,4 +150,60 @@ test('framework decision maps only one authorized clause within the matching pro
   );
   assert.equal(mappedRequirements([one, two], programs).length, 0);
   assert.equal(mappedRequirements([one, two, ctl, { ...one, id: 'ambiguous' }], programs).length, 0);
+});
+
+test('pin a continuous focus chain in either direction and order reversed branches by their neighbours', () => {
+  const records = [
+    row('asset', { riskCodes: ['RSK-003'], biaCodes: ['BIA-001'] }, 2),
+    row('asset'),
+    row('bia'),
+    row('risk', { mitigatingControls: ['CTL-003'] }, 1),
+    row('risk', { mitigatingControls: ['CTL-002'] }, 2),
+    row('risk', { mitigatingControls: ['CTL-001', 'CTL-004'] }, 3),
+    row('control'),
+    row('control', {}, 2),
+    row('control', {}, 3),
+    row('control', { evidenceCodes: ['EVD-002'], testCodes: ['TST-001'] }, 4),
+    row('evidence'),
+    row('evidence', {}, 2),
+    row('test', { capaCodes: ['CAP-001'] }),
+    row('finding_capa'),
+    row('kri', { riskCodes: ['RSK-003'] }),
+  ];
+  for (const rows of [records, [...records].reverse()]) {
+    const g = graph(rows);
+    for (const scope of [true, false])
+      for (const focus of ['risk3', 'control4', 'asset2', 'evidence2', 'test1']) {
+        const t = topology(g, focus, scope, true);
+        const y = (id: string) => t.boxes.get(id)!.y;
+        for (const id of ['asset2', 'risk3', 'control4', focus === 'test1' ? 'test1' : 'evidence2'])
+          assert.equal(y(id), 50);
+        for (const id of ['bia1', 'kri1', 'finding_capa1']) if (t.boxes.has(id)) assert.ok(y(id) > 50);
+        if (scope) assert.ok((y('risk1') - y('risk2')) * (y('control3') - y('control2')) > 0);
+      }
+  }
+});
+
+test('Fit responds independently to height and width and the canvas distributes spare height without moving row one', () => {
+  const t = topology(graph([row('risk'), row('risk', {}, 2), row('risk', {}, 3)]), 'risk1', true, true);
+  for (const factor of [0.25, 0.7, 1]) {
+    assert.equal(fitZoom(t, { width: t.width * factor, height: t.height }), factor);
+    assert.equal(fitZoom(t, { width: t.width, height: t.height * factor }), factor);
+  }
+  const big = spread(t, { width: 1920, height: 900 }, 1);
+  assert.equal(big.boxes.get('risk1')!.y, 50);
+  assert.ok(big.boxes.get('risk2')!.y > 150);
+  assert.ok(big.boxes.get('risk3')!.y > big.boxes.get('risk2')!.y + 100);
+  for (const b of big.boxes.values()) assert.ok(b.y + b.height <= big.height - 24);
+  assert.equal(t.boxes.get('risk2')!.y, 150);
+});
+
+test('direct labels leave the horizontal stroke visible and skip intermediate cards', () => {
+  const a = { x: 20, y: 50, height: 82 };
+  const mid = { ...a, x: 312 };
+  const b = { ...a, x: 604, y: 150 };
+  assert.ok(curve(a, mid).y + 10 < a.y + a.height / 2);
+  const long = curve(a, b);
+  assert.ok(long.x - 51 > mid.x + 180 && long.x + 51 < b.x);
+  assert.ok(long.y > a.y + 41 && long.y < b.y + 41);
 });

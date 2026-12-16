@@ -364,6 +364,77 @@ export const NODE_WIDTH = 180,
   COLUMN_GAP = 112,
   ROW_GAP = 18;
 export type Box = { x: number; y: number; height: number; node?: CanonicalNode; gap?: Gap };
+const lane = (n: CanonicalNode) => types[n.entityType][4];
+const byCode = (a: CanonicalNode, b: CanonicalNode) => a.code.localeCompare(b.code) || a.id.localeCompare(b.id);
+const primaryTypes = ['asset', 'risk', 'control', 'evidence', 'test'];
+
+// Follow real links from the focus. Prefer a continuous assurance chain over a dead end.
+// Each step changes lane, so even cyclic input has a maximum search depth of four.
+function primaryChain(g: Graph, id: string, visible: Map<string, number>) {
+  const focus = g.byId.get(id)!;
+  function trace(up: boolean) {
+    const memo = new Map<string, CanonicalNode[]>();
+    function best(node: CanonicalNode): CanonicalNode[] {
+      const cached = memo.get(node.id);
+      if (cached) return cached;
+      const next = (up ? g.incoming : g.outgoing)
+        .get(node.id)!
+        .map((e) => (up ? e.from : e.to))
+        .filter(
+          (n) => visible.has(n.id) && lane(n) === lane(node) + (up ? -1 : 1) && primaryTypes.includes(n.entityType),
+        )
+        .sort(
+          (a, b) =>
+            best(b).length - best(a).length ||
+            Number(a.entityType === 'test') - Number(b.entityType === 'test') ||
+            byCode(a, b),
+        );
+      const path = next.length ? [node, ...best(next[0])] : [node];
+      memo.set(node.id, path);
+      return path;
+    }
+    return best(focus);
+  }
+  return new Set([...trace(true), ...trace(false)]);
+}
+
+function orderLanes(g: Graph, id: string, nodes: CanonicalNode[], hops: Map<string, number>) {
+  const pinned = primaryChain(g, id, hops);
+  const bands = lanesFromNodes(nodes);
+  const priority = (n: CanonicalNode) => (pinned.has(n) ? 0 : primaryTypes.includes(n.entityType) ? 1 : 2);
+  // Two barycentric sweeps move branches towards their neighbours. The final forward
+  // pass also settles ties for shared controls and keeps the primary row fixed.
+  const rank = new Map<string, number>();
+  for (const band of bands) band.forEach((n, i) => rank.set(n.id, i));
+  for (const forward of [false, true]) {
+    for (const band of forward ? bands : [...bands].reverse()) {
+      const scores = new Map<string, number>();
+      for (const node of band) {
+        let total = 0,
+          count = 0;
+        const add = (n: CanonicalNode) => {
+          if (!rank.has(n.id) || (forward ? lane(n) >= lane(node) : lane(n) <= lane(node))) return;
+          total += rank.get(n.id)!;
+          count++;
+        };
+        for (const e of g.incoming.get(node.id)!) add(e.from);
+        for (const e of g.outgoing.get(node.id)!) add(e.to);
+        scores.set(node.id, count ? total / count : nodes.length);
+      }
+      band.sort((a, b) => priority(a) - priority(b) || scores.get(a.id)! - scores.get(b.id)!);
+      band.forEach((n, i) => rank.set(n.id, i));
+    }
+  }
+  return bands;
+}
+
+function lanesFromNodes(nodes: CanonicalNode[]) {
+  const bands = Array.from({ length: 5 }, () => [] as CanonicalNode[]);
+  for (const n of nodes) bands[lane(n)].push(n);
+  for (const band of bands) band.sort(byCode);
+  return bands;
+}
+
 export function topology(g: Graph, id: string, scope: boolean, complete: boolean) {
   const hops = scope ? new Map(g.nodes.map((n) => [n.id, 0])) : focusChain(g, id);
   const nodes = g.nodes.filter((n) => hops.has(n.id)),
@@ -372,26 +443,31 @@ export function topology(g: Graph, id: string, scope: boolean, complete: boolean
   const cols = [0, 1, 2, 3, 4].filter(
     (c) => scope || nodes.some((n) => types[n.entityType][4] === c) || ghosts.some((g) => types[g.target!][4] === c),
   );
-  const boxes = new Map<string, Box>();
-  let height = 320;
+  const bands = orderLanes(g, id, nodes, hops);
+  const boxes = new Map<string, Box & { row: number; column: number }>();
+  let contentHeight = 0,
+    rowCount = 1;
   cols.forEach((c, i) => {
     const x = 20 + i * (NODE_WIDTH + COLUMN_GAP);
-    let y = 50;
-    const list = nodes
-      .filter((n) => types[n.entityType][4] === c)
-      .sort(
-        (a, b) =>
-          Number(b.id === id) - Number(a.id === id) || a.code.localeCompare(b.code) || a.id.localeCompare(b.id),
-      );
+    const list = bands[c];
+    const sideBranch =
+      list.length &&
+      list[0].id !== id &&
+      ['bia', 'bcp', 'ai_system', 'kri', 'finding_capa'].includes(list[0].entityType);
+    let row = sideBranch ? 1 : 0;
+    let y = 50 + row * (NODE_HEIGHT + ROW_GAP);
     for (const node of list) {
-      boxes.set(node.id, { x, y, height: NODE_HEIGHT, node });
+      boxes.set(node.id, { x, y, column: i, row: row++, height: NODE_HEIGHT, node });
       y += NODE_HEIGHT + ROW_GAP;
     }
-    for (const gap of ghosts.filter((g) => types[g.target!][4] === c)) {
-      boxes.set(gap.kind + ':' + gap.node.id, { x, y, height: GHOST_HEIGHT, gap });
+    const gaps = ghosts.filter((g) => types[g.target!][4] === c);
+    gaps.sort((a, b) => boxes.get(a.node.id)!.y - boxes.get(b.node.id)!.y);
+    for (const gap of gaps) {
+      boxes.set(gap.kind + ':' + gap.node.id, { x, y, column: i, row: row++, height: GHOST_HEIGHT, gap });
       y += GHOST_HEIGHT + ROW_GAP;
     }
-    height = Math.max(height, y - ROW_GAP + 24);
+    contentHeight = Math.max(contentHeight, y - ROW_GAP + 24);
+    rowCount = Math.max(rowCount, row);
   });
   return {
     nodes,
@@ -400,10 +476,36 @@ export function topology(g: Graph, id: string, scope: boolean, complete: boolean
     cols,
     hops,
     width: Math.max(680, 40 + cols.length * (NODE_WIDTH + COLUMN_GAP) - COLUMN_GAP),
-    height,
+    height: Math.max(320, contentHeight),
+    contentHeight,
+    rowCount,
   };
 }
-export function curve(a: Box, b: Box) {
+type Topology = ReturnType<typeof topology>;
+type Size = { width: number; height: number };
+export function fitZoom(t: Size, viewport: Size) {
+  if (!viewport.width || !viewport.height) return 1;
+  return Math.min(1, viewport.width / t.width, viewport.height / t.height);
+}
+
+// Size the logical canvas in unscaled pixels. Only the fixed layout feeds Fit,
+// so extra space cannot cause a resize/zoom feedback loop.
+export function spread(t: Topology, viewport: Size, z: number) {
+  const width = Math.max(t.width, viewport.width / z);
+  const height = Math.max(t.height, viewport.height / z);
+  const pitch = NODE_WIDTH + COLUMN_GAP;
+  const step = Math.min(pitch * 1.5, (width - NODE_WIDTH - 40) / Math.max(1, t.cols.length - 1));
+  const first = (width - NODE_WIDTH - (t.cols.length - 1) * step) / 2;
+  const left = t.cols.map((_, i) => first + i * step);
+  const boxes = new Map<string, Box>();
+  for (const [id, b] of t.boxes) {
+    const x = left[b.column];
+    const y = b.y + (b.row * (height - t.contentHeight)) / t.rowCount;
+    boxes.set(id, { ...b, x, y });
+  }
+  return { ...t, width, height, left, step, boxes };
+}
+export function curve(a: Box, b: Box, step = NODE_WIDTH + COLUMN_GAP) {
   const f = a.x < b.x,
     x = a.x + (f ? 180 : 90),
     y = a.y + (f ? a.height / 2 : a.height),
@@ -411,10 +513,27 @@ export function curve(a: Box, b: Box) {
     v = b.y + (f ? b.height / 2 : 0);
   const dx = f ? Math.abs(u - x) * 0.48 : 0,
     dy = f ? 0 : Math.max(36, Math.abs(v - y) * 0.45);
+  // On a multi-lane link the midpoint can be under an intervening card.
+  // Place its label in the last gutter, following the Bézier back from the target.
+  let labelX = (x + u) / 2,
+    labelY = (y + v) / 2;
+  if (f && b.x - a.x > step + 1) {
+    const inset = (step - NODE_WIDTH) / 2;
+    labelX = u - inset;
+    let lo = 0,
+      hi = 0.5;
+    for (let i = 0; i < 12; i++) {
+      const t = (lo + hi) / 2;
+      const distance = 3 * t * (1 - t) * (1 - 2 * t) * dx + t * t * (3 - 2 * t) * (u - x);
+      if (distance < inset) lo = t;
+      else hi = t;
+    }
+    labelY = v + (y - v) * hi * hi * (3 - 2 * hi);
+  }
   return {
     d: 'M' + x + ' ' + y + ' C' + (x + dx) + ' ' + (y + dy) + ' ' + (u - dx) + ' ' + (v - dy) + ' ' + u + ' ' + v,
-    x: (x + u) / 2,
-    y: (y + v) / 2,
+    x: labelX,
+    y: labelY - (f && Math.abs(y - v) < 24 ? 15 : 0),
   };
 }
 

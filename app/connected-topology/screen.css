@@ -76,7 +76,7 @@
   padding: 9px 12px;
 }
 .ct-top {
-  align-items: flex-end;
+  align-items: center;
   gap: 12px;
 }
 .ct-heading {
@@ -172,6 +172,17 @@
 .ct-filters button {
   padding: 5px 7px;
 }
+.ct-root .ct-filters > :first-child :is(button, select) {
+  border-radius: 999px;
+  padding: 5px 10px;
+  width: auto;
+  cursor: pointer;
+}
+.ct-root .ct-filters select:has(option:checked:not([value=''])) {
+  color: var(--ws-primary);
+  background-color: var(--ws-primary-soft);
+  border-color: currentColor;
+}
 .ct-rule,
 .ct-selected {
   color: var(--ws-primary);
@@ -183,7 +194,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
-  align-items: start;
+  align-items: stretch;
 }
 .ct-root .ct-panel {
   border-radius: 10px;
@@ -191,7 +202,9 @@
   background: var(--ws-surface);
   overflow: hidden;
   position: static;
-  display: block;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
   width: auto;
   color: inherit;
   padding: 0;
@@ -212,11 +225,20 @@
   justify-content: space-between;
 }
 .ct-viewport {
-  max-height: clamp(380px, 58vh, 900px);
+  flex: 1 1 0;
+  contain: size;
+  cursor: grab;
   min-height: 320px;
   overflow: auto;
-  background: var(--ws-surface-secondary);
+  background:
+    radial-gradient(circle, var(--ws-line) 0.8px, transparent 1px) 0 0 / 16px 16px,
+    var(--ws-surface-secondary);
   overscroll-behavior: contain;
+}
+.ct-viewport[data-panning='true'],
+.ct-viewport[data-panning='true'] * {
+  cursor: grabbing;
+  user-select: none;
 }
 .ct-stage {
   position: relative;
@@ -226,7 +248,7 @@
 .ct-lane {
   position: absolute;
   top: 0;
-  bottom: 0;
+  height: 100%;
   width: 200px;
   padding: 16px 10px;
   color: var(--ws-muted);
@@ -239,6 +261,9 @@
   fill: none;
   max-width: none;
 }
+.ct-stage .ct-label {
+  cursor: pointer;
+}
 .ct-stage svg path[role] {
   cursor: pointer;
   pointer-events: stroke;
@@ -249,6 +274,37 @@
   border: 1px solid var(--ws-line-strong);
   border-radius: 9px;
   background: var(--ws-surface);
+}
+.ct-card {
+  --accent: var(--ws-muted);
+}
+.ct-card[data-layer='2'],
+.ct-card[data-entity='regulatory_change'] {
+  --accent: var(--ws-warning);
+}
+.ct-card[data-layer='3'] {
+  --accent: var(--ws-primary);
+}
+.ct-card[data-layer='4'] {
+  --accent: var(--ws-positive);
+}
+.ct-card[data-layer='5'] {
+  --accent: var(--ws-danger);
+}
+.ct-card::before {
+  content: '';
+  position: absolute;
+  inset: 5px auto 5px 0;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--accent);
+  pointer-events: none;
+}
+.ct-card .ct-main svg {
+  width: 14px;
+  height: 14px;
+  color: var(--accent);
+  flex: none;
 }
 .ct-card:is([data-tone='danger'], [data-tone='warning']) {
   border-color: var(--tone);
@@ -276,8 +332,10 @@
   gap: 5px;
   width: 100%;
   align-items: center;
-  justify-content: space-between;
   padding-right: 19px;
+}
+.ct-card small {
+  margin-left: auto;
 }
 .ct-card small,
 .ct-status {
@@ -320,6 +378,7 @@
   color: var(--ws-danger);
 }
 .ct-legend {
+  margin-top: auto;
   gap: 16px;
   border-top: 1px solid var(--ws-line);
   border-bottom: 0;
@@ -472,6 +531,7 @@
 }
 @media (min-width: 1280px) {
   .ct-grid {
+    min-height: max(600px, calc(100vh - 280px));
     grid-template-columns: repeat(12, minmax(0, 1fr));
   }
   .ct-panel {

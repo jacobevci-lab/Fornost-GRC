@@ -91,7 +91,7 @@ export default function TopologyScreen({
     idx = tr ? 0 : 1;
   const head = (
     <div className="ct-heading">
-      <h2>{t('Bağlantılı GRC', 'Connected GRC')}</h2>
+      {!actor && <h2>{t('Bağlantılı GRC', 'Connected GRC')}</h2>}
       <p>
         {t(
           'Varlıklar, riskler, gereksinimler, kontroller, kanıtlar ve CAPA kayıtları arasındaki uçtan uca güvence topolojisi, nedensellik izleme ve kapsam boşluğu analizi.',
@@ -111,6 +111,7 @@ export default function TopologyScreen({
         </p>
       </div>
     );
+  const moreTypes = entities.slice(4);
   const filtered = g.nodes.filter((a) => !segment || a.entityType === segment);
   const focus = (a: Node) => {
     (setFocus || choose)(a.id);
@@ -306,11 +307,25 @@ export default function TopologyScreen({
           <button aria-pressed={!segment} onClick={() => filter('')}>
             {t('Tümü', 'All')}
           </button>
-          {entities.map((k) => (
+          {entities.slice(0, 4).map((k) => (
             <button key={k} aria-pressed={segment === k} onClick={() => filter(k)}>
               {types[k][tr ? 1 : 2]}
             </button>
           ))}
+          <select
+            aria-label={t('Diğer Türler', 'Other types')}
+            value={segment && moreTypes.includes(segment) ? segment : ''}
+            onChange={(e) => filter(e.target.value as Entity | '')}
+          >
+            <option value="">
+              {t('Diğer Türler', 'Other types')} ({moreTypes.length})
+            </option>
+            {moreTypes.map((k) => (
+              <option key={k} value={k}>
+                {types[k][tr ? 1 : 2]}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="ct-scroll">
           {filtered.slice(0, 7).map(code)}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import NavIcon from '../nav-icon';
 import {
   types,
   relations,
@@ -6,7 +7,8 @@ import {
   walk,
   curve,
   weak,
-  COLUMN_GAP,
+  fitZoom,
+  spread,
   NODE_WIDTH,
   type Graph,
   type CanonicalNode as Node,
@@ -43,19 +45,32 @@ type Props = {
   select: (e: Edge) => void;
 };
 export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve, can, selected, select }: Props) {
-  const t = useMemo(() => topology(g, n.id, scope, complete), [g, n.id, scope, complete]),
-    viewport = useRef<HTMLDivElement>(null);
-  const [size, measure] = useState(t.width),
-    [zoom, scale] = useState<number>(),
+  const layout = useMemo(() => topology(g, n.id, scope, complete), [g, n.id, scope, complete]);
+  const viewport = useRef<HTMLDivElement>(null);
+  const drag = useRef<{ pointer: number; x: number; y: number } | null>(null);
+  const [size, measure] = useState({ width: 0, height: 0 }),
+    [zoom, scale] = useState<number | 'fit'>(),
+    [panning, pan] = useState(false),
     [hover, over] = useState(''),
     [line, highlight] = useState('');
   useEffect(() => {
-    const el = viewport.current!,
-      o = new ResizeObserver(() => measure(el.clientWidth));
-    o.observe(el);
-    return () => o.disconnect();
+    const el = viewport.current!;
+    const observer = new ResizeObserver(() => {
+      const width = el.clientWidth,
+        height = el.clientHeight;
+      measure((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
   }, []);
-  const z = zoom ?? Math.max(0.62, Math.min(1, (size - 12) / t.width));
+  // Start at a readable scale for large portfolios. Explicit Fit can show the entire dataset.
+  const fit = fitZoom(layout, size);
+  const z = zoom === 'fit' ? fit : (zoom ?? Math.max(0.55, fit));
+  const t = useMemo(() => spread(layout, size, z), [layout, size, z]);
+  const stopDrag = () => {
+    drag.current = null;
+    pan(false);
+  };
   const chain = useMemo(
     () => (hover ? new Set([...walk(g, hover, 'up').keys(), ...walk(g, hover, 'down').keys()]) : null),
     [g, hover],
@@ -92,14 +107,44 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
           <button aria-label={tr ? 'Yakınlaştır' : 'Zoom in'} disabled={z >= 1.25} onClick={() => step(0.1)}>
             +
           </button>
-          <button onClick={() => scale(undefined)}>{tr ? 'Sığdır' : 'Fit'}</button>
+          <button onClick={() => scale('fit')}>{tr ? 'Sığdır' : 'Fit'}</button>
         </div>
       </div>
-      <div className="ct-viewport" ref={viewport}>
+      <div
+        className="ct-viewport"
+        ref={viewport}
+        data-panning={panning}
+        onPointerDown={(event) => {
+          if (
+            event.pointerType !== 'mouse' ||
+            event.button !== 0 ||
+            !event.isPrimary ||
+            (event.target as Element).closest('button, [role="button"], .ct-card, .ct-label')
+          )
+            return;
+          const el = event.currentTarget;
+          event.preventDefault();
+          el.setPointerCapture(event.pointerId);
+          drag.current = {
+            pointer: event.pointerId,
+            x: el.scrollLeft + event.clientX,
+            y: el.scrollTop + event.clientY,
+          };
+          pan(true);
+        }}
+        onPointerMove={(event) => {
+          if (drag.current?.pointer !== event.pointerId) return;
+          event.currentTarget.scrollLeft = drag.current.x - event.clientX;
+          event.currentTarget.scrollTop = drag.current.y - event.clientY;
+        }}
+        onPointerUp={stopDrag}
+        onPointerCancel={stopDrag}
+        onLostPointerCapture={stopDrag}
+      >
         <div style={{ width: t.width * z, height: t.height * z, overflow: 'hidden' }}>
           <div className="ct-stage" style={{ width: t.width, height: t.height, transform: 'scale(' + z + ')' }}>
             {t.cols.map((c, i) => (
-              <div className="ct-lane" key={c} style={{ left: 10 + i * (NODE_WIDTH + COLUMN_GAP) }}>
+              <div className="ct-lane" key={c} style={{ left: t.left[i] - 10 }}>
                 <span className="ct-id font-mono">L{c + 1}</span> {lanes[c][tr ? 0 : 1]}
               </div>
             ))}
@@ -118,14 +163,16 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
                   ),
               )}
               {t.edges.map((e) => {
-                const { d, x, y } = curve(t.boxes.get(e.from.id)!, t.boxes.get(e.to.id)!),
+                const { d, x, y } = curve(t.boxes.get(e.from.id)!, t.boxes.get(e.to.id)!, t.step),
                   bad = weak(e.from) || weak(e.to),
+                  direct = e.from.id === n.id || e.to.id === n.id,
                   active = (chain?.has(e.from.id) && chain.has(e.to.id)) || line === e.id || selected?.id === e.id;
                 const label = relations[e.relation][tr ? 0 : 1];
                 return (
                   <g
                     key={e.id}
-                    opacity={!chain || active ? 1 : 0.25}
+                    data-direct={direct}
+                    opacity={active || direct ? 1 : chain ? 0.25 : 0.42}
                     onMouseEnter={() => highlight(e.id)}
                     onMouseLeave={() => highlight('')}
                     onFocus={() => highlight(e.id)}
@@ -148,17 +195,20 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
                     />
                     <path
                       d={d}
-                      stroke={bad ? 'var(--ws-warning)' : active ? 'var(--ws-primary)' : 'var(--ws-line-strong)'}
+                      stroke={
+                        bad ? 'var(--ws-warning)' : active || direct ? 'var(--ws-primary)' : 'var(--ws-line-strong)'
+                      }
                       strokeDasharray={bad ? '6 3' : undefined}
-                      strokeWidth={active ? 2.5 : 1.5}
+                      strokeWidth={direct ? 2 : active ? 2.5 : 1.5}
+                      vectorEffect="non-scaling-stroke"
                       pointerEvents="none"
                     />
-                    {active && (
-                      <g pointerEvents="none">
+                    {(active || direct) && (
+                      <g className="ct-label" onClick={() => select(e)}>
                         <rect
-                          x={x - 54}
+                          x={x - 51}
                           y={y - 10}
-                          width={108}
+                          width={102}
                           height={20}
                           rx={5}
                           fill="var(--ws-surface)"
@@ -215,6 +265,8 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
                     data-tone={a.tone}
                     data-focused={id === n.id}
                     data-module={a.moduleId}
+                    data-entity={a.entityType}
+                    data-layer={types[a.entityType][4] + 1}
                     data-hop={t.hops.get(id)}
                     style={pos}
                     onMouseEnter={() => over(id)}
@@ -224,6 +276,7 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
                   >
                     <button className="ct-main" onClick={() => focus(a)} title={a.title}>
                       <span>
+                        <NavIcon module={types[a.entityType][3]} />
                         <span className="ct-id font-mono">{a.code}</span>
                         <small>{types[a.entityType][tr ? 1 : 2]}</small>
                       </span>
