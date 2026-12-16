@@ -80,7 +80,7 @@ try {
       financialImpact24h: 1200,
       status: 'Taslak',
     });
-    await create('Kontroller', {
+    const ctl = await create('Kontroller', {
       controlRef: 'MFA-QA',
       controlTitle: 'QA control',
       owner: email,
@@ -89,9 +89,29 @@ try {
       status: 'Aktif',
       processLink: bia,
     });
+    await create('Kanıtlar', {
+      evidenceTitle: 'QA evidence',
+      owner: email,
+      period: '2026',
+      controlRef: ctl,
+      status: 'Taslak',
+    });
+    const controls = [];
+    for (let i = 0; i < 3; i++)
+      controls.push(
+        await create('Kontroller', {
+          controlRef: 'QA-' + i,
+          controlTitle: 'Branch ' + i,
+          owner: email,
+          frequency: 'Aylık',
+          implementation: 'Planlandı',
+          status: 'Taslak',
+        }),
+      );
     for (let i = 0; i < 12; i++)
       await create('Risk Assessment', {
         title: 'QA Risk ' + i,
+        existingControls: controls[11 - i],
         category: 'Operasyonel',
         businessUnit: 'Bilgi Teknolojileri',
         inherentLikelihood: 3,
@@ -120,8 +140,12 @@ try {
         const overview = loc('nav button[aria-controls="nav-group-overview"]');
         if ((await overview.getAttribute('aria-expanded')) === 'false') await overview.click();
         await loc('#nav-group-overview').getByRole('button', { name: dashboard, exact: true }).click();
-        await loc('.executive-kpi').filter({ hasText: tr ? 'Zincir Kapsaması' : 'Chain Coverage' }).click();
-        await expect(loc('.ct-aside .ct-tabs button').last()).toHaveAttribute('aria-pressed', 'true', { timeout: 45000 });
+        await loc('.executive-kpi')
+          .filter({ hasText: tr ? 'Zincir Kapsaması' : 'Chain Coverage' })
+          .click();
+        await expect(loc('.ct-aside .ct-tabs button').last()).toHaveAttribute('aria-pressed', 'true', {
+          timeout: 45000,
+        });
         await loc('#nav-group-overview').getByRole('button', { name: dashboard, exact: true }).click();
         await expect(loc('.ct-stage')).toHaveCount(0);
       }
@@ -131,7 +155,8 @@ try {
       const card = loc('.ct-card[data-focused=true]');
       await expect(card.locator('.ct-id')).toHaveText(/^RSK-/);
       await expect(loc('.ct-kpis button')).toHaveCount(4);
-      await expect(loc('.ct-filters>div:first-child button')).toHaveCount(17);
+      await expect(loc('.ct-filters>div:first-child button')).toHaveCount(5);
+      await expect(loc('.ct-heading h2')).toHaveCount(0);
       const screenshot = async (name) => {
         if (process.env.TOPOLOGY_CAPTURE)
           await page.screenshot({ path: process.env.TOPOLOGY_CAPTURE + '/' + lang + theme + name + '.png' });
@@ -161,7 +186,7 @@ try {
       await gap.locator('button').first().click();
       const active = await card.locator('.ct-id').textContent();
       await loc('.ct-ghost').filter({ hasText: active }).click();
-      await form.locator('input').last().fill('CTL-');
+      await form.locator('input').last().fill('QA control');
       await form.locator('[role=option]').first().click();
       const submit = async () => {
         const response = page.waitForResponse(
@@ -176,6 +201,94 @@ try {
       await submit();
       await expect(loc('.ct-ghost').filter({ hasText: active })).toHaveCount(0);
       await expect(loc('.ct-card .ct-id').filter({ hasText: /CTL-/ }).first()).toBeVisible();
+      const viewport = loc('.ct-viewport');
+      const tools = loc('.ct-tools button');
+      for (const [width, height] of [
+        [1440, 900],
+        [1920, 1080],
+      ]) {
+        await page.setViewportSize({ width, height });
+        for (const scope of [false, true]) {
+          await tools.nth(Number(scope)).click();
+          await tools.last().click();
+          await page.mouse.move(5, 5);
+          await expect(loc('.ct-filters select option')).toHaveCount(13);
+          await loc('.ct-filters select').selectOption('bia');
+          await expect(loc('.ct-filters>div:last-child button').first()).toContainText('BIA-');
+          await loc('.ct-filters button').nth(1).click();
+          await expect(loc('.ct-filters>div:last-child button').first()).toContainText('RSK-');
+          await expect(loc('.ct-filters select')).toHaveValue('');
+          await loc('.ct-filters button').first().click();
+          await expect(loc('.ct-stage g[data-direct=true] text')).toHaveCount(2);
+          await expect(loc('.ct-stage g[data-direct=false]').first()).toHaveAttribute('opacity', '0.42');
+          await expect(loc('.ct-card .ct-main svg').first()).toBeVisible();
+          if (scope) await expect(loc('.ct-lane')).toHaveCount(5);
+          await expect
+            .poll(() =>
+              viewport.evaluate((el) => {
+                const bounds = (s) => document.querySelector(s).getBoundingClientRect();
+                const box = el.getBoundingClientRect();
+                const panel = bounds('.ct-panel');
+                return (
+                  panel.height >= 600 &&
+                  Math.abs(panel.bottom - bounds('.ct-aside').bottom) < 1 &&
+                  Math.abs(box.bottom - bounds('.ct-legend').top) < 1 &&
+                  Math.abs(panel.bottom - bounds('.ct-legend').bottom) <= 1 &&
+                  el.scrollWidth <= el.clientWidth + 1 &&
+                  el.scrollHeight <= el.clientHeight + 1 &&
+                  [...el.querySelectorAll('.ct-lane')].every(
+                    (l) => Math.abs(l.getBoundingClientRect().height - box.height) < 1,
+                  )
+                );
+              }),
+            )
+            .toBe(true);
+          const rows = await loc('.ct-card').evaluateAll((cards) =>
+            cards.map((el) => ({
+              code: el.querySelector('.ct-id').textContent,
+              y: el.getBoundingClientRect().top,
+              focus: el.dataset.focused === 'true',
+            })),
+          );
+          const top = rows.find((r) => r.focus).y;
+          for (const prefix of ['AST-', 'CTL-', 'EVD-'])
+            assert.ok(rows.some((r) => r.code.startsWith(prefix) && Math.abs(r.y - top) < 1));
+          if (scope) {
+            const links = await loc('.ct-stage path[role=button]').evaluateAll((paths) =>
+              paths
+                .map((p) => p.getAttribute('aria-label').split(' → '))
+                .filter(([a, , b]) => a.startsWith('RSK-') && b.startsWith('CTL-')),
+            );
+            const pos = (code) => rows.find((r) => r.code === code).y;
+            const crosses = (compare) =>
+              links.reduce(
+                (sum, [a, , b], i) =>
+                  sum + links.slice(i + 1).filter(([c, , d]) => compare(a, c) * compare(b, d) < 0).length,
+                0,
+              );
+            const before = crosses((a, b) => a.localeCompare(b)),
+              after = crosses((a, b) => pos(a) - pos(b));
+            assert.ok(after < before, JSON.stringify({ before, after, links }));
+            console.log('crossings', before, after);
+          }
+          await screenshot(width + (scope ? 'scope' : 'focus'));
+          for (let i = 0; i < 11 && (await tools.nth(3).isEnabled()); i++) await tools.nth(3).click();
+          await viewport.scrollIntoViewIfNeeded();
+          await viewport.evaluate((el) => el.scrollTo(0, 0));
+          const box = await viewport.boundingBox();
+          await page.mouse.move(box.x + 180, box.y + 9);
+          await page.mouse.down();
+          await expect(viewport).toHaveAttribute('data-panning', 'true');
+          await page.mouse.move(box.x + 90, box.y + (scope ? -61 : 9), { steps: 5 });
+          await page.mouse.up();
+          await expect(viewport).toHaveAttribute('data-panning', 'false');
+          assert.ok(await viewport.evaluate((el, both) => el.scrollLeft > 40 && (!both || el.scrollTop > 30), scope));
+          await tools.last().click();
+          console.log('PASS layout', lang, theme, width, scope ? 'scope' : 'focus');
+        }
+      }
+      await tools.first().click();
+      await page.setViewportSize({ width: 1600, height: 1000 });
       await screenshot('linked');
       await loc('.ct-top button.ct-primary').click();
       await form.locator('input').last().fill('QA control');
