@@ -22,13 +22,22 @@ async function api(path, data) {
 const loc = (s) => page.locator(s),
   btn = (s, re) => loc(s).getByRole('button', { name: re });
 async function nav(name) {
-  const target = loc('nav button[aria-label="' + name + '"]').first();
-  const trigger = loc('nav .nav-group')
-    .filter({ has: loc('button[aria-label="' + name + '"]') })
-    .locator('.nav-group-trigger');
+  const tr = name === 'Bağlantılı GRC Haritası';
+  const group = loc('#nav-group-overview');
+  const trigger = loc('nav button[aria-controls="nav-group-overview"]');
+  const label = tr ? 'GENEL BAKIŞ' : 'OVERVIEW';
+  await expect(trigger).toContainText(label);
   if ((await trigger.getAttribute('aria-expanded')) === 'false') await trigger.click();
+  await expect(group.locator('button')).toHaveText(
+    tr ? ['Gösterge Paneli', 'Benim İşlerim', name] : ['Dashboard', 'My Work', name],
+  );
+  const selector = 'button[aria-label="' + name + '"]';
+  await expect(loc('nav ' + selector)).toHaveCount(1);
+  const target = group.locator(selector);
   await target.click();
   await expect(loc('main>header h1')).toHaveText(name);
+  await expect(target).toHaveAttribute('aria-current', 'page');
+  await expect(loc('main>header')).toContainText('Fornost / ' + label);
 }
 page.setDefaultTimeout(12000);
 try {
@@ -106,6 +115,16 @@ try {
         await loc('.theme-toggle:visible').first().click();
       await expect(loc('html')).toHaveAttribute('data-theme', theme);
       console.log('mode', lang, theme);
+      if (theme === 'light') {
+        const dashboard = tr ? 'Gösterge Paneli' : 'Dashboard';
+        const overview = loc('nav button[aria-controls="nav-group-overview"]');
+        if ((await overview.getAttribute('aria-expanded')) === 'false') await overview.click();
+        await loc('#nav-group-overview').getByRole('button', { name: dashboard, exact: true }).click();
+        await loc('.executive-kpi').filter({ hasText: tr ? 'Zincir Kapsaması' : 'Chain Coverage' }).click();
+        await expect(loc('.ct-aside .ct-tabs button').last()).toHaveAttribute('aria-pressed', 'true', { timeout: 45000 });
+        await loc('#nav-group-overview').getByRole('button', { name: dashboard, exact: true }).click();
+        await expect(loc('.ct-stage')).toHaveCount(0);
+      }
       await nav(tr ? 'Bağlantılı GRC Haritası' : 'Connected GRC Map');
       const ready = async () => loc('.ct-stage').waitFor({ timeout: 45000 });
       await ready();

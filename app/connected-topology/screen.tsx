@@ -31,6 +31,7 @@ type Props = {
   complete: boolean;
   loading?: boolean;
   tr: boolean;
+  initialRadar?: boolean;
   focusId?: string;
   setFocus?: (id: string) => void;
   openRecord: (r: ConnectedGrcRow) => void;
@@ -51,6 +52,7 @@ export default function TopologyScreen({
   tr,
   complete,
   loading,
+  initialRadar = false,
   focusId,
   setFocus,
   openRecord,
@@ -77,7 +79,7 @@ export default function TopologyScreen({
   const g = useMemo(() => graphFor(canonicalNodes(rows, org, tr), links), [rows, links, org, tr]);
   const [local, choose] = useState(''),
     [tab, view] = useState(0),
-    [radar, panel] = useState(false),
+    [radar, panel] = useState(initialRadar),
     [scope, setScope] = useState(false),
     [segment, filter] = useState<Entity | ''>(''),
     [selected, select] = useState(''),

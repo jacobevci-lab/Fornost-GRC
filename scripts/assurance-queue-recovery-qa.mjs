@@ -33,9 +33,9 @@ try{
  const login=await context.request.post(`${base}/api/auth`,{headers:{origin:base},data:{action:'login',email:'qa-admin@fornost.test',password:qaPassword()}});assert.equal(login.status(),200);
  await page.goto(base);await expect(page.locator('.shell')).toBeVisible();
  await page.locator('.language-switch:visible').getByRole('button',{name:'EN',exact:true}).click();
- const group=page.locator('nav button[aria-controls="nav-group-intelligence"]');if(await group.getAttribute('aria-expanded')!=='true')await group.click();
+ const group=page.locator('nav button[aria-controls="nav-group-overview"]');if(await group.getAttribute('aria-expanded')!=='true')await group.click();
  const nav=page.locator('nav button[aria-label="Connected GRC Map"]');await nav.scrollIntoViewIfNeeded();await nav.click();
- await page.locator('.cg-tabs').getByRole('button',{name:'Assurance',exact:true}).click();
+ await page.locator('.ct-footer').getByRole('button',{name:'Continuous assurance',exact:true}).click();
   await page.getByRole('button',{name:'Open assurance work',exact:true}).click();
  const panel=page.locator('.assurance-work-queue');
  await expect(panel.getByRole('alert')).toBeVisible();await expect(panel.locator('.assurance-work-summary b').first()).toHaveText('—');
