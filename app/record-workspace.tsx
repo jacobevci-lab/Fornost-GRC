@@ -1,4 +1,6 @@
 "use client";
+import {EvidenceDocumentPreview} from "./evidence-document-preview";
+import {FairDetail as QuantifiedRisk} from "./fair-pert-panel";
 import { RecordDossier } from "./enterprise-ui";
 import {EntityLabel} from "./enterprise/entity-label";
 import type {Kind} from "./enterprise/client";
@@ -37,6 +39,7 @@ type Props = {
 
 export default function RecordWorkspace({ rows, visible, lang, moduleNames, formatValue, preview, evidenceReview, allowPosture, initialRecordId, children }: Props) {
   const tr = lang === "tr";
+  const [inline,setInline]=useState("");
   const [path, setPath] = useState<string[]>(() => initialRecordId ? [initialRecordId] : []);
   const [origin, setOrigin] = useState<{ rowId: string; button: HTMLButtonElement; x: number; y: number; tableLeft: number } | null>(null);
   const title = useRef<HTMLHeadingElement>(null);
@@ -120,6 +123,9 @@ export default function RecordWorkspace({ rows, visible, lang, moduleNames, form
     [tr ? "Sürüm" : "Version", selected?.module === "Kanıtlar" && (Number(data.versionNo) > 0 ? 'v' + data.versionNo : (tr ? "Sürüm kaydı yok" : "No version recorded"))],
     [tr ? "Dönem" : "Period", data.period],
     ["RTO", (data.rtoHours ?? data.rto) != null && (data.rtoHours ?? data.rto)!=="" ? String(data.rtoHours ?? data.rto)+(tr?" saat":" h") : null],
+    ["MTPD", data.mtpd!==""&&data.mtpd!=null?String(data.mtpd)+(tr?" saat":" h"):null],
+    [tr?"24 saatlik finansal kesinti etkisi":"24-hour financial interruption impact",selected?.module==="BIA"&&data.financialImpact24h!=null&&data.financialImpact24h!==""?Number(data.financialImpact24h).toLocaleString(tr?"tr-TR":"en-GB")+" "+String(data.financialImpactCurrency||"TRY"):null],
+    ["SHA-256",selected?.module==="Kanıtlar"?data.contentSha256:null],
     ["RPO", (data.rpoHours ?? data.rpo) != null && (data.rpoHours ?? data.rpo)!=="" ? String(data.rpoHours ?? data.rpo)+(tr?" saat":" h") : null],
   ].filter(([, value]) => typeof value === "string" && value.trim());
 
@@ -147,8 +153,11 @@ export default function RecordWorkspace({ rows, visible, lang, moduleNames, form
         <RecordDossier tr={tr} properties={<dl>{entityKind&&<div><dt>{tr?"İştirak":"Entity"}</dt><dd><EntityLabel kind={entityKind} id={selected.id} tr={tr}/></dd></div>}{facts.map(([label, value]) => <div key={String(label)}><dt>{String(label)}</dt><dd>{formatValue(String(value), lang)}</dd></div>)}</dl>}>
         {typeof data.description === "string" && data.description && <section className="dossier-description"><h4>{tr?"Açıklama":"Description"}</h4><p>{data.description}</p></section>}
         <Telemetry data={selected.data} tr={tr}/>
+        {selected.module==="Risk Assessment"&&<QuantifiedRisk tr={tr} value={data.fair} id={selected.id}/>}
         {selected.module==="Risk Assessment"&&<FairDetail tr={tr} value={selected.data.fairLite}/>}
-        {selected.module==="Kanıtlar"&&evidenceReview?.(selected)}
+        {selected.module==="Kanıtlar"&&<>{evidenceReview?.(selected)}
+        <details key={selected.id} onToggle={event=>setInline(event.currentTarget.open?selected.id:"")}><summary>{tr?"Satır içi kanıt önizlemesi":"Inline evidence preview"}</summary>
+        {inline===selected.id&&<EvidenceDocumentPreview fileKey={String(data.fileKey||"")} fileName={String(data.fileName||"")} title={connectedTitle(selected)} lang={lang}/>}</details></>}
         {allowPosture && selected.module==="Kontroller" && <FrameworkImpact controlId={selected.id} tr={tr}/>}
         {business && graph && <BusinessContextView anchor={selected} links={graph.links} tr={tr} openRecord={openLinked} {...linking.actions} incomplete={context?.coreState!=="ready"}
           loading={continuity.loading} partial={continuity.partial} scoped={context?.scoped} retry={continuity.retry}/>}

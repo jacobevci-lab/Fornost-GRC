@@ -1,4 +1,5 @@
 "use client";
+import {PageSize} from '../paginated-table';
 import { useEffect, useState } from "react";
 import { withBasePath } from "../base-path";
 import "./settings.css";
@@ -50,6 +51,7 @@ export default function AuthenticationAudit({ lang }: { lang: "tr" | "en" }) {
     [error, setError] = useState(false),
     [more, setMore] = useState(false),
     [offset, setOffset] = useState(0),
+    [size,setSize]=useState(10),
     [attempt, setAttempt] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
@@ -130,7 +132,7 @@ export default function AuthenticationAudit({ lang }: { lang: "tr" | "en" }) {
                 </tr>
               </thead>
               <tbody>
-                {rows.map((row) => (
+                {rows.slice(0,size).map((row) => (
                   <tr key={row.id}>
                     <td>
                       {new Date(row.created_at).toLocaleString(
@@ -179,23 +181,23 @@ export default function AuthenticationAudit({ lang }: { lang: "tr" | "en" }) {
           {!rows.length && (
             <p>{tr ? "Henüz giriş kaydı yok." : "No sign-in events yet."}</p>
           )}
-          <footer>
+          <footer><PageSize tr={tr} size={size} onChange={n=>{setOffset(0);setSize(n)}}/>
             <button
               disabled={!offset}
               onClick={() => {
                 setRows(null);
                 setError(false);
-                setOffset((x) => x - 100);
+                setOffset((x) => x - size);
               }}
             >
               {tr ? "Önceki" : "Previous"}
             </button>
             <button
-              disabled={!more}
+              disabled={!more&&rows.length<=size}
               onClick={() => {
                 setRows(null);
                 setError(false);
-                setOffset((x) => x + 100);
+                setOffset((x) => x + size);
               }}
             >
               {tr ? "Sonraki" : "Next"}

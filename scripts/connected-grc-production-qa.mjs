@@ -181,13 +181,15 @@ try {
   if (!navigation || navigation.status() >= 400) fail("Application navigation", `HTTP ${navigation?.status() ?? "no response"}`);
   await page.waitForLoadState("networkidle", { timeout: 30_000 }).catch(() => {});
 
-  const connectedButton = page.locator('nav button[aria-label="Bağlantılı GRC Haritası"]').first();
-  if (!(await connectedButton.count())) {
-    fail("Connected GRC navigation", "Bağlantılı GRC Haritası navigation button was not found.");
+  const connectedButton = page.locator('#nav-group-overview button[aria-label="Bağlantılı GRC Haritası"]');
+  if (await connectedButton.count() !== 1 || await page.locator('nav button[aria-label="Bağlantılı GRC Haritası"]').count() !== 1) {
+    fail("Connected GRC navigation", "Expected one Connected GRC Map entry in Overview.");
   } else {
     leavingDashboard = true;
-    await connectedButton.evaluate((element) => element.click());
-    await page.locator(".connected-grc").waitFor({ state: "visible", timeout: 10_000 });
+    const overview = page.locator('nav [aria-controls="nav-group-overview"]');
+    if (await overview.getAttribute("aria-expanded") !== "true") await overview.click();
+    await connectedButton.click();
+    await page.locator(".ct-root .ct-heading").waitFor({ state: "visible", timeout: 10_000 });
 
     const liveStatus = page.locator(".cg-source-state").first();
     try {
@@ -203,10 +205,15 @@ try {
 
     leavingDashboard = false;
     const sourceStatusText = (await liveStatus.textContent().catch(() => ""))?.trim() || "";
-    const relationshipRows = Number(await page.locator(".cm-health [data-metric='links'] strong").textContent());
-    const unresolvedRows = await page.locator(".connected-unresolved div").count();
-    const domainButtons = await page.locator(".cgw-filters select option").allTextContents();
-    const kpiValues = await page.locator(".cm-health button strong").allTextContents();
+    const metrics = page.locator(".ct-kpis button");
+    const kpiValues = await metrics.locator("strong").allTextContents();
+    if (kpiValues.length !== 4) fail("Connected GRC telemetry", "Expected four topology metrics.");
+    const relationshipRows = Number(kpiValues[0]);
+    const unresolvedRows = Number(await liveStatus.getAttribute("data-unresolved"));
+    await metrics.first().click();
+    await page.locator(".ct-tools button[aria-pressed=true]").filter({ hasText: "Tam Kapsam" }).waitFor();
+    const domainButtons = await page.locator(".ct-card[data-module]").evaluateAll(cards =>
+      [...new Set(cards.map(card => card.dataset.module))]);
     const loadingVisible = await liveStatus.getAttribute("data-loading") !== "false";
     const ready = `${await liveStatus.getAttribute("data-ready")}/${await liveStatus.getAttribute("data-total")}`;
 

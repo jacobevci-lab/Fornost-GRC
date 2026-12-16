@@ -1,4 +1,4 @@
-import {contextTable} from '../../../connected-map-context-store';
+import {ensureContextPruning} from '../../../connected-map-context-store';
 import {NextRequest,NextResponse} from 'next/server';
 import {requireRole} from '../../auth/security';
 import {canReadModule,isScoped} from '../../../module-access';
@@ -20,7 +20,7 @@ export async function POST(req:NextRequest){
       FROM requested LEFT JOIN simple_grc_record_codes native ON native.record_id=requested.id
       LEFT JOIN simple_grc_record_codes display ON display.record_id='map:display:'||requested.id
       WHERE COALESCE(display.code,native.code) IS NOT NULL`).bind(JSON.stringify(ids)).all<{record_id:string;module:string;code:string}>();
-    await env.DB.prepare(contextTable).run();
+    await ensureContextPruning(env.DB);
     const graph=await env.DB.prepare('SELECT id,source_id,target_id,relation,target_module,source_module FROM connected_map_context_links WHERE source_id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(records)).all<{id:string;source_id:string;target_id:string;relation:string;target_module:string;source_module:string}>();
     const edges=graph.results.filter(e=>auth.actor.role==='Admin'||![e.source_module,e.target_module].includes('AI Yönetişimi')).map(({id,source_id,target_id,relation})=>({id,source_id,target_id,relation}));
     return json({edges,codes:Object.fromEntries(result.results.filter(r=>canReadModule(auth.actor,r.module)&&(r.module!=='AI Yönetişimi'||auth.actor.role==='Admin')).map(r=>[r.record_id,r.code]))});

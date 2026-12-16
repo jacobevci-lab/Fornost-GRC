@@ -1,4 +1,9 @@
 "use client";
+import {PaginatedTable} from "./paginated-table";
+import {useRegisterTable} from "./bulk-action-bar";
+import {NotificationProvider,NotificationCenter,PartialSource} from "./notification-center";
+import "./functional-additions.css";
+import {FairInputs,FairSummary} from "./fair-pert-panel";
 import EnterpriseLogin from "./authentication/login";
 import {QuestionnaireCopilot} from "./ai/grc/questionnaire-ui";
 import {EvidenceAiReview} from "./ai/grc/evidence-ui";
@@ -1127,7 +1132,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
   const lens = dashboardLens?.module === active ? dashboardLens : null;
   const { query, setQuery, filters: registerFilters, setFilters: setRegisterFilters, sort: registerSort, setSort: setRegisterSort } = useRegisterView(String(currentUser.id), active, Boolean(lens));
   const [commandMode, setCommandMode] = useState<"modules" | "records">("modules");
-  const closeCommand = useCallback(() => { setCommandOpen(false); requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".command-trigger")?.focus()); }, []);
+  const closeCommand = useCallback(() => { setCommandOpen(false); requestAnimationFrame(() => document.querySelector<HTMLButtonElement>(".command-trigger")?.focus()); }, [setCommandOpen]);
   const commandDialogRef = useRecordDialog(commandOpen, closeCommand);
   const [recordRequest, setRecordRequest] = useState<FornostNavigationRequest | null>(null);
   const [focusedRecord, setFocusedRecord] = useState<{ id: string; ref: string; auditName?: string; openDetail?:boolean; state?: "loading" | "error"; request?: FornostNavigationRequest } | null>(null);
@@ -1384,7 +1389,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
         const target = resolveCoreRecord(freshRows, recordRequest);
         const auditName = target?.module === "Denetim Yönetimi" ? String(target.data.auditName || "") : undefined;
         const fromDecisionQueue = returnsToDecisionQueue(recordRequest) || ["dashboard-action","my-work","my-work-assurance"].includes(recordRequest.source || "");
-        setFocusedRecord({ id: target?.id || "", ref: target?.code || coreRecordReference(recordRequest), auditName: fromDecisionQueue ? auditName : undefined, openDetail: ["dashboard-action","my-work","my-work-assurance","relationship-chain"].includes(recordRequest.source || ""), request: target ? undefined : recordRequest });
+        setFocusedRecord({ id: target?.id || "", ref: target?.code || coreRecordReference(recordRequest), auditName: fromDecisionQueue ? auditName : undefined, openDetail: ["dashboard-action","my-work","my-work-assurance","relationship-chain","global-search"].includes(recordRequest.source || ""), request: target ? undefined : recordRequest });
         if (auditName !== undefined && !fromDecisionQueue) setSelectedAudit(auditName);
       } else {
         setFocusedRecord({ id: "", ref: coreRecordReference(recordRequest), state: "error", request: recordRequest });
@@ -1703,12 +1708,12 @@ function FornostApp({ currentUser }: { currentUser: any }) {
   const by = (m: string) => rows.filter((r) => r.module === m),
     desc = registerExperience(active, lang).description;
   const navGroups = [
-    { id: "overview", label: lang === "tr" ? "GENEL BAKIŞ" : "OVERVIEW", items: ["Ana Sayfa","Benim İşlerim"] },
+    { id: "overview", label: lang === "tr" ? "GENEL BAKIŞ" : "OVERVIEW", items: ["Ana Sayfa","Benim İşlerim","Bağlantılı GRC"] },
     { id: "risk", label: lang === "tr" ? "RİSK" : "RISK", items: ["Risk Assessment","Varlık Envanteri","BIA","Tedarikçiler","Risk İştahı ve KRI","İş Sürekliliği"] },
     { id: "compliance", label: lang === "tr" ? "UYUM" : "COMPLIANCE", items: ["Uyum","Kontroller","Kanıtlar","Kanıt Otomasyonu"] },
     { id: "assurance", label: lang === "tr" ? "GÜVENCE" : "ASSURANCE", items: ["Denetim Yönetimi","Bulgular ve CAPA","Güvenlik Olayları"] },
     { id: "governance", label: lang === "tr" ? "YÖNETİŞİM" : "GOVERNANCE", items: ["Politika Merkezi","Regülasyon Merkezi","AI Yönetişimi",...(currentUser.orgScope?.role==="group-admin"?["Trust Center Yönetimi"]:[])] },
-    { id: "intelligence", label: lang === "tr" ? "İÇGÖRÜ" : "INTELLIGENCE", items: ["Bağlantılı GRC","Raporlar","Güvenlik Anketi Copilot","Ask Fornost"] },
+    { id: "intelligence", label: lang === "tr" ? "İÇGÖRÜ" : "INTELLIGENCE", items: ["Raporlar","Güvenlik Anketi Copilot","Ask Fornost"] },
     ...(currentUser.role === "Admin" ? [{ id: "administration", label: lang === "tr" ? "YÖNETİM" : "ADMINISTRATION", items: ["İş Akışı Entegrasyonları","Kimlik ve Erişim","Sistem Ayarları","AI Ayarları","Denetim İzi","Ana Veri Yönetimi","E-posta ve Bildirimler"] }] : []),
   ].map(group=>({...group,items:group.items.filter(module=>canOpenModule(currentUser,module)&&(!scoped||module!=="Ask Fornost"))})).filter(group=>group.items.length);
   const activeNavGroup = navGroups.find(group => group.items.includes(active))?.id;
@@ -1980,7 +1985,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
               <button type="button" aria-pressed={commandMode === "modules"} onClick={() => setCommandMode("modules")}>{lang === "tr" ? "Modüller" : "Modules"}</button>
               <button type="button" aria-pressed={commandMode === "records"} onClick={() => setCommandMode("records")}>{lang === "tr" ? "Kayıtlar" : "Records"}</button>
             </div>
-            {commandMode === "records" ? <RecordSearch key={JSON.stringify([currentUser.id, currentUser.role, currentUser.moduleAccess])} lang={lang} modules={[...readableModules(currentUser)]} names={names[lang]} close={closeCommand} open={result => {
+            {commandMode === "records" ? <RecordSearch initialQuery={/^[a-z]+-\d+$/i.test(commandQuery.trim())?commandQuery.trim():""} key={JSON.stringify([currentUser.id, currentUser.role, currentUser.moduleAccess])} lang={lang} modules={[...readableModules(currentUser)]} names={names[lang]} close={closeCommand} open={result => {
               navigateToFornost({ module: result.module, ref: result.id, kind: result.module === "Tedarikçiler" && !scoped ? "vendor-review" : "record", source: "global-search" });
               closeCommand();
             }} /> : <>
@@ -1994,6 +1999,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
                 value={commandQuery}
                 onChange={(event) => {
                   setCommandQuery(event.target.value);
+                  if(/^[a-z]+-\d+$/i.test(event.target.value.trim()))setCommandMode("records");
                   setCommandIndex(0);
                 }}
                 placeholder={
@@ -2056,7 +2062,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
           </div>
         </div>
       )}
-      <ModuleTrailContext.Provider value={{rows:readableRows,lang,label:module => names[lang][module] || module,scoped,
+      <NotificationProvider key={JSON.stringify([currentUser.id,currentUser.role,scoped])} admin={currentUser.role==="Admin"} scoped={scoped}><ModuleTrailContext.Provider value={{rows:readableRows,lang,label:module => names[lang][module] || module,scoped,
         includeAi:active==="AI Yönetişimi" && currentUser.role==="Admin",coreState:registerLoadState,retryCore:()=>void load(),actor:currentUser,refreshCore:async()=>!!(await load())}}>
       <main>
         <RecordLinkEntry ready={pageRestored} lang={lang} scoped={scoped} />
@@ -2087,11 +2093,11 @@ function FornostApp({ currentUser }: { currentUser: any }) {
             </button>
             <div className="header-context">
               <small>Fornost / {navGroups.find(group => group.id === activeNavGroup)?.label || u.workspace}</small>
-              <h1>{names[lang][active]}</h1>
+              <h1>{names[lang][active]}</h1>{["Ana Sayfa","Kontroller","Risk İştahı ve KRI"].includes(active)&&<PartialSource tr={lang==="tr"}/>}
             </div>
           </div>
           <div className="header-actions">
-            <ScopeSelect tr={lang==="tr"}/>
+            <ScopeSelect tr={lang==="tr"}/><NotificationCenter tr={lang==="tr"} user={currentUser} rows={readableRows} go={navigateToModule}/>
             <button
               type="button"
               className="context-ai-trigger"
@@ -2367,7 +2373,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
               </div>
             </section>
             {registerLoadState === "ready" && active === "Risk Assessment" && (
-              <><RiskOverview rows={by("Risk Assessment")} lang={lang} /><FinancialSummary tr={lang==="tr"}/></>
+              <><RiskOverview rows={by("Risk Assessment")} lang={lang} /><FairSummary tr={lang==="tr"} rows={by("Risk Assessment")}/><FinancialSummary tr={lang==="tr"}/></>
             )}
             {registerLoadState === "ready" && !scoped && ["BIA","Varlık Envanteri","Uyum","Kontroller"].includes(active) && (
               <CoreModuleOverview module={active} rows={by(active)} controlEvidenceCount={Array.from(controlLinks.values()).filter(item=>item.evidence.size>0).length} lang={lang}/>
@@ -2461,7 +2467,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
             </section>
           </>
         )}
-      </main></ModuleTrailContext.Provider>
+      </main></ModuleTrailContext.Provider></NotificationProvider>
       {modal && (
         <div className="overlay" onMouseDown={closeRecordDialog}>
           <div data-escape-layer
@@ -2517,6 +2523,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
                     auditNames={auditPortfolio.map(audit => audit.name)}
                   />
                 ))}
+                {active==="Risk Assessment"&&<FairInputs tr={lang==="tr"} id={editing?.id||"preview"} value={form.fair} update={fair=>setForm(prev=>({...prev,fair}))}/>}
                 {active==="Risk Assessment"&&<FairFields tr={lang==="tr"} value={form.fairLite} update={fairLite=>setForm(prev=>({...prev,fairLite}))}/>}
                 {notice&&<p className="record-form-notice wide" role="alert">{notice}</p>}
                 <div className="form-actions">
@@ -3089,6 +3096,7 @@ function Reports({ rows: coreRows, lang, go, preparedBy, includeCapa, coreState,
     [exporting,setExporting] = useState(false),
     [exportError,setExportError] = useState(""),
     [previewPage,setPreviewPage] = useState(1),
+    [previewSize,setPreviewSize] = useState(10),
     tr = lang === "tr",
     widths = useColumnWidths("Raporlar");
   const needsCore=module===all||reportModules.some(m=>m===module);
@@ -3146,7 +3154,7 @@ function Reports({ rows: coreRows, lang, go, preparedBy, includeCapa, coreState,
     catch{setExportError(tr?"PDF oluşturulamadı. Türkçe/Latin dışı desteklenmeyen karakter veya font yükleme sorunu olabilir. Veriyi korumak için HTML veya CSV kullanın.":"PDF could not be generated. Unsupported characters or a font loading failure may be involved. Use HTML or CSV to preserve the data.");}
     finally{exportInFlight.current=false;setExporting(false);}
   }
-  const pages=Math.max(1,Math.ceil(filtered.length/50)),currentPage=Math.min(previewPage,pages);
+  const pages=Math.max(1,Math.ceil(filtered.length/previewSize)),currentPage=Math.min(previewPage,pages);
   function assuranceReport() {
     if (!evidenceState.ready) return;
     downloadBlob(`Fornost-GRC-assurance-pack-${new Date().toISOString().slice(0,10)}.html`, new Blob([buildAssuranceReportHtml(evidenceState.rows, tr, evidenceState.generatedAt, evidenceState.auditPortfolio)], { type: "text/html;charset=utf-8" }));
@@ -3272,7 +3280,7 @@ function Reports({ rows: coreRows, lang, go, preparedBy, includeCapa, coreState,
               </tr>
             </thead>
             <tbody>
-              {filtered.slice((currentPage-1)*50,currentPage*50).map((r) => (
+              {filtered.slice((currentPage-1)*previewSize,currentPage*previewSize).map((r) => (
                 <tr key={r.id}>
                   <td><b className="code" title={r.id}>{displayRecordCode(r)}</b></td>
                   <td>{moduleLabel(r.module)}</td>
@@ -3296,7 +3304,7 @@ function Reports({ rows: coreRows, lang, go, preparedBy, includeCapa, coreState,
             </tbody>
           </table>
         </div>
-        <div role="navigation" className="report-pagination" aria-label={tr?"Rapor önizleme sayfaları":"Report preview pages"}><span>{tr?"Sayfa":"Page"} {currentPage}/{pages} · {filtered.length} {tr?"kayıt; dışa aktarım tümünü içerir":"records; all are included in exports"}</span><button type="button" disabled={currentPage<=1} onClick={()=>setPreviewPage(currentPage-1)}>{tr?"Önceki":"Previous"}</button><button type="button" disabled={currentPage>=pages} onClick={()=>setPreviewPage(currentPage+1)}>{tr?"Sonraki":"Next"}</button></div>
+        <div role="navigation" className="report-pagination" aria-label={tr?"Rapor önizleme sayfaları":"Report preview pages"}><label>{tr?"Sayfa başına satır":"Rows per page"} <select value={previewSize} onChange={e=>{setPreviewPage(1);setPreviewSize(Number(e.target.value))}}>{[10,25,50].map(n=><option key={n}>{n}</option>)}</select></label><span>{tr?"Sayfa":"Page"} {currentPage}/{pages} · {filtered.length} {tr?"kayıt; dışa aktarım tümünü içerir":"records; all are included in exports"}</span><button type="button" disabled={currentPage<=1} onClick={()=>setPreviewPage(currentPage-1)}>{tr?"Önceki":"Previous"}</button><button type="button" disabled={currentPage>=pages} onClick={()=>setPreviewPage(currentPage+1)}>{tr?"Sonraki":"Next"}</button></div>
       </section>
       </>}
       </section></div>
@@ -3547,15 +3555,16 @@ function RiskRegister({
     cols = getAvailableRegisterColumns("Risk Assessment").filter((c) =>
       columns.includes(c.key),
     ), widths = useColumnWidths("Risk Assessment");
+  const bulk=useRegisterTable(rows,lang==="tr",canWrite,canDelete);
   return (
-    <table className="risk-table">
-      <colgroup>
+    <>{bulk.bar}<table className="risk-table">
+      <colgroup>{bulk.enabled&&<col className="bulk-checkbox"/>}
         <col style={{ width: widths.width("recordCode", 96) }} />
         {cols.map((c) => <col key={c.key} style={{ width: widths.width(c.key, ({ title: 235, inherentRisk: 112, residualRisk: 112, status: 150, owner: 155, treatment: 130 } as Record<string, number>)[c.key] || 160) }} />)}
         {canWrite && <col className="row-actions-column" style={{ width: 180 }} />}
       </colgroup>
       <thead>
-        <tr>
+        <tr>{bulk.header}
           <ResizableTh lang={lang} columnKey="recordCode" widths={widths}>{lang === "tr" ? "Kod" : "Code"}</ResizableTh>
           {cols.map((c) => (
             <ResizableTh lang={lang} key={c.key} columnKey={c.key} widths={widths}>{c[lang]}</ResizableTh>
@@ -3564,8 +3573,8 @@ function RiskRegister({
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
-          <tr key={r.id} onDoubleClick={() => canWrite && edit(r)}>
+        {bulk.visible.map((r) => (
+          <tr key={r.id} onDoubleClick={() => canWrite && edit(r)}>{bulk.cell(r)}
             <td>
               <RecordCode row={r} inspect={inspect} lang={lang} />
             </td>
@@ -3592,7 +3601,7 @@ function RiskRegister({
           </tr>
         )}
       </tbody>
-    </table>
+    </table>{bulk.pager}</>
   );
 }
 
@@ -4606,7 +4615,7 @@ function AuditWorkspaceTabs({
             </b>
           </header>
           <div className="table-wrap" tabIndex={0} role="region" aria-label={lang === "tr" ? "Kayıt tablosu" : "Record table"}>
-            <table>
+            <PaginatedTable>
               <thead>
                 <tr>
                   <th>TSC</th>
@@ -4648,7 +4657,7 @@ function AuditWorkspaceTabs({
                   );
                 })}
               </tbody>
-            </table>
+            </PaginatedTable>
           </div>
         </section>
       )}
@@ -4670,7 +4679,7 @@ function AuditWorkspaceTabs({
             </b>
           </header>
           <div className="table-wrap" tabIndex={0} role="region" aria-label={lang === "tr" ? "Kayıt tablosu" : "Record table"}>
-            <table>
+            <PaginatedTable>
               <thead>
                 <tr>
                   <th>TSC</th>
@@ -4711,7 +4720,7 @@ function AuditWorkspaceTabs({
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </PaginatedTable>
           </div>
         </section>
       )}
@@ -5602,9 +5611,10 @@ function SmartRegister({
     u = ui[lang],
     showRecordCode = module !== "Denetim Yönetimi",
     widths = useColumnWidths(module);
+  const bulk=useRegisterTable(rows,lang==="tr",canWrite,canDelete);
   return (
-    <EvidenceAssessmentContext.Provider value={evidenceAssessment || null}><table className={`smart-table ${module === "BIA" ? "bia-table" : ""}`}>
-      <colgroup>
+    <EvidenceAssessmentContext.Provider value={evidenceAssessment || null}><>{bulk.bar}<table className={`smart-table ${module === "BIA" ? "bia-table" : ""}`}>
+      <colgroup>{bulk.enabled&&<col className="bulk-checkbox"/>}
         {showRecordCode && <col style={{ width: widths.width("recordCode", 130) }} />}
         {cols.map((c) => (
           <col
@@ -5620,7 +5630,7 @@ function SmartRegister({
         {canWrite && <col className="row-actions-column" style={{ width: 180 }} />}
       </colgroup>
       <thead>
-        <tr>
+        <tr>{bulk.header}
           {showRecordCode && <ResizableTh lang={lang} columnKey="recordCode" widths={widths}>{lang === "tr" ? "Kod" : "Code"}</ResizableTh>}
           {cols.map((c) => (
             <ResizableTh lang={lang} key={c.key} columnKey={c.key} widths={widths}>{c[lang]}</ResizableTh>
@@ -5629,8 +5639,8 @@ function SmartRegister({
         </tr>
       </thead>
       <tbody>
-        {rows.map((r) => (
-          <tr key={r.id} onDoubleClick={() => canWrite && edit(r)}>
+        {bulk.visible.map((r) => (
+          <tr key={r.id} onDoubleClick={() => canWrite && edit(r)}>{bulk.cell(r)}
             {showRecordCode && (
               <td>
                 {module === "Kanıtlar" ? (
@@ -5682,6 +5692,6 @@ function SmartRegister({
           </tr>
         )}
       </tbody>
-    </table></EvidenceAssessmentContext.Provider>
+    </table>{bulk.pager}</></EvidenceAssessmentContext.Provider>
   );
 }

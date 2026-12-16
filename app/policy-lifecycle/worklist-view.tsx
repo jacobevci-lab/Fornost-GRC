@@ -1,16 +1,30 @@
+import {PageSize} from '../paginated-table';
+import {pageRange} from '../register-page-range';
 import {EntityLabel} from '../enterprise/entity-label';
 import {useEffect,useState} from "react";
 import {useWorkflowRecords} from "../use-workflow-records";
 import {workNames,type PolicyWorkPage,type PolicyWorkItem} from "./worklist";
 
+async function workPage(path:string,signal:AbortSignal):Promise<PolicyWorkPage>{
+ const url=new URL(path,location.origin),size=Number(url.hash.slice(1));
+ url.hash='';
+ const {first,parts,slice,pagination}=await pageRange(Number(url.searchParams.get('page')),size,25,async (n):Promise<PolicyWorkPage>=>{
+  const target=new URL(url);target.searchParams.set('page',String(n));
+  const result=await fetch(target,{signal,cache:'no-store'});
+  if(!result.ok)throw Error('read');
+  return result.json();
+ },d=>d);
+ const rows=slice(parts.flatMap(d=>d.rows.map(row=>({id:row.kind+':'+row.id,row})))).map(item=>item.row);
+ return {...first,...pagination,rows};
+}
 export function PolicyWorklist({tr,role,emptyRegister,open,act,create,inventory}:{
   tr:boolean;role:string;emptyRegister:boolean;open:(row:PolicyWorkItem)=>void;act:(row:PolicyWorkItem)=>void;create:()=>void;inventory:()=>void;
 }){
-  const [scope,setScope]=useState(role==="Viewer"?"mine":"org"),[text,setText]=useState(""),[query,setQuery]=useState(""),[page,setPage]=useState(1),[expanded,expand]=useState("");
+  const [scope,setScope]=useState(role==="Viewer"?"mine":"org"),[text,setText]=useState(""),[query,setQuery]=useState(""),[page,setPage]=useState(1),[size,setSize]=useState(10),[expanded,expand]=useState("");
   useEffect(()=>{const t=setTimeout(()=>{setQuery(text.trim());setPage(1);expand("");},180);return()=>clearTimeout(t);},[text]);
   const activeScope=role==="Viewer"?"mine":scope;
   const path="/api/policy-lifecycle?"+new URLSearchParams({view:"worklist",scope:activeScope,q:query,page:String(page),lang:tr?"tr":"en"});
-  const source=useWorkflowRecords<PolicyWorkPage>(path,null);
+  const source=useWorkflowRecords<PolicyWorkPage>(path+"#"+size,null,workPage);
   const data=source.ready&&source.data&&Array.isArray(source.data.rows)?source.data:null;
   const busy=source.loading||text.trim()!==query;
   const today=new Date().toISOString().slice(0,10);
@@ -43,7 +57,7 @@ export function PolicyWorklist({tr,role,emptyRegister,open,act,create,inventory}
           {shown&&<tr className="pwl-detail"><td colSpan={5}><div><span>{row.detail||workNames[row.kind][tr?0:1]}</span><button onClick={()=>open(row)}>{action(row)}</button></div></td></tr>}</tbody>;
       })}</table></div>:<div className="pwl-empty"><h3>{emptyRegister&&role==="Viewer"?(tr?"Size atanmış politika yok":"No policies assigned to you"):emptyRegister?(tr?"Henüz politika yok":"No policies yet"):query?(tr?"Aramayla eşleşen iş yok":"No matching work"):activeScope==="mine"?(tr?"Size atanmış bekleyen iş yok":"No pending work assigned to you"):(tr?"Bekleyen yönetişim işi yok":"No pending governance work")}</h3>
         {emptyRegister&&role!=="Viewer"?<button onClick={create}>{tr?"İlk politikayı oluştur":"Create the first policy"}</button>:query?<button onClick={()=>setText("")}>{tr?"Aramayı temizle":"Clear search"}</button>:!emptyRegister&&<button onClick={inventory}>{tr?"Envanteri aç":"Open register"}</button>}</div>}
-      {data.pages>1&&<nav className="pwl-pages" aria-label={tr?"İş listesi sayfaları":"Worklist pages"}><button disabled={data.page===1} onClick={()=>{expand("");setPage(data.page-1)}}>{tr?"Önceki":"Previous"}</button><span>{data.page} / {data.pages} · {data.total} {tr?"iş":"tasks"}</span><button disabled={data.page>=data.pages} onClick={()=>{expand("");setPage(data.page+1)}}>{tr?"Sonraki":"Next"}</button></nav>}
+      {data.total>0&&<nav className="pwl-pages" aria-label={tr?"İş listesi sayfaları":"Worklist pages"}><PageSize tr={tr} size={size} onChange={n=>{expand("");setSize(n);setPage(1)}}/><button disabled={data.page===1} onClick={()=>{expand("");setPage(data.page-1)}}>{tr?"Önceki":"Previous"}</button><span>{data.page} / {data.pages} · {data.total} {tr?"iş":"tasks"}</span><button disabled={data.page>=data.pages} onClick={()=>{expand("");setPage(data.page+1)}}>{tr?"Sonraki":"Next"}</button></nav>}
     </>}
   </section>;
 }

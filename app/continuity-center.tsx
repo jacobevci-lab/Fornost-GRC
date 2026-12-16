@@ -61,6 +61,7 @@ export default function ContinuityCenter({lang,currentUser,initialBia}:{lang:Lan
  {resource.data && (tab==="plans" ? <ContinuityPlanDossier plans={rows as Plan[]} tr={tr} text={text}
    openExercise={id=>workFocus.open("continuity-exercise",id)} openGap={id=>workFocus.open("continuity-gap",id)}
    empty={emptyState} schedule={scheduleButton} tabs={x=><div className="bcp-pills" role="group" aria-label={tr?"Plan dosyası bölümleri":"Plan dossier sections"}>
+    {trailContext?.rows.some(r=>r.module==="BIA"&&[r.id,r.code].includes(x.biaRef)&&r.data.rto!=null&&String(r.data.rto).trim()!==""&&Number(r.data.rto)<Number(x.rtoHours))&&<small role="alert" className="bia-warning">{tr?"Plan hedef RTO süresi bağlı BIA hedefini aşıyor.":"Plan target RTO exceeds the linked BIA target."}</small>}
     <button type="button" onClick={()=>setReviewPlanId(x.id)}>{tr?"Plan ayrıntıları ve incelemeler":"Plan details and reviews"}</button>
     <button type="button" onClick={()=>navigate("exercises",{planId:x.id})}>{tr?"Tatbikatlar":"Exercises"}</button>
     <button type="button" onClick={()=>navigate("gaps",{planId:x.id})}>{tr?"İyileştirmeler":"Improvements"}</button></div>}

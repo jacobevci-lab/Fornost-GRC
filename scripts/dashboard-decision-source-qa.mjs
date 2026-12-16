@@ -95,7 +95,7 @@ try {
     record("rsk-026","Risk Assessment","Değerlendirme bekliyor",{}),
   ];
   const iso = "ISO/IEC 27001:2022", soc = "SOC 2";
-  const overview = {catalog:[iso,soc],enrolled:[iso,soc],controlFrameworkCounts:{},comparison:{},
+  const overview = {catalog:[iso,soc],enrolled:[iso,soc],controlFrameworkCounts:{},controlFrameworks:{},comparison:{},
     coverage:{[iso]:{scope:4,compliant:1,assessed:2,evidenced:1},[soc]:{scope:2,compliant:2,assessed:2,evidenced:2}}};
   await page.route("**/api/framework-posture?overview=1",route=>route.fulfill({json:overview}));
   await page.reload();
@@ -118,8 +118,8 @@ try {
   await expect(page.locator(".risk-register")).not.toContainText("RSK-026");
   await openQaModule(page,"Dashboard");
   await kpis.filter({hasText:"Chain Coverage"}).click();
-  await expect(page.locator(".cgw-gaps")).toBeVisible();
-  await expect(page.locator(".cgw-gaps select").filter({has:page.locator('option[value="gap"]')})).toHaveValue("gap");
+  await expect(page.locator('#nav-group-overview [aria-current="page"]')).toHaveText("Connected GRC Map");
+  await expect(page.locator(".ct-aside").getByRole("button",{name:/^Gap radar/})).toHaveAttribute("aria-pressed","true");
   await openQaModule(page,"Dashboard");
   await kpis.filter({hasText:"Control Assurance"}).click();
   await expect(page.locator(".dashboard-lens")).toContainText("Controls needing attention");

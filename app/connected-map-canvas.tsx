@@ -71,9 +71,10 @@ export function MapCanvas({rows,links,selected,focus,tr,select,moduleLabel}:Prop
           })}
         </svg>
         {graph.nodes.filter(n=>n.y+n.height>=top&&n.y<=bottom).map(({key,row,lane,x,y,width,height})=>{
+          const ghost=row.data.kind==='ghost-gap';
           const status=String(row.data.status||row.data.implementation||''),code=mapCode(row);
-          return <button type="button" key={key} className="cm-node cgw-node" style={{left:x,top:y,width,height,'--cm-node-tone':tones[row.module]||'var(--ws-brand-2)'} as CSSProperties} data-lane={lane} data-root={!!root&&lane===1} data-dim={!!active&&!adjacent.has(row.id)} data-lit={!!active&&adjacent.has(row.id)} aria-haspopup="dialog" onPointerEnter={e=>{if(e.pointerType!=='touch')setHover(row.id)}} onPointerLeave={()=>setHover('')} onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))setKeyboard(row.id)}} onBlur={()=>setKeyboard('')} onClick={()=>select(row)} title={moduleLabel(row.module)+' · '+mapTitle(row,tr)}>
-            <span className="cm-node-code">{code==='—'?(tr?'Kod alınamadı':'Code unavailable'):code}</span><b>{mapTitle(row,tr)}</b><span className="cm-status">{status?(statusNames[status]?.[tr?0:1]||domainStatusLabel(status,tr?'tr':'en')):(tr?'Durum belirtilmedi':'Status unspecified')}</span>
+          return <button type="button" key={key} className="cm-node cgw-node" data-ghost={ghost} style={{borderStyle:ghost?"dashed":undefined,left:x,top:y,width,height,'--cm-node-tone':tones[row.module]||'var(--ws-brand-2)'} as CSSProperties} data-lane={lane} data-root={!!root&&lane===1} data-dim={!!active&&!adjacent.has(row.id)} data-lit={!!active&&adjacent.has(row.id)} aria-haspopup="dialog" onPointerEnter={e=>{if(e.pointerType!=='touch')setHover(row.id)}} onPointerLeave={()=>setHover('')} onFocus={e=>{if(e.currentTarget.matches(':focus-visible'))setKeyboard(row.id)}} onBlur={()=>setKeyboard('')} onClick={()=>select(row)} title={moduleLabel(row.module)+' · '+mapTitle(row,tr)}>
+            <span className="cm-node-code">{ghost?(tr?'Hayalet Boşluk':'Ghost Gap'):code==='—'?(tr?'Kod alınamadı':'Code unavailable'):code}</span><b>{ghost?String(row.data.title):mapTitle(row,tr)}</b><span className="cm-status">{ghost?(tr?'Kayıt Bağla':'Link record'):status?(statusNames[status]?.[tr?0:1]||domainStatusLabel(status,tr?'tr':'en')):(tr?'Durum belirtilmedi':'Status unspecified')}</span>
           </button>;
         })}
       </div></div>

@@ -361,7 +361,7 @@ export default function MyWorkV2({ active, lang, actor }: { active: boolean; lan
   }, [data, filter, query, lang, sort, organization]);
 
   useEffect(() => { setPageIndex(0); }, [filter, query, scope, moduleFilter, sort]);
-  const pageSize = 20;
+  const [pageSize,setPageSize] = useState(10);
   const page = paginateWork(visible, pageIndex, pageSize);
 
   function navigateToRecord(row: Row) {
@@ -389,7 +389,7 @@ export default function MyWorkV2({ active, lang, actor }: { active: boolean; lan
     returnRow.current = null;
     target?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "nearest" });
-  }, [active, lastUpdated, loading, loadError, user.id, visible, page.page, pageIndex]);
+  }, [active, lastUpdated, loading, loadError, user.id, visible, page.page, pageIndex, pageSize]);
 
   const exportView = () => {
     if (loading || loadError || !lastUpdated || !visible.length) return;
@@ -465,7 +465,7 @@ export default function MyWorkV2({ active, lang, actor }: { active: boolean; lan
         </button>)}</div> : personalQueueEmpty ? <div className="mw2-empty"><div><h4>{workCopy.empty[locale]}</h4><nav>{links.map(([module, label]) => <button type="button" key={module} onClick={() => navigateToFornost(module)}>{label[locale]} →</button>)}</nav></div></div> :
           <div className="mw2-empty" role="status">{loadError ? (tr ? "İş listesi doğrulanamadı." : "Work list could not be verified.") : !ready ? (tr ? "İşler yükleniyor…" : "Loading work…") : (tr ? "Bu görünümde aksiyon yok." : "No actions in this view.")}</div>}
         {visible.length > 0 && <footer className="mw2-pagination" aria-label={tr ? "İş listesi sayfaları" : "Work list pages"}>
-          <span aria-live="polite">{page.start}–{page.end} / {page.total}</span>
+          <label>{tr?"Satır":"Rows"} <select value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPageIndex(0)}}>{[10,25,50].map(n=><option key={n}>{n}</option>)}</select></label><span aria-live="polite">{page.start}–{page.end} / {page.total}</span>
           <div><button type="button" disabled={page.page === 0} onClick={() => setPageIndex(page.page - 1)}>{tr ? "Önceki" : "Previous"}</button><span>{page.page + 1} / {page.pages}</span><button type="button" disabled={page.page + 1 >= page.pages} onClick={() => setPageIndex(page.page + 1)}>{tr ? "Sonraki" : "Next"}</button></div>
         </footer>}
       </section>

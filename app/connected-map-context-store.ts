@@ -15,6 +15,22 @@ const entities:Record<string,[string,string,string?]>={
   'ai-model':['ai_model_inventory','AI Yönetişimi'],'ai-alert':['ai_assurance_alerts','AI Yönetişimi'],'ai-finding':['ai_findings','AI Yönetişimi'],
 };
 export const contextTable='CREATE TABLE IF NOT EXISTS connected_map_context_links(id TEXT PRIMARY KEY,source_id TEXT NOT NULL,target_id TEXT NOT NULL,source_module TEXT NOT NULL,target_module TEXT NOT NULL,relation TEXT NOT NULL,UNIQUE(source_id,target_id,relation))';
+// IDs are produced from the same native aliases used by resolveMapRecord.
+export function contextPruneSql(table:string){
+  const aliases=Object.entries(entities).filter(([,spec])=>spec[0]===table);
+  if(!aliases.length&&table!=='simple_grc_records')throw Error('unknown map table');
+  const ids=table==='simple_grc_records'?['OLD.id','(SELECT code FROM simple_grc_record_codes WHERE record_id=OLD.id)']:
+    aliases.map(([kind,[,,prefix]])=>"'enterprise:"+kind+":"+(prefix||"")+"'||OLD."+(kind==='vendor'?'vendor_id':'id'));
+  return `CREATE TRIGGER IF NOT EXISTS prune_context_${table} AFTER DELETE ON ${table} BEGIN
+    DELETE FROM connected_map_context_links WHERE source_id IN (${ids}) OR target_id IN (${ids}); END`;
+}
+export async function ensureContextPruning(db:D1Database){
+  const tables=new Set(['simple_grc_records',...Object.values(entities).map(spec=>spec[0])]);
+  const schema=await db.prepare("SELECT name,type FROM sqlite_master WHERE type IN ('table','trigger')").all<{name:string;type:string}>();
+  const names=new Set(schema.results.map(r=>r.name));
+  const missing=[...tables].filter(t=>names.has(t)&&!names.has('prune_context_'+t));
+  if(missing.length||!names.has('connected_map_context_links'))await db.batch([db.prepare(contextTable),...missing.map(t=>db.prepare(contextPruneSql(t)))]);
+}
 export async function resolveMapRecord(db:D1Database,id:string,actor:AccessSubject){
   const match=/^enterprise:([^:]+):(.+)$/.exec(id);
   if(!match){
@@ -32,7 +48,8 @@ export async function writeContext(db:D1Database,actor:AccessSubject&{email:stri
   const [source,target]=await Promise.all([resolveMapRecord(db,sourceId,actor),resolveMapRecord(db,targetId,actor)]);
   if(!source||!target||!canWriteModule(actor,source.module))throw new ConnectionWriteError('forbidden',403);
   if(!contextPairAllowed(relation,source.module,target.module))throw new ConnectionWriteError('unsupported');
-  await db.batch([db.prepare(contextTable),db.prepare(connectedLinkHistorySchema)]);
+  await ensureContextPruning(db);
+  await db.prepare(connectedLinkHistorySchema).run();
   const id=crypto.randomUUID(),when=new Date().toISOString();
   const stmt=action==='link'?db.prepare(`INSERT INTO connected_map_context_links SELECT ?,?,?,?,?,? WHERE ${source.sql} AND ${target.sql} ON CONFLICT(source_id,target_id,relation) DO NOTHING`).bind(id,sourceId,targetId,source.module,target.module,relation,source.key,target.key):
     db.prepare('DELETE FROM connected_map_context_links WHERE id=? AND source_id=? AND target_id=? AND relation=?').bind(typeof edgeId==='string'?edgeId:'',sourceId,targetId,relation);

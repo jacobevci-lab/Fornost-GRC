@@ -1,4 +1,5 @@
 "use client";
+import {PageSize} from './paginated-table';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { withBasePath } from "./base-path";
 import { aiDisplayStatus, portfolioGaps, sortPortfolioWork, systemReviewOverdue, type PortfolioSystem as Row } from "./ai-portfolio-work";
@@ -7,7 +8,7 @@ export default function FornostAiPortfolio({ lang = "tr", onCreate, onOpenModel,
   const request = useRef(0);
   const [reports, setReports] = useState(false), [query, setQuery] = useState(""),
     [scope, setScope] = useState("all"), [filter, setFilter] = useState("attention"),
-    [selectedId, setSelectedId] = useState(""), [page, setPage] = useState(0);
+    [selectedId, setSelectedId] = useState(""), [page, setPage] = useState(0),[size,setSize]=useState(10);
   const [historyError, setHistoryError] = useState(false), [historyLoading, setHistoryLoading] = useState(false);
   const historyRequest = useRef(0);
   const detailRef = useRef<HTMLElement>(null);
@@ -89,8 +90,8 @@ export default function FornostAiPortfolio({ lang = "tr", onCreate, onOpenModel,
     (scope !== "mine" || (!!viewerEmail && row.owner.trim().toLowerCase() === viewerEmail.toLowerCase())) &&
     (filter === "all" || (filter === "overdue" ? systemReviewOverdue(row, today) : filter === "release" ? row.releaseStatus !== "approved" : gaps(row).length > 0)) &&
     (!needle || [row.systemName, row.modelName, row.owner, ...gaps(row)].join(" ").toLocaleLowerCase(lang).includes(needle))), today);
-  const pages = Math.max(1, Math.ceil(filtered.length / 10)), currentPage = Math.min(page, pages - 1);
-  const visible = filtered.slice(currentPage * 10, currentPage * 10 + 10);
+  const pages = Math.max(1, Math.ceil(filtered.length / size)), currentPage = Math.min(page, pages - 1);
+  const visible = filtered.slice(currentPage * size, currentPage * size + size);
   const selected = visible.find(row => row.id === selectedId) || visible[0];
   const dateLabel = (date: string) => date ? new Date(date + "T12:00:00Z").toLocaleDateString(lang === "tr" ? "tr-TR" : "en-GB") : t("Belirlenmedi", "Not set");
   function chooseFilter(value: string) { setFilter(value); setQuery(""); setScope("all"); setPage(0); }
@@ -224,7 +225,7 @@ export default function FornostAiPortfolio({ lang = "tr", onCreate, onOpenModel,
               <th scope="row"><button aria-pressed={selected?.id === row.id} onClick={() => {setSelectedId(row.id); detailRef.current?.focus();}}>{row.systemName}</button><small>{row.modelName}</small></th>
               <td>{gaps(row)[0] || t("Açık aksiyon yok", "No open action")}</td><td>{row.owner || t("Atanmadı", "Unassigned")}</td><td>{dateLabel(row.reviewDate)}{systemReviewOverdue(row, today) && <small className="ai-work-overdue">{t("Gecikmiş", "Overdue")}</small>}</td>
             </tr>)}</tbody></table></div>}
-            {pages > 1 && <nav className="ai-decision-pager" aria-label={t("İş listesi sayfaları", "Worklist pages")}><button disabled={currentPage === 0} onClick={() => setPage(currentPage-1)}>{t("Önceki", "Previous")}</button><span>{currentPage+1} / {pages}</span><button disabled={currentPage+1 === pages} onClick={() => setPage(currentPage+1)}>{t("Sonraki", "Next")}</button></nav>}
+            {filtered.length > 0 && <nav className="ai-decision-pager" aria-label={t("İş listesi sayfaları", "Worklist pages")}><PageSize tr={lang==="tr"} size={size} onChange={n=>{setPage(0);setSize(n)}}/><button disabled={currentPage === 0} onClick={() => setPage(currentPage-1)}>{t("Önceki", "Previous")}</button><span>{currentPage+1} / {pages}</span><button disabled={currentPage+1 === pages} onClick={() => setPage(currentPage+1)}>{t("Sonraki", "Next")}</button></nav>}
           </section>
           {selected && <aside ref={detailRef} tabIndex={-1} className="ai-decision-detail" aria-label={t("Seçili AI sistemi", "Selected AI system")}>
             <small>{t("SİSTEM DOSYASI", "SYSTEM FILE")}</small><h4>{selected.systemName}</h4>

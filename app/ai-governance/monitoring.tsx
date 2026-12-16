@@ -1,4 +1,5 @@
 'use client';
+import {PaginatedTable} from '../paginated-table';
 
 import { useState } from 'react';
 import { DirectoryPersonField } from '../directory-person-field';
@@ -102,7 +103,7 @@ export function Monitoring({
   return <>
     <p>{t('Doğruluk %80 altı, sapma %20 üstü, halüsinasyon %5 üstü veya herhangi bir veri sızıntısı işlem gerektirir.', 'Accuracy below 80%, drift above 20%, hallucination above 5%, or any leakage requires action.')}</p>
     <div className="ag-table">
-      <table>
+      <PaginatedTable>
         <thead>
           <tr>{[t('AI sistemi', 'AI system'), t('Ölçüm tarihi', 'Measured'), t('Doğruluk', 'Accuracy'), t('Halüsinasyon', 'Hallucination'), t('Sızıntı', 'Leakage'), t('Sapma', 'Drift'), t('Durum', 'Status'), t('Aksiyonlar', 'Actions')].map(x => <th key={x}>{x}</th>)}</tr>
         </thead>
@@ -138,7 +139,7 @@ export function Monitoring({
                   })}</>}</div>
             </td>
           </tr>))}</tbody>
-      </table>
+      </PaginatedTable>
     </div>
     {!rows.length && <p className="ag-empty">{t('Üretim onayı alan sistemler burada izlenir.', 'Systems appear here once approved for production.')}</p>}
   </>;

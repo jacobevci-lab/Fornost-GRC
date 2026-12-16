@@ -1,4 +1,5 @@
 "use client";
+import {readRegisterPage} from './register-page';
 import {RegulatoryAgent} from '../ai/agentic/regulatory-ui';
 import {useState} from 'react';
 import {useWorkflowRecords} from '../use-workflow-records';
@@ -13,17 +14,17 @@ export type Impact={id:string;changeId:string;targetType:string;targetRef:string
 type Tab='overview'|'sources'|'changes'|'impacts';
 type Pagination={total:number;page:number;pages:number;pageSize:number};
 type Summary={sources:number;dueSources:number;open:number;unassessed:number;overdueImpacts:number;verification:number};
-type Data={sources:Source[];changes:Change[];impacts:Impact[];summary:Summary;pagination:Pagination;loadedAt:string;evidencePins:WorkflowEvidencePin[]};
+export type Data={sources:Source[];changes:Change[];impacts:Impact[];summary:Summary;pagination:Pagination;loadedAt:string;evidencePins:WorkflowEvidencePin[]};
 type Props={tr:boolean;user:{role:string;email:string};tab:Tab;setTab:(tab:Tab)=>void;revision:number;busy:boolean;focus:{kind:string;ref:string}|null;clearFocus:()=>void;selected:Change|null;select:(c:Change|null)=>void;startSource:()=>void;sourceEdit:(s:Source)=>void;sourceAction:(s:Source,action:string)=>Promise<boolean>;unmap:(c:Change,t:PlannedTarget)=>Promise<boolean>;addImpact:(c:Change,target?:PlannedTarget)=>void;changeAction:(c:Change,operation:string)=>void;impactAction:(i:Impact,action:string)=>void};
 export function regulatoryTerm(value:string,tr:boolean){
  const terms:Record<string,[string,string]>={triage:['Ön değerlendirme','Triage'],'impact-assessment':['Etki değerlendirmesi','Impact assessment'],implementation:['Uygulama','Implementation'],verification:['Doğrulama','Verification'],closed:['Kapalı','Closed'],'not-applicable':['Kapsam dışı','Not applicable'],applicable:['Kapsamda','Applicable'],undetermined:['Karar bekliyor','Undetermined'],open:['Açık','Open'],'in-progress':['Devam ediyor','In progress'],completed:['Tamamlandı','Completed'],critical:['Kritik','Critical'],high:['Yüksek','High'],medium:['Orta','Medium'],low:['Düşük','Low'],control:['Kontrol','Control'],policy:['Politika','Policy'],asset:['Varlık','Asset'],risk:['Risk','Risk'],process:['Süreç / BIA','Process / BIA'],vendor:['Tedarikçi','Vendor'],audit:['Denetim','Audit'],evidence:['Kanıt','Evidence']};
  return terms[value]?.[tr?0:1]||value;
 }
 export function Workspace(p:Props){
- const {tr,tab,user}=p,[q,setQ]=useState(''),[scope,setScope]=useState('team'),[filter,setFilter]=useState('all'),[page,setPage]=useState(1),[confirmation,setConfirmation]=useState<{source:Source;action:string}|null>(null),[sourceError,setSourceError]=useState(false);
+ const {tr,tab,user}=p,[q,setQ]=useState(''),[scope,setScope]=useState('team'),[filter,setFilter]=useState('all'),[page,setPage]=useState(1),[pageSize,setPageSize]=useState(10),[confirmation,setConfirmation]=useState<{source:Source;action:string}|null>(null),[sourceError,setSourceError]=useState(false);
  const params=new URLSearchParams({view:tab,q,scope,filter,page:String(page),revision:String(p.revision)});
  if(p.focus){params.set('focusId',p.focus.ref);params.set('focusKind',p.focus.kind)}
- const resource=useWorkflowRecords<Data>('/api/regulatory-intelligence?'+params,null),data=resource.data;
+ const resource=useWorkflowRecords<Data>('/api/regulatory-intelligence?'+params+'#'+pageSize,null,readRegisterPage),data=resource.data;
  const current=p.selected||data?.changes[0]||null;
  function reset(){setPage(1);p.clearFocus()}
  function selectChange(c:Change){p.select(c);if(window.matchMedia("(max-width:1200px)").matches)requestAnimationFrame(()=>document.querySelector(".rg-detail")?.scrollIntoView({behavior:"smooth",block:"start"}))}
@@ -59,7 +60,7 @@ export function Workspace(p:Props){
      <div className="table-wrap"><table><thead><tr>{(tab==='impacts'?[tr?'AKSİYON / HEDEF':'ACTION / TARGET',tr?'SORUMLU':'OWNER',tr?'İÇ TERMİN':'ACTION DUE',tr?'AŞAMA':'STAGE','']:[tr?'DEĞİŞİKLİK':'CHANGE',tr?'SONRAKİ İŞ':'NEXT STEP',tr?'SORUMLU':'OWNER',tr?'TARİH':'DATE',tr?'AŞAMA':'STAGE']).map((h,i)=><th key={i}>{h}</th>)}</tr></thead><tbody>
       {tab==='impacts'?data.impacts.map(i=><tr key={i.id}><td><strong>{i.requiredAction}</strong><small>{i.targetTitle} · {i.targetRef}</small><small>{i.changeTitle}</small><WorkflowEvidenceHistory tr={tr} pins={data.evidencePins} entityId={i.id}/></td><td>{i.status==='verification'?i.reviewer:i.actionOwner}</td><td>{fmt(i.dueDate)}{i.overdue&&<small className="rg-danger">{tr?'Gecikmiş':'Overdue'}</small>}</td><td><Badge value={i.status} label={regulatoryTerm(i.status,tr)}/></td><td><ImpactActions i={i} p={p}/></td></tr>):data.changes.map(c=><tr key={c.id} className={current?.id===c.id?'rg-selected':''}><td><button className="rg-record-title" onClick={()=>selectChange(c)}>{c.title}</button><small>{c.authority||c.sourceName||(tr?'Genel':'General')} · {c.externalRef}</small><Badge value={c.severity} label={regulatoryTerm(c.severity,tr)}/></td><td>{nextStep(c,tr)}<small>{c.openImpacts} / {c.totalImpacts} {tr?'açık aksiyon':'open actions'}</small></td><td>{c.nextOwner||(c.status==='verification'?c.reviewer:c.owner)}</td><td><small>{c.nextDue?(tr?'İç termin':'Action due'):(tr?'Yürürlük':'Effective')}</small>{fmt(c.nextDue||c.effectiveDate)} <Badge value="effective" label={effectiveLabel(c.effectiveDate,data.loadedAt,tr)}/>{c.nextDue&&c.nextDue<data.loadedAt.slice(0,10)&&<small className="rg-danger">{tr?'Gecikmiş aksiyon':'Overdue action'}</small>}</td><td><Badge value={c.status} label={regulatoryTerm(c.status,tr)}/></td></tr>)}
      </tbody></table></div>}
-     <Pager pagination={data.pagination} tr={tr} setPage={setPage}/>
+     <div className="record-pagination"><label>{tr?'Sayfa başına satır':'Rows per page'} <select value={pageSize} onChange={e=>{setPage(1);setPageSize(Number(e.target.value))}}>{[10,25,50].map(n=><option key={n}>{n}</option>)}</select></label><Pager pagination={data.pagination} tr={tr} setPage={setPage}/></div>
     </section>
     {tab!=='sources'&&tab!=='impacts'&&<Detail key={current?.id||'empty'} change={current} p={p}/>}
    </div>

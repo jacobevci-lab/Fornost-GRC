@@ -54,7 +54,7 @@ export default function ConnectedLinkEditor({row,rows,lang,actor,issue,initialCh
     finally { pending.current = false; setBusy(false); }
   }
   return <dialog ref={dialog} className="cgw cm-dialog cgw-editor" aria-labelledby="cm-dialog-title" onCancel={e=>{e.preventDefault();if(!busy)close()}}>
-    <header><h3 id="cm-dialog-title">{tr?'Bağlantı ekle':'Add relationship'}</h3><button type="button" disabled={busy} onClick={()=>{dialog.current?.close();close()}} aria-label={tr?'Kapat':'Close'}>×</button></header>
+    <header><h3 id="cm-dialog-title">{initialChoiceKey?(tr?'Kayıt Bağla':'Link record'):(tr?'Bağlantı ekle':'Add relationship')}</h3><button type="button" disabled={busy} onClick={()=>{dialog.current?.close();close()}} aria-label={tr?'Kapat':'Close'}>×</button></header>
     <p>{title(row)}</p>
     <fieldset disabled={busy||locked}><label>{tr?'Hedef modül':'Target module'}<select value={targetModule} onChange={e=>{setTargetModule(e.target.value);setKey('');setTargetId('');setQuery('')}}>{[...new Set(choices.map(c=>c.module))].map(m=><option key={m} value={m}>{moduleLabel(m)}</option>)}</select></label>
     <label>{tr?'İlişki türü':'Relationship type'}<select value={choice?.key||''} onChange={e=>{setKey(e.target.value);setTargetId('');setQuery('')}}>{rules.map(c=><option key={c.key} value={c.key}>{c.label[index]} {c.reverse?'←':'→'}</option>)}</select></label>
