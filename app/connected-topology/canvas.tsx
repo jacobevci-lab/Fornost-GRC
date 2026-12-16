@@ -214,6 +214,7 @@ export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve
                     className="ct-card"
                     data-tone={a.tone}
                     data-focused={id === n.id}
+                    data-module={a.moduleId}
                     data-hop={t.hops.get(id)}
                     style={pos}
                     onMouseEnter={() => over(id)}

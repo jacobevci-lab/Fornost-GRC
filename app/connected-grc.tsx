@@ -131,7 +131,7 @@ export default function ConnectedGrc({rows,lang,go,includeAi=false,actor,refresh
       <button onClick={()=>setView(view==="assurance"?"explore":"assurance")}>{view==="assurance"?(tr?"← Bağlantılı GRC":"← Connected GRC"):(tr?"Sürekli Güvence":"Continuous assurance")}</button>
       <button disabled={mapLoading} onClick={()=>void refreshAll()}>{tr?"Yenile":"Refresh"}</button>
       <button disabled={mapLoading} onClick={()=>download()}>{tr?"Bağlantıları dışa aktar":"Export links"}</button>
-      <small data-loading={mapLoading}>{sourceState.ready}/{sourceState.total} {tr?"kaynak":"sources"}</small>
+      <small className="cg-source-state" data-ready={sourceState.ready} data-total={sourceState.total} data-unresolved={unresolved.length} data-loading={mapLoading}>{sourceState.ready}/{sourceState.total} {tr?"kaynak":"sources"}</small>
     </div></div>
     {!!activeSnapshot?.result.issues.length&&<details className="cg-source-issues"><summary>{tr?"Kaynak durumu":"Source status"} · {sourceState.ready}/{sourceState.total}</summary><ul>{activeSnapshot.result.issues.map(issue=><li key={issue.key}>{connectedSourceIssueText(issue,lang)}</li>)}</ul><p>{tr?"Eksik kaynaklar bağlantı ve güvence sonuçlarını etkileyebilir. Yeniden deneyebilir veya ilgili modüldeki erişiminizi kontrol edebilirsiniz.":"Missing sources can affect connections and assurance results. Retry or check your access in the affected module."}</p></details>}
     {currentCatalog&&currentCatalog.value===null&&<p role="alert">{tr?'Kayıt kodları ve harita ilişkileri yüklenemedi.':'Record codes and map relationships could not be loaded.'} <button onClick={()=>void refreshAll()}>{tr?'Tekrar dene':'Retry'}</button></p>}
