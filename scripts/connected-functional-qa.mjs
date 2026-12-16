@@ -268,9 +268,9 @@ try {
       });
       await check('ghost gap', async () => {
         await nav(tr ? 'Bağlantılı GRC Haritası' : 'Connected GRC Map');
-        await loc('.cm-node[data-ghost=true]').first().click({ timeout: 30000 });
-        await expect(loc('.cgw-editor')).toBeVisible();
-        await expect(loc('.cgw-editor select').first().locator('option:checked')).toHaveText(
+        await loc('.ct-ghost[data-ghost=true]').first().click({ timeout: 30000 });
+        await expect(loc('.ct-dialog')).toBeVisible();
+        await expect(loc('.ct-dialog select').first().locator('option:checked')).toHaveText(
           tr ? /Kanıtlar|Kontroller/ : /Evidence|Controls/,
         );
         await page.keyboard.press('Escape');
