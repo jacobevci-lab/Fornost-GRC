@@ -58,8 +58,19 @@ async function check(p,name,{screenshot=true}={}){
   // Density is observable geometry, independent of the token implementation.
   for(const el of elements){
    const s=getComputedStyle(el),height=el.getBoundingClientRect().height/scale;
-   if(el.matches('th,td')&&(Math.abs(parseFloat(s.paddingTop)/scale-6)>.1||Math.abs(parseFloat(s.paddingBottom)/scale-6)>.1||Math.abs(parseFloat(s.paddingLeft)/scale-10)>.1||Math.abs(parseFloat(s.paddingRight)/scale-10)>.1))density.push({element:describe(el),padding:[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft]});
-   if(el.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):not([type=color]),select:not([multiple]):not([size])')&&(el.matches('.register-search input,.mw2-search input')?(height<28||height>32.2):Math.abs(height-32)>.2))density.push({element:describe(el),height,expected:el.matches('.register-search input,.mw2-search input')?'28–32 inside a 32px field':32});
+   if(el.matches('th,td')){
+    const selection=el.matches('.bulk-checkbox,:has(>input[type=checkbox]:only-child)');
+    const padding=[s.paddingTop,s.paddingRight,s.paddingBottom,s.paddingLeft];
+    const expected=selection?[0,4,0,4]:[6,10,6,10];
+    if(padding.some((value,i)=>Math.abs(parseFloat(value)/(selection?1:scale)-expected[i])>.1))density.push({element:describe(el),padding,expected});
+   }
+   if(el.matches('input[type=checkbox],input[type=radio]')){
+    const rect=el.getBoundingClientRect();
+    if(Math.abs(rect.width-15)>.2||Math.abs(rect.height-15)>.2)density.push({element:describe(el),width:rect.width,height:rect.height,expected:15});
+   }
+   if(el.closest('.bulk-action-bar,.record-pagination')&&el.matches('input[role=combobox],select,button')){
+    if(Math.abs(el.getBoundingClientRect().height-28)>.2)density.push({element:describe(el),height:el.getBoundingClientRect().height,expected:28});
+   }else if(el.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):not([type=color]),select:not([multiple]):not([size])')&&(el.matches('.register-search input,.mw2-search input')?(height<28||height>32.2):Math.abs(height-32)>.2))density.push({element:describe(el),height,expected:el.matches('.register-search input,.mw2-search input')?'28–32 inside a 32px field':32});
    if(el.matches('.nav-group-items>button')&&!el.closest('.sidebar-compact,.sidebar-collapsed')&&(Math.abs(parseFloat(s.paddingTop)/scale-6)>.1||Math.abs(parseFloat(s.fontSize)/scale-12)>.1))density.push({element:describe(el),padding:s.paddingTop,font:s.fontSize});
   }
   for(const el of root.querySelectorAll('.risk-metrics>article,.executive-kpi,.ag-kpis>button,.policy-kpis>article,.audit-portfolio-kpis>section,.ic-kpis>div,.ec-kpis>button,.mw2-metrics>button')){
