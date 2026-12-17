@@ -60,9 +60,9 @@ try{
  };
  await page.route(workUrl,extraRows);
  await page.locator('.my-work-v2').getByRole('button',{name:'Refresh',exact:true}).click();
- await page.locator('.mw2-pagination').getByRole('button',{name:'Next',exact:true}).click();
+ for(let i=0;i<2;i++)await page.locator('.mw2-pagination').getByRole('button',{name:'Next',exact:true}).click();
  await openIncident(page);await leaveDetail(page);
- await expect(page.locator('.mw2-pagination')).toContainText('2 / 2');
+ await expect(page.locator('.mw2-pagination')).toContainText('3 / 3');
  await expect(page.locator('.mw2-item')).toBeFocused();
  await openIncident(page);await page.unroute(workUrl,extraRows);await leaveDetail(page);
  await expect(page.locator('.mw2-pagination')).toContainText('1 / 1');

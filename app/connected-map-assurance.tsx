@@ -1,5 +1,5 @@
 "use client";
-import {PageSize} from './paginated-table';
+import {TablePagination} from './paginated-table';
 import {useMemo,useState} from 'react';
 import type {ConnectedGrcRow as Row,ConnectedGrcLink as Link} from './connected-grc-model';
 import {assuranceCoverage,mapCode,mapTitle} from './connected-map-model';
@@ -15,6 +15,6 @@ export default function MapAssurance({rows,links,tr,complete,openRecord,go,expor
     <label>{t('Güvence durumu','Assurance status')} <select value={scope} onChange={e=>{setScope(e.target.value);setPage(0)}}><option value="all">{t('Tümü','All')}</option>{Object.entries(names).map(([key,name])=><option key={key} value={key}>{name}</option>)}</select></label>
     <div className="cgw-table-scroll"><table><thead><tr>{[t('Kontrol / Risk','Control / Risk'),t('Güvence durumu','Assurance status'),t('Kanıtlar','Evidence'),t('Aktif denetimler','Active audits'),t('Açık bulgular','Open findings')].map(n=><th key={n}>{n}</th>)}</tr></thead><tbody>{filtered.slice(current*size,(current+1)*size).map(x=><tr key={x.row.id}><th scope="row">{ref(x.row)}</th><td>{flags(x).map(key=><span className="cm-status" key={key}>{names[key as keyof typeof names]||t('Kaynaklar eksik','Partial sources')}</span>)}</td><td>{x.evidence.length?x.evidence.map(ref):'—'}</td><td>{x.audits.length?x.audits.map(ref):'—'}</td><td>{x.findings.length?x.findings.map(ref):'—'}</td></tr>)}</tbody></table></div>
     {!filtered.length&&<p>{t('Bu kapsamda kontrol veya risk bulunamadı.','No controls or risks in this scope.')}</p>}
-    {filtered.length>0&&<div><PageSize tr={tr} size={size} onChange={n=>{setSize(n);setPage(0)}}/><button disabled={!current} onClick={()=>setPage(current-1)}>{t('Önceki','Previous')}</button> {current+1} / {Math.ceil(filtered.length/size)} <button disabled={(current+1)*size>=filtered.length} onClick={()=>setPage(current+1)}>{t('Sonraki','Next')}</button></div>}
+    {filtered.length>0&&<TablePagination tr={tr} total={filtered.length} page={current+1} size={size} onSize={n=>{setSize(n);setPage(0)}} onPage={n=>setPage(n-1)} />}
   </section>;
 }

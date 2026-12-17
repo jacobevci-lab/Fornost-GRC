@@ -1,5 +1,5 @@
 "use client";
-import {PageSize} from './paginated-table';
+import {TablePagination} from './paginated-table';
 import { useCallback, useEffect, useRef, useState } from "react";
 import { withBasePath } from "./base-path";
 import { aiDisplayStatus, portfolioGaps, sortPortfolioWork, systemReviewOverdue, type PortfolioSystem as Row } from "./ai-portfolio-work";
@@ -225,7 +225,7 @@ export default function FornostAiPortfolio({ lang = "tr", onCreate, onOpenModel,
               <th scope="row"><button aria-pressed={selected?.id === row.id} onClick={() => {setSelectedId(row.id); detailRef.current?.focus();}}>{row.systemName}</button><small>{row.modelName}</small></th>
               <td>{gaps(row)[0] || t("Açık aksiyon yok", "No open action")}</td><td>{row.owner || t("Atanmadı", "Unassigned")}</td><td>{dateLabel(row.reviewDate)}{systemReviewOverdue(row, today) && <small className="ai-work-overdue">{t("Gecikmiş", "Overdue")}</small>}</td>
             </tr>)}</tbody></table></div>}
-            {filtered.length > 0 && <nav className="ai-decision-pager" aria-label={t("İş listesi sayfaları", "Worklist pages")}><PageSize tr={lang==="tr"} size={size} onChange={n=>{setPage(0);setSize(n)}}/><button disabled={currentPage === 0} onClick={() => setPage(currentPage-1)}>{t("Önceki", "Previous")}</button><span>{currentPage+1} / {pages}</span><button disabled={currentPage+1 === pages} onClick={() => setPage(currentPage+1)}>{t("Sonraki", "Next")}</button></nav>}
+            {filtered.length > 0 && <TablePagination className="ai-decision-pager" label={t("İş listesi sayfaları", "Worklist pages")} tr={lang==="tr"} total={filtered.length} page={currentPage+1} size={size} onSize={n=>{setPage(0);setSize(n)}} onPage={n=>setPage(n-1)} />}
           </section>
           {selected && <aside ref={detailRef} tabIndex={-1} className="ai-decision-detail" aria-label={t("Seçili AI sistemi", "Selected AI system")}>
             <small>{t("SİSTEM DOSYASI", "SYSTEM FILE")}</small><h4>{selected.systemName}</h4>

@@ -1,4 +1,5 @@
 "use client";
+import {TablePagination} from "./paginated-table";
 import {AgentReminders} from './ai/agentic/chat-ui';
 import {vendorWorkLabels} from './third-party-risk/work';
 
@@ -464,10 +465,7 @@ export default function MyWorkV2({ active, lang, actor }: { active: boolean; lan
           <strong className="mw2-arrow">{workCopy.review[locale]}</strong>
         </button>)}</div> : personalQueueEmpty ? <div className="mw2-empty"><div><h4>{workCopy.empty[locale]}</h4><nav>{links.map(([module, label]) => <button type="button" key={module} onClick={() => navigateToFornost(module)}>{label[locale]} →</button>)}</nav></div></div> :
           <div className="mw2-empty" role="status">{loadError ? (tr ? "İş listesi doğrulanamadı." : "Work list could not be verified.") : !ready ? (tr ? "İşler yükleniyor…" : "Loading work…") : (tr ? "Bu görünümde aksiyon yok." : "No actions in this view.")}</div>}
-        {visible.length > 0 && <footer className="mw2-pagination" aria-label={tr ? "İş listesi sayfaları" : "Work list pages"}>
-          <label>{tr?"Satır":"Rows"} <select value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPageIndex(0)}}>{[10,25,50].map(n=><option key={n}>{n}</option>)}</select></label><span aria-live="polite">{page.start}–{page.end} / {page.total}</span>
-          <div><button type="button" disabled={page.page === 0} onClick={() => setPageIndex(page.page - 1)}>{tr ? "Önceki" : "Previous"}</button><span>{page.page + 1} / {page.pages}</span><button type="button" disabled={page.page + 1 >= page.pages} onClick={() => setPageIndex(page.page + 1)}>{tr ? "Sonraki" : "Next"}</button></div>
-        </footer>}
+        {visible.length > 0 && <TablePagination className="mw2-pagination" label={tr ? "İş listesi sayfaları" : "Work list pages"} tr={tr} size={pageSize} page={page.page+1} total={page.total} onSize={n=>{setPageIndex(0);setPageSize(n)}} onPage={n=>setPageIndex(n-1)} />}
       </section>
       {user.id && !loadError && <SavedRegisterViewsPanel userId={user.id} module="My Work" lang={lang} variant="work"
         current={{query, filters:{module:moduleFilter, status:filter}, columns:workViewSchema.columns, ...(sort ? {sort} : {})}} schema={workViewSchema} labels={{module:tr?"Modül":"Module",status:tr?"İş durumu":"Work status",title:tr?"Başlık":"Title",owner:tr?"Sahip":"Owner",due:tr?"Termin":"Due date"}}

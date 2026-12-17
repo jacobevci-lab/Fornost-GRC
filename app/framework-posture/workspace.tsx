@@ -1,4 +1,5 @@
 'use client';
+import {TablePagination} from "../paginated-table";
 import {downloadSoa} from './soa-export';
 import {Fragment,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
 import {displayTitle} from './iso-display';
@@ -122,9 +123,7 @@ function Program({name,enrolled,initialRef,counts,frameworks,onSaved,...props}:W
         </td></tr>}</Fragment>;
       })}</tbody></table></div>
       {!filtered.length&&<p className="posture-empty">{openOnly&&!query&&!branch&&!shared&&gapFilter==='all'?(tr?'Bu çerçevede açık madde yok.':'No open requirements in this framework.'):(tr?'Eşleşen madde yok.':'No matching requirements.')}</p>}
-      <footer><label>{tr?"Satır":"Rows"} <select value={pageSize} onChange={e=>{setPageSize(Number(e.target.value));setPage(0)}}>{[10,25,50].map(n=><option key={n}>{n}</option>)}</select></label><span>{filtered.length} {tr?'madde':'requirements'} · {current+1}/{pages}</span>
-        <button type="button" disabled={!current} onClick={()=>{setPage(current-1);select('');}}>{tr?'Önceki':'Previous'}</button>
-        <button type="button" disabled={current+1>=pages} onClick={()=>{setPage(current+1);select('');}}>{tr?'Sonraki':'Next'}</button></footer>
+      <TablePagination tr={tr} total={filtered.length} page={current+1} size={pageSize} onSize={n=>{setPageSize(n);setPage(0)}} onPage={n=>{setPage(n-1);select('')}} />
     </section>
     <RequirementIndex states={states} branch={branch} onBranch={chooseBranch} tr={tr} rows={data.requirements} selected={selected} onPick={pick}/>
   </div>;

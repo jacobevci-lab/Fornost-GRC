@@ -1,5 +1,7 @@
 "use client";
 
+import {readDossier,type Dossier} from "./continuity/dossier-page";
+import {TablePagination} from "./paginated-table";
 import {useContext, useState, type ReactNode} from "react";
 import type {ContinuityPlan} from "./continuity/plan";
 import {ModuleTrailContext} from "./module-record-trail-view";
@@ -10,12 +12,6 @@ import NavIcon from "./nav-icon";
 import "./continuity-plan-dossier.css";
 
 type Plan = ContinuityPlan;
-type Dossier = {
-  latest: {id:string; code:string; type:string; completedAt:string|null; scheduledDate:string; outcome:string|null; actualRecoveryHours:number|null; actualDataLossHours:number|null} | null;
-  gaps: {id:string; title:string; owner:string; dueDate:string}[];
-  hasMore: boolean;
-};
-const pageSize = 20;
 
 function Duration({hours,tr}:{hours:number|null;tr:boolean}) {
   if (hours === null || !Number.isFinite(hours)) return <>—</>;
@@ -44,8 +40,8 @@ function PlanResults({plan,tr,text,openExercise,openGap,schedule}:{
   schedule:(plan:Plan)=>ReactNode;
   plan:Plan; tr:boolean; text:(key:string)=>string; openExercise:(id:string)=>void; openGap:(id:string)=>void;
 }) {
-  const [page,setPage]=useState(0);
-  const resource=useWorkflowRecords<Dossier>(`/api/continuity?view=dossier&planId=${encodeURIComponent(plan.id)}&page=${page}`,null);
+  const [page,setPage]=useState(0),[pageSize,setPageSize]=useState(10);
+  const resource=useWorkflowRecords<Dossier>(`/api/continuity?view=dossier&planId=${encodeURIComponent(plan.id)}&page=${page}#${pageSize}`,null,readDossier);
   if(resource.error) return <p role="alert">{tr?"Tatbikat ve aksiyonlar yüklenemedi.":"Exercise results and actions could not be loaded."} <button type="button" onClick={()=>void resource.reload()}>{tr?"Tekrar dene":"Retry"}</button></p>;
   if(!resource.ready || !resource.data) return <p role="status">{tr?"Tatbikat ve aksiyonlar yükleniyor…":"Loading exercise results and actions…"}</p>;
   const {latest,gaps,hasMore}=resource.data;
@@ -65,8 +61,7 @@ function PlanResults({plan,tr,text,openExercise,openGap,schedule}:{
       {gaps.map(gap=><div className="cpd-gap" key={gap.id}>
         <button className="continuity-link" type="button" onClick={()=>openGap(gap.id)}>{gap.title}</button><span>{gap.owner} · {gap.dueDate?date(gap.dueDate):"—"}</span>
       </div>)}
-      {(page>0 || hasMore) && <div className="continuity-actions"><button type="button" disabled={page===0} onClick={()=>setPage(page-1)}>{tr?"Önceki":"Previous"}</button>
-        {gaps.length>0 && <span>{page*pageSize+1}–{page*pageSize+gaps.length}</span>}<button type="button" disabled={!hasMore} onClick={()=>setPage(page+1)}>{tr?"Sonraki":"Next"}</button></div>}
+      {(page>0 || gaps.length>0) && <TablePagination onSize={n=>{setPage(0);setPageSize(n)}} tr={tr} size={pageSize} page={page+1} more={hasMore} loaded={gaps.length} onPage={n=>setPage(n-1)} />}
     </section>
   </>;
 }

@@ -16,7 +16,7 @@
   --grc-leading-heading: 1.35;
   --grc-leading-page: 1.3;
   --grc-leading-kpi: 1.2;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", "DejaVu Sans Mono", monospace;
 }
 
 html {
@@ -175,3 +175,11 @@ body {
 :where(.kpi>span:first-child,.executive-kpi-label small){font-size:var(--grc-text-caption)!important;font-weight:500!important}
 :where(.tag,.badge,.status-pill,.status-badge,.finding-state,.incident-state,.plm-state,.tprm-state,.relationship-status,.ag-tag){font-size:var(--grc-text-micro)!important;font-weight:600!important}
 :where(.rap-metrics,.continuity-kpis,.plm-metrics,.tprm-metrics,.ri-metrics,.incident-kpis,.finding-kpis,.ag-kpis,.audit-portfolio-kpis)>:where(article,button,section)>span:not(.metric-reading){font-size:var(--grc-text-caption)!important}
+
+/* Shared selection and paging controls keep the data scale across workspaces. */
+:is(.bulk-action-bar,.record-pagination) :is(input,button,select,label,span,.bulk-count) {
+  font-size:var(--grc-text-data) !important;
+  line-height:var(--grc-leading-data) !important;
+  font-weight:500 !important;
+}
+.bulk-action-bar b.bulk-count {font-weight:600 !important;font-variant-numeric:tabular-nums}

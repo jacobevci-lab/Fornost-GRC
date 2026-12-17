@@ -17,16 +17,16 @@ try{
  await page.locator('.audit-card-open').filter({hasText:name}).click();
   await page.getByRole('tab',{name:'Workspace',exact:true}).click();
  const table=page.locator('.audit-requirements-register'),pager=table.locator('.audit-requirement-pager'),rows=table.locator('tbody tr'),search=table.getByRole('textbox',{name:'Search records',exact:true});
- await expect(rows).toHaveCount(50);await expect(pager.getByRole('status')).toHaveText('1–50 / 121 requirements');
+ await expect(rows).toHaveCount(50);await expect(pager.getByRole('status')).toHaveText('1–50 of 121');
  await pager.getByRole('button',{name:'Last',exact:true}).click();await expect(rows).toHaveCount(21);
- await expect(pager.getByRole('status')).toHaveText('101–121 / 121 requirements');
+ await expect(pager.getByRole('status')).toHaveText('101–121 of 121');
  await table.getByRole('combobox',{name:'Sort by',exact:true}).selectOption('title');await table.getByRole('combobox',{name:'Sort direction',exact:true}).selectOption('desc');
- await expect(pager.getByRole('status')).toHaveText('1–50 / 121 requirements');await expect(rows.first()).toContainText('QA-PAGE-121');
+ await expect(pager.getByRole('status')).toHaveText('1–50 of 121');await expect(rows.first()).toContainText('QA-PAGE-121');
  const [sortedDownload]=await Promise.all([page.waitForEvent('download'),pager.getByRole('button',{name:'Export results (121)',exact:true}).click()]);
  const sortedCsv=await fs.readFile(await sortedDownload.path(),'utf8');assert.equal(sortedCsv.trim().split('\n').length,122);assert.ok(sortedCsv.indexOf('QA-PAGE-121')<sortedCsv.indexOf('QA-PAGE-061'));assert.ok(sortedCsv.indexOf('QA-PAGE-061')<sortedCsv.indexOf('QA-PAGE-001'));
  await pager.getByRole('button',{name:'Last',exact:true}).click();await expect(rows.last()).toContainText('QA-PAGE-001');await table.getByRole('combobox',{name:'Sort by',exact:true}).selectOption('');
  await search.fill('QA-PAGE-121');await expect(rows).toHaveCount(1);await expect(rows).toContainText('QA-PAGE-121');
- await search.fill('Alpha');await expect(rows).toHaveCount(50);await expect(pager.getByRole('status')).toHaveText('1–50 / 61 requirements');
+ await search.fill('Alpha');await expect(rows).toHaveCount(50);await expect(pager.getByRole('status')).toHaveText('1–50 of 61');
  const [download]=await Promise.all([page.waitForEvent('download'),pager.getByRole('button',{name:'Export results (61)',exact:true}).click()]);
  const csv=await fs.readFile(await download.path(),'utf8');assert.equal(new Set(csv.match(/QA-PAGE-\d+/g)||[]).size,61,'Export must include every filtered requirement');assert.equal(csv.trim().split('\n').length,62,'Header plus 61 fixture rows, with no duplicate rows');
 
@@ -52,7 +52,7 @@ try{
  await next.press('Enter');
  await expect(desk.locator('header small')).toHaveText('QA-PAGE-011');
  await expect(desk.getByRole('tab',{name:'2 · Evidence and requests'})).toHaveAttribute('aria-selected','true');
- await expect(pager.getByRole('status')).toHaveText('51–61 / 61 requirements');
+ await expect(pager.getByRole('status')).toHaveText('51–61 of 61');
  await previous.click();
  await expect(desk.locator('header small')).toHaveText('QA-PAGE-012');
  await next.click();
@@ -86,7 +86,7 @@ try{
  await status.selectOption('Başlanmadı');
  await search.fill('unmatched-qa-term');await expect(table.getByText('No requirements match your search or filters.',{exact:true})).toBeVisible();await expect(pager.getByRole('button',{name:'Export results (0)',exact:true})).toBeDisabled();assert.deepEqual(await status.locator('option').allTextContents(),statusOptions,'Filter choices must survive an empty search');
  await table.getByRole('button',{name:'Clear search and filters',exact:true}).click();await expect(rows).toHaveCount(50);await expect(status).toHaveValue('');
- await pager.getByLabel('Per page',{exact:true}).selectOption('100');await expect(rows).toHaveCount(100);
+ await pager.getByLabel('Rows per page',{exact:true}).selectOption('100');await expect(rows).toHaveCount(100);
  for(const theme of ['light','dark'])for(const width of [1536,390]){await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await page.setViewportSize({width,height:960});assert.ok(await pager.evaluate(el=>el.scrollWidth-el.clientWidth)<=1);}
  // Progress is a native slider; keyboard changes must not alter the workflow status.
  for(const locale of ['en','tr']){
@@ -100,7 +100,7 @@ try{
   for(const theme of ['light','dark'])for(const width of [1536,390]){await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await page.setViewportSize({width,height:960});await slider.scrollIntoViewIfNeeded();assert.ok(await dialog.evaluate(el=>el.scrollWidth-el.clientWidth)<=1);assert.ok((await slider.boundingBox()).width>100);}
   await slider.press('Home');await expect(slider).toHaveValue('0');await slider.press('Escape');await expect(dialog).toHaveCount(0);
  }
- await page.locator('.language-switch:visible').getByRole('button',{name:'TR',exact:true}).click();await expect(pager.getByRole('status')).toHaveText('1–100 / 121 madde');
+ await page.locator('.language-switch:visible').getByRole('button',{name:'TR',exact:true}).click();await expect(pager.getByRole('status')).toHaveText('1–100 / 121 kayıt');
  await page.setViewportSize({width:390,height:844});
  await page.evaluate(() => { document.documentElement.dataset.theme = 'dark'; });
  await rows.first().locator('.audit-requirement-open').click();

@@ -137,7 +137,7 @@ test('pending reviews and vendor exit cannot be bypassed by a bulk update', () =
 });
 
 test('client page sizes preserve every regulatory row across 20-row API windows', async (t) => {
-  const { readRegisterPage } = await import('../app/regulatory-intelligence/register-page');
+  const { readRegisterPage, readDetailPage } = await import('../app/regulatory-intelligence/register-page');
   const original = Object.getOwnPropertyDescriptor(globalThis, 'location');
   Object.defineProperty(globalThis, 'location', { value: { origin: 'http://localhost' }, configurable: true });
   t.after(() => {
@@ -152,7 +152,7 @@ test('client page sizes preserve every regulatory row across 20-row API windows'
     return Response.json({
       pagination: { page, pages: 6, total: 107, pageSize: 20 },
       sources: [],
-      impacts: [],
+      impacts: rows.slice((page - 1) * 20, page * 20),
       changes: rows.slice((page - 1) * 20, page * 20),
     });
   });
@@ -163,7 +163,46 @@ test('client page sizes preserve every regulatory row across 20-row API windows'
         '/api/regulatory-intelligence?filter=mine&page=' + i + '#' + size,
         new AbortController().signal,
       );
+      const detail = await readDetailPage(
+        '/api/regulatory-intelligence?detail=qa&filter=mine&page=' + i + '#' + size,
+        new AbortController().signal,
+      );
+      assert.deepEqual(detail.impacts, data.changes);
       ids.push(...data.changes.map((r) => r.id));
+    }
+    assert.deepEqual(
+      ids,
+      rows.map((r) => r.id),
+    );
+  }
+});
+
+test('dossier paging keeps every open action across zero-based windows without a total',async (t)=>{
+  const { readDossier } = await import('../app/continuity/dossier-page');
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'location', { value: { origin: 'http://localhost' }, configurable: true });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'location', original);
+    else Reflect.deleteProperty(globalThis, 'location');
+  });
+  const rows = Array.from({ length: 107 }, (_, i) => ({ id: String(i) }));
+  t.mock.method(globalThis, 'fetch', async (url: URL) => {
+    assert.equal(url.hash, '');
+    assert.equal(url.searchParams.get('planId'), 'qa');
+    const page = Number(url.searchParams.get('page'));
+    return Response.json({
+      latest: null, gaps: rows.slice(page*20,(page+1)*20), hasMore:(page+1)*20<rows.length,
+    });
+  });
+  for (const size of [10, 25, 50]) {
+    const ids: string[] = [];
+    for (let i = 0; i < Math.ceil(rows.length / size); i++) {
+      const data = await readDossier(
+        '/api/continuity?view=dossier&planId=qa&page=' + i + '#' + size,
+        new AbortController().signal,
+      );
+      ids.push(...data.gaps.map((r) => r.id));
+      assert.equal(data.hasMore,ids.length<rows.length);
     }
     assert.deepEqual(
       ids,

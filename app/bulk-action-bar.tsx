@@ -77,9 +77,7 @@ export function useRegisterTable<T extends Row>(
           const response =
             action === 'delete'
               ? await fetch(
-                  withBasePath(
-                    '/api/grc?' + new URLSearchParams({ id: row.id, expectedUpdatedAt: row.updatedAt! }),
-                  ),
+                  withBasePath('/api/grc?' + new URLSearchParams({ id: row.id, expectedUpdatedAt: row.updatedAt! })),
                   { method: 'DELETE' },
                 )
               : await fetch(withBasePath('/api/grc'), {
@@ -117,9 +115,7 @@ export function useRegisterTable<T extends Row>(
           }
         } catch {
           results.push(
-            code +
-              ' · ' +
-              (tr ? 'Bağlantı hatası, sonucu kontrol edin.' : 'Connection error, verify the outcome.'),
+            code + ' · ' + (tr ? 'Bağlantı hatası, sonucu kontrol edin.' : 'Connection error, verify the outcome.'),
           );
           break;
         }
@@ -142,17 +138,17 @@ export function useRegisterTable<T extends Row>(
           aria-label={tr ? 'Toplu işlemler' : 'Bulk actions'}
           aria-busy={busy}
         >
-          <b>
+          <b className="bulk-count" aria-live="polite">
             {selected.length} {tr ? 'seçili' : 'selected'}
           </b>
           {unlocked.length < selected.length && (
             <small>
-              {selected.length - unlocked.length}{' '}
-              {tr ? 'kilitli kayıt atlanacak' : 'locked records will be skipped'}
+              {selected.length - unlocked.length} {tr ? 'kilitli kayıt atlanacak' : 'locked records will be skipped'}
             </small>
           )}
-          <fieldset disabled={busy}>
+          <fieldset className="bulk-owner" disabled={busy}>
             <DirectoryPersonCombobox
+              inlineName={ownerName}
               exclude={exclude}
               tr={tr}
               label={tr ? 'Sahip' : 'Owner'}
@@ -160,16 +156,16 @@ export function useRegisterTable<T extends Row>(
               choose={setOwner}
               onPerson={setOwnerName}
             />
+            <button
+              type="button"
+              disabled={busy || !owner || conflict || !unlocked.length}
+              onClick={() => void apply('owner')}
+            >
+              {tr ? 'Sahip ata' : 'Assign owner'}
+            </button>
           </fieldset>
-          <button
-            type="button"
-            disabled={busy || !owner || conflict || !unlocked.length}
-            onClick={() => void apply('owner')}
-          >
-            {tr ? 'Sahip ata' : 'Assign owner'}
-          </button>
           {options.length > 0 && (
-            <>
+            <div className="bulk-status">
               <select
                 disabled={busy}
                 value={status}
@@ -190,14 +186,29 @@ export function useRegisterTable<T extends Row>(
               >
                 {tr ? 'Durumu değiştir' : 'Change status'}
               </button>
-            </>
+            </div>
           )}
           {remove && (
-            <button type="button" disabled={busy || !unlocked.length} onClick={() => void apply('delete')}>
+            <button
+              type="button"
+              className="bulk-delete"
+              disabled={busy || !unlocked.length}
+              onClick={() => void apply('delete')}
+            >
               {tr ? 'Seçilenleri sil' : 'Delete selected'}
             </button>
           )}
-          <button type="button" disabled={busy} onClick={() => setIds(new Set())}>
+          <button
+            type="button"
+            className="bulk-clear"
+            disabled={busy}
+            onClick={() => {
+              setIds(new Set());
+              setOwner('');
+              setOwnerName('');
+              setStatus('');
+            }}
+          >
             {tr ? 'Seçimi temizle' : 'Clear selection'}
           </button>
         </div>
@@ -214,27 +225,35 @@ export function useRegisterTable<T extends Row>(
       )}
     </>
   );
+  const checkedCount = visible.filter((r) => ids.has(r.id)).length;
   const header = enabled && (
-    <th className="bulk-checkbox">
-      <input
-        type="checkbox"
-        disabled={busy || !visible.length}
-        checked={!!visible.length && visible.every((r) => ids.has(r.id))}
-        aria-label={tr ? 'Bu sayfayı seç' : 'Select this page'}
-        onChange={(e) => choose(visible, e.target.checked)}
-      />
+    <th scope="col" className="bulk-checkbox">
+      <label>
+        <input
+          type="checkbox"
+          disabled={busy || !visible.length}
+          checked={!!visible.length && checkedCount === visible.length}
+          ref={(el) => {
+            if (el) el.indeterminate = checkedCount > 0 && checkedCount < visible.length;
+          }}
+          aria-label={tr ? 'Bu sayfayı seç' : 'Select this page'}
+          onChange={(e) => choose(visible, e.target.checked)}
+        />
+      </label>
     </th>
   );
   const cell = (r: Row) =>
     enabled && (
       <td className="bulk-checkbox" onDoubleClick={(e) => e.stopPropagation()}>
-        <input
-          type="checkbox"
-          disabled={busy}
-          aria-label={(tr ? 'Seç · ' : 'Select · ') + (r.code || r.id)}
-          checked={ids.has(r.id)}
-          onChange={(e) => choose([r], e.target.checked)}
-        />
+        <label>
+          <input
+            type="checkbox"
+            disabled={busy}
+            aria-label={(tr ? 'Seç · ' : 'Select · ') + (r.code || r.id)}
+            checked={ids.has(r.id)}
+            onChange={(e) => choose([r], e.target.checked)}
+          />
+        </label>
       </td>
     );
   return { visible, pager, header, cell, bar, enabled };

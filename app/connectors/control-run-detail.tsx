@@ -1,5 +1,6 @@
 "use client";
 
+import {PaginatedTable} from '../paginated-table';
 import { useEffect, useState } from 'react';
 import { withBasePath } from '../base-path';
 import { requestJsonWithDeadline } from '../bounded-json-request';
@@ -66,7 +67,7 @@ export function ControlAssessmentDetails({ result, ruleName, evidenceId, lang }:
     <div className="ea-assessment-counts">{[result.total, result.passed, result.failed, result.unknown].map((value, i) => <div key={i}><b>{value}</b><span>{(tr ? ['Toplam', 'Uygun', 'Başarısız', 'Doğrulanamayan'] : ['Total', 'Passed', 'Failed', 'Unverified'])[i]}</span></div>)}</div>
     <p>{template?.remediation[lang]}</p>
     {result.issuesTruncated && <p role="status">{tr ? 'Tüm kayıtlar sayıldı; ilk 100 sorunlu kayıt gösteriliyor.' : 'All records were counted; showing the first 100 affected records.'}</p>}
-    {result.issues.length ? <div className="ea-table"><div className="table-wrap"><table><thead><tr><th>{tr ? 'Kayıt' : 'Record'}</th><th>{tr ? 'Sonuç' : 'Result'}</th><th>{tr ? 'Neden' : 'Reason'}</th></tr></thead><tbody>{result.issues.map((item, i) => <tr key={i}><td><b>{item.name || '—'}</b>{item.id && item.id !== item.name && <small>{item.id}</small>}</td><td>{item.status === 'fail' ? (tr ? 'Başarısız' : 'Failed') : (tr ? 'Doğrulanamadı' : 'Unverified')}</td><td>{assessmentReasons[item.reason]?.[lang] || item.reason}</td></tr>)}</tbody></table></div></div> : <p>{tr ? 'Değerlendirilen kayıtlarda bu test için sorun bulunmadı.' : 'No issues were found for this test in the evaluated records.'}</p>}
+    {result.issues.length ? <div className="ea-table"><div className="table-wrap"><PaginatedTable tr={tr}><thead><tr><th>{tr ? 'Kayıt' : 'Record'}</th><th>{tr ? 'Sonuç' : 'Result'}</th><th>{tr ? 'Neden' : 'Reason'}</th></tr></thead><tbody>{result.issues.map((item, i) => <tr key={i}><td><b>{item.name || '—'}</b>{item.id && item.id !== item.name && <small>{item.id}</small>}</td><td>{item.status === 'fail' ? (tr ? 'Başarısız' : 'Failed') : (tr ? 'Doğrulanamadı' : 'Unverified')}</td><td>{assessmentReasons[item.reason]?.[lang] || item.reason}</td></tr>)}</tbody></PaginatedTable></div></div> : <p>{tr ? 'Değerlendirilen kayıtlarda bu test için sorun bulunmadı.' : 'No issues were found for this test in the evaluated records.'}</p>}
     {evidenceId && <p>{tr ? 'Kanıt referansı' : 'Evidence reference'}: <code>{evidenceId}</code></p>}
   </div>;
 }

@@ -5,7 +5,7 @@ html body .record-dialog .modal-head>button{display:grid;place-items:center;widt
 html body .record-dialog .form{padding:16px 18px!important;gap:12px!important;grid-template-columns:repeat(2,minmax(0,1fr))}
 html body .record-dialog .form>*{min-width:0;max-width:100%}
 html body .record-dialog .form>label{gap:6px}
-html body .record-dialog .form input:not([type="checkbox"]):not([type="radio"]),html body .record-dialog .form select{min-height:36px!important;padding:8px 10px!important}
+html body .record-dialog .form input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),html body .record-dialog .form select{min-height:36px!important;padding:8px 10px!important}
 html body .record-dialog .form textarea{min-height:72px!important}
 html body .record-dialog .framework-picker{margin:0;padding:12px;border:1px solid var(--ws-line)!important;border-radius:9px;background:var(--ws-surface)!important;min-width:0}
 html body .record-dialog .framework-picker legend{padding:0 5px;color:var(--ws-ink)!important}
@@ -14,7 +14,6 @@ html body .record-dialog .framework-picker>div{display:grid;grid-template-column
 html body .record-dialog .framework-picker section{min-width:0;padding:10px;border:1px solid var(--ws-line)!important;border-radius:7px;background:var(--ws-surface-2)!important;color:var(--ws-ink)!important}
 html body .record-dialog .framework-picker section>b{display:block;margin-bottom:7px;color:var(--ws-heading-accent,var(--ws-brand-2))!important}
 html body .record-dialog .framework-picker label{display:flex;align-items:center;gap:8px;min-height:28px;margin:0;padding:3px 0;color:var(--ws-ink)!important;cursor:pointer}
-html body .record-dialog .form .framework-picker input[type="checkbox"]{appearance:auto;flex:0 0 16px;width:16px!important;height:16px!important;min-width:16px!important;min-height:16px!important;max-width:16px!important;margin:0;padding:0!important;accent-color:var(--ws-brand);box-shadow:none!important}
 html body .record-dialog .framework-picker label span{min-width:0;overflow-wrap:anywhere}
 html body .record-dialog .form-actions{gap:8px;margin:0;padding:10px 12px!important;align-items:center;flex-wrap:wrap}
 html body .record-dialog .fornost-progressive-controls{padding:7px 9px;gap:8px;flex:1 1 100%;min-width:0}

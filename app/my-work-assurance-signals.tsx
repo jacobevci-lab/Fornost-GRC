@@ -1,4 +1,5 @@
 "use client";
+import {TablePagination} from "./paginated-table";
 import { useEffect, useMemo, useState } from "react";
 import { withBasePath } from "./base-path";
 import { navigateToFornost } from "./navigation-focus";
@@ -22,7 +23,7 @@ export default function MyWorkAssuranceSignals({ lang, scope, user, urgencies }:
   const tr = lang === "tr", locale = tr ? 0 : 1;
   const [snapshot, setSnapshot] = useState<ControlAssuranceSnapshot | null>(null);
   const [breaches, setBreaches] = useState<SlaItem[]>([]);
-  const [pageIndex, setPageIndex] = useState(0);
+  const [pageIndex, setPageIndex] = useState(0), [size,setSize] = useState(10);
   useEffect(() => {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 20000);
@@ -79,13 +80,13 @@ export default function MyWorkAssuranceSignals({ lang, scope, user, urgencies }:
     return target ? [{id:`sla:${item.id}`, title:item.findingTitle, code:"", reason:workCopy.sla[locale], open:() => navigateToFornost(target)}] : [];
   });
   if (!urgencies.length && !actions.length && !sla.length) return null;
-  const page = paginateWork([...urgencies, ...sla, ...actions], pageIndex, 8);
+  const page = paginateWork([...urgencies, ...sla, ...actions], pageIndex, size);
   return <section className="mw-assurance-signals" aria-label={workCopy.urgent[locale]}>
     <header><b>{workCopy.urgent[locale]}</b></header>
     <div className="mw-assurance-records">{page.items.map(action => <article key={action.id}>
       <div><b>{action.title}</b>{action.code && <small>{action.code}</small>}<p>{action.reason}</p></div>
       <button type="button" aria-label={`${workCopy.review[locale]} ${action.title}`} onClick={action.open}>{workCopy.review[locale]}</button>
     </article>)}</div>
-    {page.pages > 1 && <nav className="mw-assurance-pagination"><button disabled={!page.page} onClick={() => setPageIndex(page.page-1)}>{tr ? "Önceki" : "Previous"}</button><span>{page.start}–{page.end} / {page.total}</span><button disabled={page.page+1 >= page.pages} onClick={() => setPageIndex(page.page+1)}>{tr ? "Sonraki" : "Next"}</button></nav>}
+    {page.total > 0 && <TablePagination className="mw-assurance-pagination" tr={tr} size={size} page={page.page+1} total={page.total} onSize={n=>{setPageIndex(0);setSize(n)}} onPage={n=>setPageIndex(n-1)} />}
   </section>;
 }

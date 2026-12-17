@@ -1,4 +1,5 @@
 "use client";
+import {TablePagination} from "./paginated-table";
 import {usePartialSource} from "./notification-center";
 
 import {assessmentStateText} from "./evidence/assessment-labels";
@@ -24,7 +25,7 @@ export default function ControlAssuranceWorkspace({ rows, lang, go }: { rows: As
   const [snapshot, setSnapshot] = useState<ControlAssuranceSnapshot | null>(null);
   const [loading, setLoading] = useState(true), [error, setError] = useState(false);
   const [selectedId, setSelectedId] = useState(''), [search, setSearch] = useState('');
-  const [filter, setFilter] = useState('attention'), [page, setPage] = useState(0);
+  const [filter, setFilter] = useState('attention'), [page, setPage] = useState(0), [size,setSize] = useState(10);
   const [detailTab, setDetailTab] = useState('overview');
   const controller = useRef<AbortController | null>(null), request = useRef(0);
   const detailRef = useRef<HTMLElement | null>(null);
@@ -55,7 +56,7 @@ export default function ControlAssuranceWorkspace({ rows, lang, go }: { rows: As
   const reliable = !!snapshot?.verified && !loading && !error;
   const matches = (summary?.items || []).filter(item => (filter === 'all' || (filter === 'attention' ? item.state !== 'healthy' : item.state === filter))
     && `${item.reference} ${item.title} ${item.owner}`.toLocaleLowerCase(lang === 'tr' ? 'tr-TR' : 'en').includes(search.trim().toLocaleLowerCase(lang === 'tr' ? 'tr-TR' : 'en')));
-  const pages = Math.max(1, Math.ceil(matches.length / 8)), currentPage = Math.min(page, pages - 1), queue = matches.slice(currentPage * 8, currentPage * 8 + 8);
+  const pages = Math.max(1, Math.ceil(matches.length / size)), currentPage = Math.min(page, pages - 1), queue = matches.slice(currentPage * size, (currentPage + 1) * size);
   const detail = useMemo(() => snapshot && selectedId ? buildControlAssuranceDetail(snapshot.rows, selectedId, snapshot.generatedAt) : null, [snapshot, selectedId]);
   const stateLabel = (state: string) => state === 'healthy' ? (tr ? 'Güçlü' : 'Healthy') : state === 'critical' ? (tr ? 'Kritik' : 'Critical') : state === 'unverified' ? (tr ? 'Doğrulanamadı' : 'Unverified') : (tr ? 'Aksiyon gerekli' : 'Action required');
   const reasonLabel = (reason: string) => controlAssuranceReasonLabels[reason]?.[lang] || reason;
@@ -105,7 +106,7 @@ export default function ControlAssuranceWorkspace({ rows, lang, go }: { rows: As
         <button type="button" aria-label={`${tr ? 'İncele' : 'Review'} ${item.reference}`} onClick={() => select(item.control.id)}>{tr ? 'İncele' : 'Review'} →</button>
       </article>)}</div>
       {!queue.length && <div className="control-assurance-empty">{!summary?.total ? (tr ? 'Henüz kontrol kaydı yok.' : 'No control records yet.') : search || filter !== 'attention' ? (tr ? 'Filtreye uygun kontrol yok.' : 'No controls match this filter.') : reliable ? (tr ? 'Aksiyon bekleyen kontrol yok. Tüm kontroller görünümünden kayıtları inceleyebilirsiniz.' : 'No controls need attention. Use All controls to review records.') : (tr ? 'Güncel güvence sonucu doğrulanamadı.' : 'Current assurance could not be verified.')}</div>}
-      <div className="control-assurance-pagination"><span>{matches.length} {tr ? 'kontrol' : 'controls'} · {currentPage + 1}/{pages}</span><button type="button" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>{tr ? 'Önceki' : 'Previous'}</button><button type="button" disabled={currentPage + 1 >= pages} onClick={() => setPage(currentPage + 1)}>{tr ? 'Sonraki' : 'Next'}</button></div>
+      <TablePagination className="control-assurance-pagination" tr={tr} size={size} page={currentPage+1} total={matches.length} onSize={n=>{setPage(0);setSize(n)}} onPage={n=>setPage(n-1)} />
     </div>}
     {detail && <section key={detail.item.control.id} ref={detailRef} tabIndex={-1} className="control-assurance-drilldown" aria-label={tr ? 'Kontrol güvence ayrıntısı' : 'Control assurance detail'}>
       <div className="control-assurance-detail-head"><div><b>{detail.item.reference}</b><h4>{detail.item.title}</h4></div><button type="button" onClick={() => openRow(detail.item.control)}>{tr ? 'Kontrol kaydını aç' : 'Open control record'}</button><button type="button" onClick={() => setSelectedId('')}>{tr ? 'Kapat' : 'Close'}</button></div>
