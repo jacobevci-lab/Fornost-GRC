@@ -101,7 +101,7 @@ html[data-theme="dark"] .security-note>b{
   color:var(--ws-ink) !important;
 }
 .connected-grc :where(h2,h3,b,strong){color:var(--ws-ink) !important;}
-.connected-grc :where(button,input,article,aside,.connected-register,.connected-assurance){
+.connected-grc :where(button,input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),article,aside,.connected-register,.connected-assurance){
   border-color:var(--ws-line) !important;
 }
 .connected-grc :where(input,.connected-register,.connected-assurance,article){
@@ -114,17 +114,12 @@ html[data-theme="dark"] .security-note>b{
 
 .row-actions button,.modal-head>button,.evidence-preview-head>button,
 .theme-toggle,.language-switch button,.column-picker header button,
-.connected-grc .connected-toolbar input{
+.connected-grc .connected-toolbar input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])){
   min-height:28px !important;
 }
 .fornost-hit-target{
   min-width:28px !important;
   min-height:28px !important;
-}
-input.fornost-hit-target[type="checkbox"],
-input.fornost-hit-target[type="radio"]{
-  width:24px !important;
-  height:24px !important;
 }
 .column-resizer{
   width:24px !important;

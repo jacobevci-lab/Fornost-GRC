@@ -36,21 +36,14 @@
 }
 .notification-filters,
 .fair-quant,
-.fair-quant > div,
-.record-pagination,
-.bulk-action-bar {
+.fair-quant > div {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
 }
-.fair-quant,
-.record-pagination,
-.bulk-action-bar {
+.fair-quant {
   padding: 8px 12px;
-}
-.fair-quant,
-.bulk-action-bar {
   border: 1px solid var(--ws-line);
   background: var(--ws-surface);
   border-radius: 8px;
@@ -62,18 +55,6 @@
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
   gap: 8px;
-}
-.bulk-action-bar input,
-.bulk-action-bar select {
-  max-width: 200px;
-}
-.bulk-checkbox {
-  width: 36px;
-  min-width: 36px;
-}
-.bulk-checkbox input {
-  width: 15px;
-  height: 15px;
 }
 .record-dossier dd {
   overflow-wrap: anywhere;

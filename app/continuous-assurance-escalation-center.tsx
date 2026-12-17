@@ -1,4 +1,5 @@
 "use client";
+import {TablePagination} from "./paginated-table";
 import {useCallback,useEffect,useMemo,useRef,useState} from "react";
 import {escalationListPage,canAcknowledgeEscalation} from "./assurance-escalation-list";
 import {withBasePath} from "./base-path";
@@ -17,7 +18,7 @@ function recordLabel(item:Escalation,tr:boolean){const target=item.navigation?.m
 
 export default function ContinuousAssuranceEscalationCenter({lang}:{lang:Lang}){
  const tr=lang==="tr",[records,setRecords]=useState<Escalation[]>([]),[summary,setSummary]=useState<Summary>(empty),[policy,setPolicy]=useState<Policy>({reminderDays:15,remindersEnabled:true,signals:0}),[role,setRole]=useState("Viewer"),[filter,setFilter]=useState("open"),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
- const [query,setQuery]=useState(""),[page,setPage]=useState(1),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(false);
+ const [query,setQuery]=useState(""),[page,setPage]=useState(1),[size,setSize]=useState(10),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(false);
  const [selected,setSelected]=useState<Escalation|null>(null),[note,setNote]=useState("");
  const readRequest=useRef<AbortController|null>(null),writeRequest=useRef<AbortController|null>(null),live=useRef(true),writing=useRef(false);
  const load=useCallback(async()=>{
@@ -55,7 +56,7 @@ export default function ContinuousAssuranceEscalationCenter({lang}:{lang:Lang}){
   }catch{if(live.current){setMessage(tr?"İşlemin sonucu doğrulanamadı. Tekrar kaydetmeden önce yenilenen listede durumu kontrol edin.":"The result could not be confirmed. Check the refreshed status before saving again.");setSelected(null);await refresh();}}
   finally{clearTimeout(timer);writing.current=false;if(live.current)setBusy(false);}
  }
- const result=useMemo(()=>escalationListPage(records,filter,query,page,lang),[records,filter,query,page,lang]);
+ const result=useMemo(()=>escalationListPage(records,filter,query,page,lang,size),[records,filter,query,page,lang,size]);
  const visible=loading||loadError?[]:result.rows,ready=!loading&&!loadError;
  const canEdit=role==="Admin"||role==="Editor";
  const filters=[{id:"open",tr:"Açık",en:"Open"},{id:"critical",tr:"Kritik",en:"Critical"},{id:"ack",tr:"Acknowledge",en:"Acknowledged"},{id:"connector-reliability",tr:"Connector",en:"Connector"},{id:"risk-review",tr:"Risk Review",en:"Risk Review"},{id:"exception-expiry",tr:"Exception",en:"Exception"},{id:"mandatory-retest",tr:"Re-test",en:"Re-test"},{id:"all",tr:"Tümü",en:"All"}];
@@ -73,6 +74,6 @@ export default function ContinuousAssuranceEscalationCenter({lang}:{lang:Lang}){
    <small>{note.trim().length}/1200</small><div><button type="submit" disabled={busy||loading||loadError||!canAcknowledgeEscalation(role,selected.status,note)}>{busy?(tr?"Kaydediliyor…":"Saving…"):(tr?"Takibe al":"Acknowledge")}</button><button type="button" disabled={busy} onClick={()=>{setSelected(null);setNote("")}}>{tr?"Vazgeç":"Cancel"}</button></div>
   </form>}
   <div className="aec-list" aria-busy={loading}>{visible.map(item=>{const actionLabel=recordLabel(item,tr);return <article key={item.id} className={`${item.severity} ${item.status}`}><div className="aec-severity"><b>{item.severity.toUpperCase()}</b><small>{item.kind.replaceAll("-"," ")}</small></div><div className="aec-copy"><span><b>{item.title}</b><em>{item.status}</em></span><p>{item.detail}</p><small>{item.subjectRef} · {item.owner||"unassigned"} · {new Date(item.lastSeenAt).toLocaleString(tr?"tr-TR":"en-GB")}</small>{item.status==="acknowledged"&&<small>{tr?"Takip":"Follow-up"}: {item.acknowledgedBy} · {item.ackNote}</small>}</div><div className="aec-actions">{item.navigation&&<button aria-label={actionLabel} onClick={()=>openEscalationRecord(item)}>{actionLabel}</button>}{item.status==="active"&&canEdit&&<button disabled={busy} onClick={()=>{setSelected(item);setNote("");setMessage("")}}>{tr?"Takibe Al":"Acknowledge"}</button>}</div></article>})}{!visible.length&&<p className="aec-empty">{loading?(tr?"Uyarılar yükleniyor…":"Loading alerts…"):loadError?(tr?"Veri alınamadı.":"Data unavailable."):(tr?"Arama ve filtreyle eşleşen uyarı yok.":"No alerts match the search and filter.")}</p>}</div>
-  {ready&&<footer className="aec-pagination"><span>{result.start}–{result.end} / {result.total}</span><button type="button" disabled={result.page<=1} onClick={()=>setPage(result.page-1)}>{tr?"Önceki":"Previous"}</button><span>{result.page}/{result.pages}</span><button type="button" disabled={result.page>=result.pages} onClick={()=>setPage(result.page+1)}>{tr?"Sonraki":"Next"}</button></footer>}
+  {ready&&<TablePagination className="aec-pagination" tr={tr} size={size} page={result.page} total={result.total} onSize={n=>{setPage(1);setSize(n)}} onPage={setPage} />}
  </section>;
 }

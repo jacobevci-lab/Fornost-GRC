@@ -1,5 +1,5 @@
 "use client";
-import {PageSize} from '../paginated-table';
+import {TablePagination} from '../paginated-table';
 import { useEffect, useState } from "react";
 import { withBasePath } from "../base-path";
 import "./settings.css";
@@ -181,28 +181,7 @@ export default function AuthenticationAudit({ lang }: { lang: "tr" | "en" }) {
           {!rows.length && (
             <p>{tr ? "Henüz giriş kaydı yok." : "No sign-in events yet."}</p>
           )}
-          <footer><PageSize tr={tr} size={size} onChange={n=>{setOffset(0);setSize(n)}}/>
-            <button
-              disabled={!offset}
-              onClick={() => {
-                setRows(null);
-                setError(false);
-                setOffset((x) => x - size);
-              }}
-            >
-              {tr ? "Önceki" : "Previous"}
-            </button>
-            <button
-              disabled={!more&&rows.length<=size}
-              onClick={() => {
-                setRows(null);
-                setError(false);
-                setOffset((x) => x + size);
-              }}
-            >
-              {tr ? "Sonraki" : "Next"}
-            </button>
-          </footer>
+          <TablePagination tr={tr} size={size} page={offset/size+1} loaded={rows.length} more={more} onSize={n=>{setOffset(0);setSize(n)}} onPage={n=>{setRows(null);setError(false);setOffset((n-1)*size)}} />
         </>
       )}
     </section>

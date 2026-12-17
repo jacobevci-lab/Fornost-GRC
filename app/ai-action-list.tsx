@@ -6,7 +6,7 @@ type RecordItem = { id: string; title: string; modelId: string; status: string; 
 export const aiStatusLabels: Record<string,string> = { draft:"Taslak",approved:"Onaylı",suspended:"Askıda",retired:"Emekli",open:"Açık", "in-progress":"Aksiyonda", verification:"Doğrulamada", resolved:"Kapatılan", dismissed:"Reddedilen", acknowledged:"Kabul edilen", escalated:"CAPA'ya aktarılan", overdue:"Geciken", priority:"Öncelikli" };
 export const aiSeverityLabels: Record<string,string> = { Low:"Düşük", Medium:"Orta", High:"Yüksek", Critical:"Kritik" };
 
-import {PageSize} from './paginated-table';
+import {TablePagination} from './paginated-table';
 export function useAiActionList<T extends RecordItem>(items:T[], focusRef:string|undefined, closeAction:()=>void) {
   const [query,setQuery]=useState(""),[status,setStatus]=useState("all"),[severity,setSeverity]=useState("all"),[page,setPage]=useState(0),[size,setSize]=useState(10);
   const needle=query.trim().toLocaleLowerCase("tr");
@@ -20,7 +20,7 @@ export function useAiActionList<T extends RecordItem>(items:T[], focusRef:string
   return {query,status,severity,change,reset,filtered,size,resize:(n:number)=>{closeAction();setSize(n);setPage(0)},visible:filtered.slice(currentPage*size,currentPage*size+size),pages,page:currentPage,setPage:(value:number)=>{closeAction();setPage(Math.max(0,Math.min(value,pages-1)));}};
 }
 
-type ListControls = Pick<ReturnType<typeof useAiActionList>,"query"|"status"|"severity"|"change"|"reset"|"page"|"pages"|"size"|"resize"|"setPage">;
+type ListControls = Pick<ReturnType<typeof useAiActionList>,"query"|"status"|"severity"|"change"|"reset"|"page"|"pages"|"filtered"|"size"|"resize"|"setPage">;
 export function AiActionListFilters({list,statuses,disabled,severityLabel="Önem",lang="tr",hasExtraFilters=false}:{list:ListControls;statuses:string[];disabled:boolean;severityLabel?:string;lang?:"tr"|"en";hasExtraFilters?:boolean}) {
   const t=(tr:string,en:string)=>lang==="tr"?tr:en;
   return <div className="ai-action-list-filters">
@@ -33,5 +33,5 @@ export function AiActionListFilters({list,statuses,disabled,severityLabel="Önem
 export function AiActionListPages({list,disabled,lang="tr"}:{list:ListControls;disabled:boolean;lang?:"tr"|"en"}) {
   const t=(tr:string,en:string)=>lang==="tr"?tr:en;
 
-  return <nav className="ai-action-list-pages" aria-label={t("Kayıt sayfaları", "Record pages")}><PageSize tr={lang==="tr"} size={list.size} onChange={list.resize} disabled={disabled}/><button disabled={disabled||list.page===0} onClick={()=>list.setPage(list.page-1)}>{t("Önceki", "Previous")}</button><span>{t("Sayfa", "Page")} {list.page+1} / {list.pages}</span><button disabled={disabled||list.page+1===list.pages} onClick={()=>list.setPage(list.page+1)}>{t("Sonraki", "Next")}</button></nav>;
+  return <TablePagination className="ai-action-list-pages" label={t("Kayıt sayfaları", "Record pages")} tr={lang==="tr"} total={list.filtered.length} page={list.page+1} size={list.size} onSize={list.resize} onPage={n=>list.setPage(n-1)} disabled={disabled} />;
 }

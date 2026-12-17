@@ -1,4 +1,5 @@
 'use client';
+import {usePages} from "./paginated-table";
 import {useRecordDialog} from './use-record-dialog';
 import { useEffect, useRef, useState } from 'react';
 import { readSheet } from 'read-excel-file/browser';
@@ -13,10 +14,10 @@ export function RegisterImportModal({ module, lang, title, fields, labels, alias
   const tr = lang === 'tr', t = (a: string, b: string) => tr ? a : b;
   const input = useRef<HTMLInputElement>(null), active = useRef(true), generation = useRef(0), pending = useRef(false), controller = useRef<AbortController | null>(null);
   const [sheet, setSheet] = useState<ImportSheet | null>(null), [mapping, setMapping] = useState<Record<string, string>>({}), [filename, setFilename] = useState('');
-  const [error, setError] = useState(''), [issues, setIssues] = useState<ImportIssue[]>([]), [busy, setBusy] = useState(''), [approved, setApproved] = useState<Approved | null>(null), [uncertain, setUncertain] = useState(false), [page, setPage] = useState(0);
+  const [error, setError] = useState(''), [issues, setIssues] = useState<ImportIssue[]>([]), [busy, setBusy] = useState(''), [approved, setApproved] = useState<Approved | null>(null), [uncertain, setUncertain] = useState(false);
   useEffect(() => { active.current = true; return () => { active.current = false; controller.current?.abort(); }; }, []);
   const dialogRef = useRecordDialog(true, () => { if (busy !== 'commit') onClose(); });
-  const invalidate = () => { setApproved(null); setIssues([]); setError(''); setPage(0); };
+  const invalidate = () => { setApproved(null); setIssues([]); setError(''); list.reset(); };
   async function read(file: File) {
     if (pending.current || uncertain) return;
     const ticket = ++generation.current;
@@ -41,7 +42,7 @@ export function RegisterImportModal({ module, lang, title, fields, labels, alias
   let converted: ReturnType<typeof mappedImport> | null = null, mappingError = '', localIssues: ImportIssue[] = [];
   if (sheet) try { converted = mappedImport(sheet, mapping, fields); localIssues = validateImportRows(module, converted.rows).issues; } catch (e) { mappingError = importIssueText({ code: e instanceof RegisterImportError ? e.code : 'mapping' }, lang, labels); }
   const problems = issues.length ? issues : localIssues, previewRows = approved?.rows || converted?.rows || [];
-  const previewFields = [...new Set(previewRows.flatMap(row => Object.keys(row)))], pages = Math.max(1, Math.ceil(previewRows.length / 20));
+  const previewFields = [...new Set(previewRows.flatMap(row => Object.keys(row)))], list = usePages(previewRows,tr,{disabled:!!busy});
   const locked = !!busy || uncertain;
   async function send(commit: boolean) {
     if (pending.current || !converted || mappingError || localIssues.length || (commit && !approved)) return;
@@ -66,7 +67,7 @@ export function RegisterImportModal({ module, lang, title, fields, labels, alias
       } else {
         const expected = validateImportRows(module, converted.rows);
         if (body.preview !== true || body.count !== converted.rows.length || JSON.stringify(body.rows) !== JSON.stringify(expected.rows)) throw new Error('preview');
-        if (active.current) { setApproved({ rows: body.rows, importId: crypto.randomUUID() }); setUncertain(false); setPage(0); }
+        if (active.current) { setApproved({ rows: body.rows, importId: crypto.randomUUID() }); setUncertain(false); list.reset(); }
       }
     } catch (e) {
       if (!active.current) return;
@@ -96,8 +97,8 @@ export function RegisterImportModal({ module, lang, title, fields, labels, alias
         {converted && <p>{converted.rows.length} {t('satır seçildi', converted.rows.length === 1 ? 'row selected' : 'rows selected')} · {converted.ignoredColumns} {t('sütun dışarıda', 'columns excluded')} · {converted.excludedRows} {t('eşlenen alanları boş satır dışarıda', 'rows with empty mapped fields excluded')}</p>}
         {!!problems.length && <div className="register-import-issues" role="alert"><b>{problems.length} {t('satır hatası; hiçbir kayıt oluşturulmadı.', 'row errors; no records created.')}</b><ul>{problems.slice(0, 50).map((issue, i) => <li key={i}>{issue.row ? `${t('Excel satırı', 'Excel row')} ${converted?.sourceRows[issue.row - 1] || issue.row}: ` : ''}{importIssueText(issue, lang, labels)}</li>)}</ul>{problems.length > 50 && <p>{t('İlk 50 hata gösteriliyor. Dosyayı düzeltip tekrar seçin.', 'Showing the first 50 errors. Correct the workbook and select it again.')}</p>}</div>}
         {!!previewRows.length && <><h3>{t('2. Kayıtları incele', '2. Review records')}</h3><p role="status">{approved ? t('Sunucu doğruladı. Aşağıdaki normalleştirilmiş kayıtlar oluşturulacak. Kaydederken yetki ve bağlantılar tekrar kontrol edilir.', 'Server validation passed. The normalized records below will be created. Permissions and references are checked again on save.') : t('Taslak önizleme; henüz sunucuda doğrulanmadı. Eşlemeyi kontrol edip doğrulayın.', 'Draft preview; not yet validated on the server. Check mappings, then validate.')}</p>
-          <div className="register-import-table" tabIndex={0} role="region" aria-label={t('Kayıt önizlemesi', 'Record preview')}><table><caption>{Math.min(page * 20 + 1, previewRows.length)}–{Math.min((page + 1) * 20, previewRows.length)} / {previewRows.length} {t('satır', previewRows.length === 1 ? 'row' : 'rows')}</caption><thead><tr><th scope="col">{t('Excel satırı', 'Excel row')}</th>{previewFields.map(key => <th scope="col" key={key}>{labels[key] || key}</th>)}</tr></thead><tbody>{previewRows.slice(page * 20, page * 20 + 20).map((row, i) => <tr key={i}><th scope="row">{converted?.sourceRows[page * 20 + i]}</th>{previewFields.map(key => <td key={key}>{String(row[key] ?? '') || '—'}</td>)}</tr>)}</tbody></table></div>
-          {pages > 1 && <div className="register-import-pages"><button type="button" disabled={page === 0 || !!busy} onClick={() => setPage(page - 1)}>{t('Önceki', 'Previous')}</button><span>{page + 1} / {pages}</span><button type="button" disabled={page + 1 >= pages || !!busy} onClick={() => setPage(page + 1)}>{t('Sonraki', 'Next')}</button></div>}
+          <div className="register-import-table" tabIndex={0} role="region" aria-label={t('Kayıt önizlemesi', 'Record preview')}><table><caption>{Math.min(list.offset + 1, previewRows.length)}–{Math.min(list.offset + list.visible.length, previewRows.length)} / {previewRows.length} {t('satır', previewRows.length === 1 ? 'row' : 'rows')}</caption><thead><tr><th scope="col">{t('Excel satırı', 'Excel row')}</th>{previewFields.map(key => <th scope="col" key={key}>{labels[key] || key}</th>)}</tr></thead><tbody>{list.visible.map((row, i) => <tr key={i}><th scope="row">{converted?.sourceRows[list.offset + i]}</th>{previewFields.map(key => <td key={key}>{String(row[key] ?? '') || '—'}</td>)}</tr>)}</tbody></table></div>
+          {list.pager}
         </>}
       </>}
     </div>

@@ -60,7 +60,7 @@ try{
  await expect(panel.getByRole('button',{name:'+ New Finding',exact:true})).toBeDisabled();
  await expect(panel.locator('.finding-empty')).toHaveCount(0);
  unavailable=false;await panel.getByRole('button',{name:'Retry',exact:true}).click();
- await expect(panel.locator('.finding-table tbody tr')).toHaveCount(20);
+ await expect(panel.locator('.finding-table tbody tr')).toHaveCount(10);
  await expect(panel.getByRole('group',{name:'Source filter'})).toBeVisible();
  assert.ok((await panel.locator('.finding-kpis').boundingBox()).y<(await panel.locator('.finding-toolbar').boundingBox()).y);
  await panel.getByRole('button',{name:/^Continuous control/}).click();
@@ -129,13 +129,13 @@ try{
  releaseLanguageRead();heldLanguageRead=null;await expect(panel).toHaveAttribute('aria-busy','false');
  if(await page.locator('html').getAttribute('data-theme')!=='light')await page.locator('.theme-toggle:visible').click();
 
- for(let i=0;i<3;i++){
+ for(let i=0;i<6;i++){
   await panel.getByRole('button',{name:'Next',exact:true}).click();
-  await expect(panel.locator('.finding-pagination')).toContainText(`Page ${i+2}/4`);
+  await expect(panel.locator('.finding-pagination')).toContainText(`${i+2} / 7`);
   await expect(panel).toHaveAttribute('aria-busy','false');
  }
  await expect(panel.locator('.finding-table tbody tr')).toHaveCount(5);
- await expect(panel.locator('.finding-pagination')).toContainText('61–65 / 65');
+ await expect(panel.locator('.finding-pagination')).toContainText('61–65 of 65');
  await panel.getByRole('textbox',{name:'Search findings',exact:true}).fill('AUD-QA-65');
  await expect(panel.locator('.finding-table tbody tr')).toHaveCount(1);
  await panel.getByRole('combobox',{name:'Assignment filter',exact:true}).selectOption('review');
@@ -150,7 +150,7 @@ try{
  await expect(panel.getByRole('button',{name:'Open CAPA',exact:true})).toHaveAttribute('aria-pressed','true');
  await panel.getByRole('button',{name:'Open CAPA',exact:true}).click();
  await expect(panel).toHaveAttribute('aria-busy','false');
- await expect(panel.locator('.finding-table tbody tr')).toHaveCount(20);
+ await expect(panel.locator('.finding-table tbody tr')).toHaveCount(10);
  await panel.getByRole('textbox',{name:'Search findings',exact:true}).fill('AUD-QA-65');
  await expect(panel.locator('.finding-table tbody tr')).toHaveCount(1);
  const open=panel.getByRole('button',{name:'QA finding 65',exact:true});await open.focus();await page.keyboard.press('Enter');
@@ -197,7 +197,7 @@ try{
  await expect(panel.locator('.finding-load-status').last()).toContainText('Record missing');
  await expect(panel.getByRole('dialog')).toHaveCount(0);
  await panel.getByRole('button',{name:'Show all records',exact:true}).click();
- await expect(panel.locator('.finding-table tbody tr')).toHaveCount(20);
+ await expect(panel.locator('.finding-table tbody tr')).toHaveCount(10);
  await panel.getByRole('textbox',{name:'Search findings',exact:true}).fill('AUD-QA-65');
  await expect(panel.locator('.finding-table tbody tr')).toHaveCount(1);
  const downloadPromise=page.waitForEvent('download');await panel.getByRole('button',{name:'All CAPA · CSV',exact:true}).click();

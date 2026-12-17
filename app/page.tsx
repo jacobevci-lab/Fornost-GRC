@@ -1,5 +1,5 @@
 "use client";
-import {PaginatedTable} from "./paginated-table";
+import {PaginatedTable,TablePagination} from "./paginated-table";
 import {useRegisterTable} from "./bulk-action-bar";
 import {NotificationProvider,NotificationCenter,PartialSource} from "./notification-center";
 import "./functional-additions.css";
@@ -3304,7 +3304,7 @@ function Reports({ rows: coreRows, lang, go, preparedBy, includeCapa, coreState,
             </tbody>
           </table>
         </div>
-        <div role="navigation" className="report-pagination" aria-label={tr?"Rapor önizleme sayfaları":"Report preview pages"}><label>{tr?"Sayfa başına satır":"Rows per page"} <select value={previewSize} onChange={e=>{setPreviewPage(1);setPreviewSize(Number(e.target.value))}}>{[10,25,50].map(n=><option key={n}>{n}</option>)}</select></label><span>{tr?"Sayfa":"Page"} {currentPage}/{pages} · {filtered.length} {tr?"kayıt; dışa aktarım tümünü içerir":"records; all are included in exports"}</span><button type="button" disabled={currentPage<=1} onClick={()=>setPreviewPage(currentPage-1)}>{tr?"Önceki":"Previous"}</button><button type="button" disabled={currentPage>=pages} onClick={()=>setPreviewPage(currentPage+1)}>{tr?"Sonraki":"Next"}</button></div>
+        <TablePagination className="report-pagination" label={tr?"Rapor önizleme sayfaları":"Report preview pages"} tr={tr} size={previewSize} total={filtered.length} page={currentPage} onSize={n=>{setPreviewPage(1);setPreviewSize(n)}} onPage={setPreviewPage}><small>{tr?"Dışa aktarım tüm kayıtları içerir":"All records are included in exports"}</small></TablePagination>
       </section>
       </>}
       </section></div>
@@ -4228,12 +4228,9 @@ function AuditRequirementsTable({
         {canWrite && <button className="ghost" onClick={() => openNew()}>{tr ? "+ Özel Madde" : "+ Custom Item"}</button>}
       </div>
       <RegisterToolbar userId={userId} focused={focused} module="Denetim Yönetimi" lang={lang} rows={allItems} resultCount={filtered.length} query={query} setQuery={setQuery} selectedColumnKeys={columns} setSelectedColumnKeys={saveColumns} filters={filters} setFilters={setFilters} sort={sort} setSort={setSort} columnPickerOpen={columnPickerOpen} setColumnPickerOpen={setColumnPickerOpen} filterPanelOpen={filterPanelOpen} setFilterPanelOpen={setFilterPanelOpen} />
-      <div className="audit-requirement-pager" aria-label={tr ? "Madde sayfalaması" : "Requirement pagination"}>
-        <span role="status">{page.start}–{page.end} / {page.total} {tr ? "madde" : "requirements"}</span>
-        <label>{tr ? "Sayfa başına" : "Per page"}<select aria-label={tr ? "Sayfa başına" : "Per page"} value={page.size} onChange={event => setPagination({ key: filterKey, page: 1, size: Number(event.target.value) })}>{[50, 100, 200].map(size => <option key={size} value={size}>{size}</option>)}</select></label>
-        <div><button type="button" disabled={page.page === 1} onClick={() => goPage(1)}>{tr ? "İlk" : "First"}</button><button type="button" disabled={page.page === 1} onClick={() => goPage(page.page - 1)}>{tr ? "Önceki" : "Previous"}</button><span>{page.page} / {page.pages}</span><button type="button" disabled={page.page === page.pages} onClick={() => goPage(page.page + 1)}>{tr ? "Sonraki" : "Next"}</button><button type="button" disabled={page.page === page.pages} onClick={() => goPage(page.pages)}>{tr ? "Son" : "Last"}</button></div>
+      <TablePagination className="audit-requirement-pager" label={tr ? "Madde sayfalaması" : "Requirement pagination"} tr={tr} size={page.size} total={page.total} page={page.page} sizes={[10,25,50,100,200]} onSize={size=>setPagination({ key: filterKey, page: 1, size })} onPage={goPage} boundaries>
         <button type="button" disabled={!filtered.length} onClick={() => csvDownload("audit-filtered-requirements.csv", filtered, lang)}>{tr ? "Sonuçları indir" : "Export results"} ({filtered.length})</button>
-      </div>
+      </TablePagination>
       {layout==='board'&&<p className="fw-muted">{tr?"Pano bu sayfadaki filtrelenmiş maddeleri gösterir. Kartı açarak çalışmaya devam edin.":"The board shows filtered requirements on this page. Open a card to continue working."}</p>}
       <div className="audit-review-layout">
         <div className="table-wrap" tabIndex={0} role="region" aria-label={tr ? "Kayıt tablosu" : "Record table"}>

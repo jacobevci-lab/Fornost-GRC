@@ -1,5 +1,6 @@
 "use client";
-import {readRegisterPage} from './register-page';
+import {TablePagination} from "../paginated-table";
+import {readRegisterPage,readDetailPage} from './register-page';
 import {RegulatoryAgent} from '../ai/agentic/regulatory-ui';
 import {useState} from 'react';
 import {useWorkflowRecords} from '../use-workflow-records';
@@ -60,7 +61,7 @@ export function Workspace(p:Props){
      <div className="table-wrap"><table><thead><tr>{(tab==='impacts'?[tr?'AKSİYON / HEDEF':'ACTION / TARGET',tr?'SORUMLU':'OWNER',tr?'İÇ TERMİN':'ACTION DUE',tr?'AŞAMA':'STAGE','']:[tr?'DEĞİŞİKLİK':'CHANGE',tr?'SONRAKİ İŞ':'NEXT STEP',tr?'SORUMLU':'OWNER',tr?'TARİH':'DATE',tr?'AŞAMA':'STAGE']).map((h,i)=><th key={i}>{h}</th>)}</tr></thead><tbody>
       {tab==='impacts'?data.impacts.map(i=><tr key={i.id}><td><strong>{i.requiredAction}</strong><small>{i.targetTitle} · {i.targetRef}</small><small>{i.changeTitle}</small><WorkflowEvidenceHistory tr={tr} pins={data.evidencePins} entityId={i.id}/></td><td>{i.status==='verification'?i.reviewer:i.actionOwner}</td><td>{fmt(i.dueDate)}{i.overdue&&<small className="rg-danger">{tr?'Gecikmiş':'Overdue'}</small>}</td><td><Badge value={i.status} label={regulatoryTerm(i.status,tr)}/></td><td><ImpactActions i={i} p={p}/></td></tr>):data.changes.map(c=><tr key={c.id} className={current?.id===c.id?'rg-selected':''}><td><button className="rg-record-title" onClick={()=>selectChange(c)}>{c.title}</button><small>{c.authority||c.sourceName||(tr?'Genel':'General')} · {c.externalRef}</small><Badge value={c.severity} label={regulatoryTerm(c.severity,tr)}/></td><td>{nextStep(c,tr)}<small>{c.openImpacts} / {c.totalImpacts} {tr?'açık aksiyon':'open actions'}</small></td><td>{c.nextOwner||(c.status==='verification'?c.reviewer:c.owner)}</td><td><small>{c.nextDue?(tr?'İç termin':'Action due'):(tr?'Yürürlük':'Effective')}</small>{fmt(c.nextDue||c.effectiveDate)} <Badge value="effective" label={effectiveLabel(c.effectiveDate,data.loadedAt,tr)}/>{c.nextDue&&c.nextDue<data.loadedAt.slice(0,10)&&<small className="rg-danger">{tr?'Gecikmiş aksiyon':'Overdue action'}</small>}</td><td><Badge value={c.status} label={regulatoryTerm(c.status,tr)}/></td></tr>)}
      </tbody></table></div>}
-     <div className="record-pagination"><label>{tr?'Sayfa başına satır':'Rows per page'} <select value={pageSize} onChange={e=>{setPage(1);setPageSize(Number(e.target.value))}}>{[10,25,50].map(n=><option key={n}>{n}</option>)}</select></label><Pager pagination={data.pagination} tr={tr} setPage={setPage}/></div>
+     <TablePagination tr={tr} size={pageSize} page={data.pagination.page} total={data.pagination.total} onSize={n=>{setPage(1);setPageSize(n)}} onPage={setPage} />
     </section>
     {tab!=='sources'&&tab!=='impacts'&&<Detail key={current?.id||'empty'} change={current} p={p}/>}
    </div>
@@ -71,15 +72,15 @@ export function Workspace(p:Props){
 }
 function nextStep(c:Change,tr:boolean){if(c.nextAction)return c.nextAction;return ({triage:tr?'Kapsamı değerlendir':'Assess applicability','impact-assessment':tr?'Etkiyi değerlendir':'Assess impact',implementation:tr?'Aksiyonları tamamla':'Complete actions',verification:tr?'Bağımsız doğrula':'Independent review',closed:tr?'Kararı incele':'Review decision','not-applicable':tr?'Gerekçeyi incele':'Review rationale'})[c.status]||regulatoryTerm(c.status,tr)}
 function Badge({value,label}:{value:string;label:string}){return <span className={'rg-badge '+value}>{label}</span>}
-function Pager({pagination:r,tr,setPage}:{pagination:Pagination;tr:boolean;setPage:(n:number)=>void}){return <footer className="rg-pager"><span>{r.total?((r.page-1)*r.pageSize+1):0}–{Math.min(r.page*r.pageSize,r.total)} / {r.total}</span><button disabled={r.page<=1} onClick={()=>setPage(r.page-1)}>{tr?'Önceki':'Previous'}</button><span>{r.page} / {r.pages}</span><button disabled={r.page>=r.pages} onClick={()=>setPage(r.page+1)}>{tr?'Sonraki':'Next'}</button></footer>}
 function ImpactActions({i,p}:{i:Impact;p:Props}){
  if(p.user.role==='Viewer'||['closed','not-applicable'].includes(i.parentStatus||''))return null;
  const tr=p.tr,admin=p.user.role==='Admin',canWork=admin||i.actionOwner===p.user.email;
  return <div className="rg-actions">{i.status==='open'&&canWork&&<button onClick={()=>p.impactAction(i,'start')}>{tr?'Başlat':'Start'}</button>}{i.status==='in-progress'&&canWork&&<button onClick={()=>p.impactAction(i,'submit')}>{tr?'Gönder':'Submit'}</button>}{i.status==='verification'&&admin&&<><button onClick={()=>p.impactAction(i,'verify')}>{tr?'Doğrula':'Verify'}</button><button onClick={()=>p.impactAction(i,'reopen')}>{tr?'İade':'Return'}</button></>}{i.status==='completed'&&admin&&<button onClick={()=>p.impactAction(i,'reopen')}>{tr?'Yeniden aç':'Reopen'}</button>}</div>;
 }
+export type RegulatoryDetail={change:Change|null;impacts:Impact[];pagination:Pagination;events:{id:string;action:string;actor:string;detail:string;created_at:string}[];evidencePins:WorkflowEvidencePin[]};
 function Detail({change,p}:{change:Change|null;p:Props}){
- const [page,setPage]=useState(1),[removing,setRemoving]=useState<PlannedTarget|null>(null),[panel,setPanel]=useState<'impacts'|'history'>('impacts'),{tr}=p;
- const resource=useWorkflowRecords<{change:Change|null;impacts:Impact[];pagination:Pagination;events:{id:string;action:string;actor:string;detail:string;created_at:string}[];evidencePins:WorkflowEvidencePin[]}>('/api/regulatory-intelligence?'+new URLSearchParams({detail:change?.id||'',page:String(page),revision:String(p.revision)}),null);
+ const [page,setPage]=useState(1),[size,setSize]=useState(10),[removing,setRemoving]=useState<PlannedTarget|null>(null),[panel,setPanel]=useState<'impacts'|'history'>('impacts'),{tr}=p;
+ const resource=useWorkflowRecords<RegulatoryDetail>('/api/regulatory-intelligence?'+new URLSearchParams({detail:change?.id||'',page:String(page),revision:String(p.revision)})+'#'+size,null,readDetailPage);
  const data=resource.data,c=data?.change;
  const fmt=(v:string)=>new Intl.DateTimeFormat(tr?'tr-TR':'en-GB',{dateStyle:'medium'}).format(new Date(v));
  const closed=c&&['closed','not-applicable'].includes(c.status);
@@ -99,7 +100,7 @@ function Detail({change,p}:{change:Change|null;p:Props}){
    {data.impacts.map(i=><article className="rg-impact" key={i.id}><strong>{i.targetTitle}</strong><small>{regulatoryTerm(i.targetType,tr)} · {i.targetRef}</small><p>{i.requiredAction}</p><small>{i.actionOwner} · {tr?'İç termin':'Action due'} {fmt(i.dueDate)}</small><Badge value={i.status} label={regulatoryTerm(i.status,tr)}/>{i.overdue&&<small className="rg-danger">{tr?'Gecikmiş aksiyon':'Overdue action'}</small>}
     {(regulatoryCoreTargets[i.targetType]?.length===1||i.targetType==='policy')&&<button onClick={()=>navigateToFornost({module:i.targetType==='policy'?'Politika Merkezi':regulatoryCoreTargets[i.targetType][0],kind:i.targetType==='policy'?'policy-review':'record',ref:i.targetRef,source:'global-search'})}>{tr?'Bağlı kaydı aç':'Open linked record'}</button>}
     <WorkflowEvidenceHistory tr={tr} pins={data.evidencePins} entityId={i.id}/><ImpactActions i={{...i,parentStatus:c.status,reviewer:c.reviewer}} p={p}/></article>)}
-   {data.pagination.pages>1&&<Pager pagination={data.pagination} tr={tr} setPage={setPage}/>}
+   {data.pagination.total>0&&<TablePagination tr={tr} page={data.pagination.page} size={size} total={data.pagination.total} onSize={n=>{setPage(1);setSize(n)}} onPage={setPage}/>}
    </>:<><details open className="rg-history"><summary>{tr?'Karar geçmişi · son 30 işlem':'Decision history · latest 30 events'}</summary>{data.events.map(e=><article key={e.id}><strong>{eventLabel(e.action,tr)}</strong><small>{e.actor} · {fmt(e.created_at)}</small><p>{e.detail}</p></article>)}</details>
    <details className="rg-history"><summary>{tr?'Kayıt bütünlüğü':'Record integrity'}</summary><p>{tr?'Bu özet, kaydedilen değişiklik alanlarını doğrular. Kaynak belgenin kopyası değildir.':'This digest identifies the recorded change fields. It is not a copy of the source document.'}</p><code>SHA-256: {c.contentSha256}</code></details></>}
   </>}

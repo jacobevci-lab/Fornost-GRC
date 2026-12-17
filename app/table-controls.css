@@ -1,0 +1,347 @@
+/* Part of the compact controls layer. Take precedence over per-workspace
+   !important rules without depending on module load order or DOM depth. */
+:root {
+  --ws-primary: var(--ws-brand);
+  --ws-primary-hover: var(--ws-brand-2);
+  --ws-primary-soft: #e0f2f0;
+  --table-danger: #a22b36;
+}
+html[data-theme='dark'] {
+  --ws-primary-soft: #153d42;
+  --table-danger: #f1818a;
+}
+
+input:is([type='checkbox'], [type='radio']) {
+  appearance: none !important;
+  display: inline-grid !important;
+  place-content: center !important;
+  vertical-align: middle !important;
+  box-sizing: border-box !important;
+  width: 15px !important;
+  height: 15px !important;
+  max-width: 15px !important;
+  max-height: 15px !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  flex: 0 0 15px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: 1px solid var(--ws-line-strong) !important;
+  border-radius: 4px !important;
+  background: var(--ws-surface) !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+input:is([type='checkbox'], [type='radio'])[hidden] {
+  display: none !important;
+}
+input[type='radio'] {
+  border-radius: 50% !important;
+}
+input:is([type='checkbox'], [type='radio']):checked,
+input[type='checkbox']:indeterminate {
+  border-color: var(--ws-primary) !important;
+  background: var(--ws-primary) !important;
+}
+input:is([type='checkbox'], [type='radio']):checked::after,
+input[type='checkbox']:indeterminate::after {
+  content: '';
+  display: block;
+  width: 11px;
+  height: 10px;
+  background: var(--ws-on-primary);
+  clip-path: polygon(0 51%, 13% 37%, 39% 64%, 86% 8%, 100% 21%, 40% 92%);
+}
+input[type='checkbox']:indeterminate::after {
+  width: 9px;
+  height: 2px;
+  clip-path: none;
+}
+input[type='radio']:checked::after {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  clip-path: none;
+}
+input:is([type='checkbox'], [type='radio']):enabled:hover {
+  border-color: var(--ws-primary) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--ws-primary) 15%, transparent) !important;
+}
+input:is([type='checkbox'], [type='radio']):disabled {
+  opacity: 0.65 !important;
+  cursor: not-allowed !important;
+}
+input:is([type='checkbox'], [type='radio']):focus-visible,
+:is(.bulk-action-bar, .record-pagination) :is(input, select, button):focus-visible {
+  outline: 2px solid var(--ws-primary) !important;
+  outline-offset: 2px !important;
+}
+@media (forced-colors: active) {
+  input:is([type='checkbox'], [type='radio']) {
+    appearance: auto !important;
+  }
+  input:is([type='checkbox'], [type='radio'])::after {
+    content: none !important;
+  }
+}
+
+.bulk-checkbox,
+:is(th, td):has(> input[type='checkbox']:only-child) {
+  width: 38px !important;
+  min-width: 38px !important;
+  max-width: 38px !important;
+  padding: 0 4px !important;
+  box-sizing: border-box !important;
+  text-align: center !important;
+  vertical-align: middle !important;
+}
+.bulk-checkbox > label {
+  display: inline-grid !important;
+  place-items: center !important;
+  vertical-align: middle !important;
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: none !important;
+  border: 0 !important;
+  cursor: pointer;
+}
+tbody tr:has(> td.bulk-checkbox input:checked, > td > input[type='checkbox']:only-child:checked) > td {
+  background-color: color-mix(in srgb, var(--ws-primary-soft) 55%, var(--ws-surface)) !important;
+}
+
+.bulk-action-bar,
+.record-pagination {
+  display: flex !important;
+  align-items: center !important;
+  flex-flow: row wrap !important;
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  position: sticky;
+  left: 0;
+  margin: 0 !important;
+  color: var(--ws-ink) !important;
+  font-variant-numeric: tabular-nums;
+}
+.bulk-action-bar {
+  container-type: inline-size;
+  z-index: 4;
+  gap: 8px !important;
+  padding: 6px 10px !important;
+  min-height: 40px;
+  background: var(--ws-primary-soft) !important;
+  border: 1px solid color-mix(in srgb, var(--ws-primary) 24%, var(--ws-primary-soft)) !important;
+  border-radius: 8px !important;
+}
+.bulk-action-bar .bulk-count {
+  color: var(--ws-primary-hover) !important;
+  white-space: nowrap;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--ws-primary) 10%, transparent);
+}
+.bulk-action-bar > small {
+  color: var(--ws-primary-hover) !important;
+}
+.bulk-owner,
+.bulk-status,
+.pagination-info,
+.pagination-actions,
+.pagination-size {
+  display: flex !important;
+  flex-flow: row wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: none !important;
+  background: none !important;
+  box-shadow: none !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+}
+.bulk-owner .tprm-person,
+.bulk-owner .risk-choice {
+  display: block !important;
+  position: relative;
+  width: clamp(132px, 16cqi, 195px);
+  min-width: 0;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: none !important;
+  border: 0 !important;
+}
+.bulk-owner .risk-choice label {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  overflow: hidden !important;
+  clip-path: inset(50%);
+  margin: 0 !important;
+  padding: 0 !important;
+}
+.bulk-owner .risk-choice :is(ul:not(:empty), small:not(:empty)) {
+  position: absolute;
+  z-index: 6;
+  top: 100%;
+  left: 0;
+  width: min(265px, 90cqi);
+  margin: 4px 0;
+  background: var(--ws-surface) !important;
+  color: var(--ws-ink) !important;
+  box-shadow: var(--ws-shadow);
+  border-radius: 7px;
+}
+.bulk-owner .risk-choice ul:empty,
+.bulk-owner .risk-choice small:empty {
+  display: none;
+}
+.bulk-owner .risk-choice small:not(:empty) {
+  padding: 6px 8px;
+}
+.bulk-owner .risk-choice ul:not(:empty) + small {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+}
+.bulk-owner .risk-choice li {
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+}
+.bulk-owner .risk-choice li:is(:hover, [aria-selected='true']) {
+  background: var(--ws-primary-soft) !important;
+}
+
+:is(.bulk-action-bar, .record-pagination) :is(button, select, input[role='combobox']) {
+  box-sizing: border-box !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: none !important;
+  margin: 0 !important;
+  padding: 0 8px !important;
+  width: auto !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 28px !important;
+  min-height: 28px !important;
+  max-height: 28px !important;
+  border: 1px solid var(--ws-line) !important;
+  border-radius: 7px !important;
+  background: var(--ws-surface) !important;
+  color: var(--ws-ink) !important;
+  box-shadow: none !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+}
+.bulk-action-bar input[role='combobox'] {
+  width: 100% !important;
+  cursor: text !important;
+  text-overflow: ellipsis;
+}
+.bulk-action-bar input[role='combobox']::placeholder {
+  color: var(--ws-muted) !important;
+  opacity: 1 !important;
+}
+:is(.bulk-action-bar, .record-pagination) :is(.bulk-status, .pagination-size) select {
+  appearance: none !important;
+  padding-right: 25px !important;
+  text-overflow: ellipsis;
+  background-image:
+    linear-gradient(45deg, transparent 46%, var(--ws-muted) 46% 65%, transparent 65%),
+    linear-gradient(-45deg, transparent 46%, var(--ws-muted) 46% 65%, transparent 65%) !important;
+  background-size: 5px 6px !important;
+  background-repeat: no-repeat !important;
+  background-position:
+    right 12px center,
+    right 8px center !important;
+}
+.bulk-action-bar .bulk-status select {
+  width: clamp(132px, 15cqi, 180px) !important;
+}
+:is(.bulk-action-bar, .record-pagination) :is(button, select):enabled:hover {
+  background-color: var(--ws-surface-2) !important;
+  border-color: var(--ws-line-strong) !important;
+}
+.bulk-action-bar button.bulk-delete {
+  color: var(--table-danger) !important;
+  border-color: color-mix(in srgb, var(--table-danger) 32%, transparent) !important;
+}
+.bulk-action-bar button.bulk-delete:enabled:hover {
+  color: var(--table-danger) !important;
+  background-color: color-mix(in srgb, var(--table-danger) 10%, var(--ws-surface)) !important;
+  border-color: var(--table-danger) !important;
+}
+.bulk-action-bar button.bulk-clear {
+  margin-left: auto !important;
+  color: var(--ws-primary-hover) !important;
+  background: transparent !important;
+  border-color: transparent !important;
+}
+.bulk-action-bar button.bulk-clear:enabled:hover {
+  background-color: var(--ws-surface) !important;
+  border-color: transparent !important;
+}
+:is(.bulk-action-bar, .record-pagination) :is(button, select, input):disabled {
+  opacity: 1 !important;
+  cursor: not-allowed !important;
+  color: color-mix(in srgb, var(--ws-muted) 82%, var(--ws-ink)) !important;
+  -webkit-text-fill-color: currentColor;
+  background-color: var(--ws-surface-2) !important;
+}
+.record-pagination {
+  z-index: 1;
+  gap: 12px !important;
+  justify-content: space-between !important;
+  border: 0 !important;
+  border-top: 1px solid var(--ws-line) !important;
+  border-radius: 0 !important;
+  padding: 8px 12px !important;
+  background: var(--ws-surface) !important;
+}
+.pagination-info,
+.pagination-actions,
+.pagination-size {
+  white-space: nowrap;
+  color: var(--ws-muted) !important;
+}
+.pagination-actions {
+  margin-left: auto !important;
+}
+.pagination-actions > span {
+  text-align: center;
+  min-width: 40px;
+  color: var(--ws-ink) !important;
+}
+.record-pagination .pagination-size select {
+  width: 56px !important;
+}
+@container (max-width: 850px) {
+  .bulk-owner,
+  .bulk-status {
+    flex: 1 1 100% !important;
+  }
+  .bulk-owner .tprm-person,
+  .bulk-action-bar .bulk-status select {
+    flex: 1 1 115px !important;
+    width: auto !important;
+  }
+  .bulk-owner .risk-choice {
+    width: 100%;
+  }
+  .bulk-action-bar .bulk-owner > button,
+  .bulk-action-bar .bulk-status > button {
+    width: 124px !important;
+  }
+  .bulk-count {
+    order: -1;
+  }
+  .bulk-action-bar button.bulk-clear {
+    order: -1;
+  }
+}

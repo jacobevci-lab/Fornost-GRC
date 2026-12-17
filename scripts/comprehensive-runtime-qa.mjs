@@ -376,9 +376,9 @@ await check('My Work: exact ownership, Today, pagination after 80, mobile due da
  try {
   await open('My Work');await page.locator('.my-work-v2').getByRole('button',{name:'Refresh',exact:true}).waitFor();await expect(page.locator('.my-work-v2').getByRole('button',{name:'Refresh',exact:true})).toBeEnabled();
   await page.getByRole('textbox',{name:'Search work',exact:true}).fill(prefix);await page.locator('.mw2-metrics').getByRole('button',{name:/^Needs attention/}).click();
-  await expect(page.locator('.mw2-pagination')).toContainText('1–20 / 82');
-  for(let i=0;i<4;i++)await page.locator('.mw2-pagination').getByRole('button',{name:'Next',exact:true}).click();
-  await expect(page.locator('.mw2-pagination')).toContainText('81–82 / 82');await expect(page.locator('.mw2-item')).toHaveCount(2);
+  await expect(page.locator('.mw2-pagination')).toContainText('1–10 of 82');
+  for(let i=0;i<8;i++)await page.locator('.mw2-pagination').getByRole('button',{name:'Next',exact:true}).click();
+  await expect(page.locator('.mw2-pagination')).toContainText('81–82 of 82');await expect(page.locator('.mw2-item')).toHaveCount(2);
   await expect(page.locator('.mw2-list')).not.toContainText(`${prefix} 082`);
   await page.setViewportSize({width:390,height:844});await expect(page.locator('.mw2-item time').first()).toBeVisible();await page.screenshot({path:`${out}/my-work-mobile-due.png`});await page.setViewportSize({width:1536,height:960});
   await page.locator('.mw2-item').filter({hasText:`${prefix} 081`}).click();await expect(page.locator('.core-record-focus')).toBeVisible();await expect(page.locator('.table-card .table-wrap tbody tr')).toHaveCount(1);await expect(page.locator('.table-card .table-wrap')).toContainText(`${prefix} 081`);

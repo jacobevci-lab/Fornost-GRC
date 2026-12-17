@@ -1,4 +1,4 @@
-import {PageSize} from '../paginated-table';
+import {TablePagination} from '../paginated-table';
 import {pageRange} from '../register-page-range';
 import {EntityLabel} from '../enterprise/entity-label';
 import {useEffect,useState} from "react";
@@ -57,7 +57,7 @@ export function PolicyWorklist({tr,role,emptyRegister,open,act,create,inventory}
           {shown&&<tr className="pwl-detail"><td colSpan={5}><div><span>{row.detail||workNames[row.kind][tr?0:1]}</span><button onClick={()=>open(row)}>{action(row)}</button></div></td></tr>}</tbody>;
       })}</table></div>:<div className="pwl-empty"><h3>{emptyRegister&&role==="Viewer"?(tr?"Size atanmış politika yok":"No policies assigned to you"):emptyRegister?(tr?"Henüz politika yok":"No policies yet"):query?(tr?"Aramayla eşleşen iş yok":"No matching work"):activeScope==="mine"?(tr?"Size atanmış bekleyen iş yok":"No pending work assigned to you"):(tr?"Bekleyen yönetişim işi yok":"No pending governance work")}</h3>
         {emptyRegister&&role!=="Viewer"?<button onClick={create}>{tr?"İlk politikayı oluştur":"Create the first policy"}</button>:query?<button onClick={()=>setText("")}>{tr?"Aramayı temizle":"Clear search"}</button>:!emptyRegister&&<button onClick={inventory}>{tr?"Envanteri aç":"Open register"}</button>}</div>}
-      {data.total>0&&<nav className="pwl-pages" aria-label={tr?"İş listesi sayfaları":"Worklist pages"}><PageSize tr={tr} size={size} onChange={n=>{expand("");setSize(n);setPage(1)}}/><button disabled={data.page===1} onClick={()=>{expand("");setPage(data.page-1)}}>{tr?"Önceki":"Previous"}</button><span>{data.page} / {data.pages} · {data.total} {tr?"iş":"tasks"}</span><button disabled={data.page>=data.pages} onClick={()=>{expand("");setPage(data.page+1)}}>{tr?"Sonraki":"Next"}</button></nav>}
+      {data.total>0&&<TablePagination className="pwl-pages" label={tr?"İş listesi sayfaları":"Worklist pages"} tr={tr} total={data.total} size={size} page={data.page} onSize={n=>{expand("");setSize(n);setPage(1)}} onPage={n=>{expand("");setPage(n)}} />}
     </>}
   </section>;
 }

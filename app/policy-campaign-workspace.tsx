@@ -1,4 +1,5 @@
 "use client";
+import {usePages} from "./paginated-table";
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { withBasePath } from './base-path';
 import { requestJsonWithDeadline } from './bounded-json-request';
@@ -7,15 +8,16 @@ import type { CampaignWorkspace, PolicyCampaign } from './policy-lifecycle/campa
 import './policy-campaign-workspace.css';
 
 export default function PolicyCampaignWorkspace({ campaigns, tr, onChanged, openId, onCloseOpen }: { campaigns: PolicyCampaign[]; tr: boolean; onChanged: () => void; openId?: string; onCloseOpen?: () => void }) {
-  const [id, setId] = useState(''), [query, setQuery] = useState(''), [scope, setScope] = useState('open'), [page, setPage] = useState(0);
+  const [id, setId] = useState(''), [query, setQuery] = useState(''), [scope, setScope] = useState('open');
   const matches = campaigns.filter(c => (scope === 'all' || c.status === scope) && `${c.name} ${c.audience} ${c.id}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
+  const list = usePages(matches,tr,{initialSize:10});
   return <section className="pcw-list" aria-label={tr ? 'Kampanya sonuçları' : 'Campaign outcomes'}>
     <header><div><h3>{tr ? 'Kampanya sonuçları' : 'Campaign outcomes'}</h3><p>{tr ? 'Yanıtları inceleyin; tamamlanan veya durdurulan kampanyaları gerekçesiyle kapatın.' : 'Review responses and close completed or discontinued campaigns with a reason.'}</p></div></header>
-    <div className="pcw-filters"><label>{tr ? 'Kampanya ara' : 'Search campaigns'}<input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(0); }} /></label><label>{tr ? 'Kampanya durumu' : 'Campaign status'}<select aria-label={tr ? 'Kampanya durumu' : 'Campaign status'} value={scope} onChange={e => { setScope(e.target.value); setPage(0); }}><option value="open">{tr ? 'Açık' : 'Open'}</option><option value="closed">{tr ? 'Kapalı' : 'Closed'}</option><option value="all">{tr ? 'Tümü' : 'All'}</option></select></label></div>
+    <div className="pcw-filters"><label>{tr ? 'Kampanya ara' : 'Search campaigns'}<input type="search" value={query} onChange={e => { setQuery(e.target.value); list.reset(); }} /></label><label>{tr ? 'Kampanya durumu' : 'Campaign status'}<select aria-label={tr ? 'Kampanya durumu' : 'Campaign status'} value={scope} onChange={e => { setScope(e.target.value); list.reset(); }}><option value="open">{tr ? 'Açık' : 'Open'}</option><option value="closed">{tr ? 'Kapalı' : 'Closed'}</option><option value="all">{tr ? 'Tümü' : 'All'}</option></select></label></div>
     {campaigns.length >= 1000 && <p role="status">{tr ? 'İlk 1.000 kampanya gösteriliyor; liste tüm geçmişi kapsamayabilir.' : 'Showing the first 1,000 campaigns; older history may be outside this list.'}</p>}
-    <div className="pcw-cards">{matches.slice(page * 10, page * 10 + 10).map(c => <article key={c.id}><div><h4>{c.name}</h4><p>{c.audience}</p><small>{c.dueDate} · {c.status === 'open' ? (tr ? 'Açık' : 'Open') : (tr ? 'Kapalı' : 'Closed')}</small></div><p>{tr ? 'Kabul' : 'Accepted'}: {c.attestedCount} · {tr ? 'Ret' : 'Declined'}: {c.declinedCount} · {tr ? 'Cevapsız' : 'Unanswered'}: {c.pendingCount}</p><button type="button" onClick={() => setId(c.id)} aria-label={`${tr ? 'Kampanyayı incele' : 'Review campaign'}: ${c.name}`}>{tr ? 'Sonuçları incele' : 'Review outcomes'}</button></article>)}</div>
+    <div className="pcw-cards">{list.visible.map(c => <article key={c.id}><div><h4>{c.name}</h4><p>{c.audience}</p><small>{c.dueDate} · {c.status === 'open' ? (tr ? 'Açık' : 'Open') : (tr ? 'Kapalı' : 'Closed')}</small></div><p>{tr ? 'Kabul' : 'Accepted'}: {c.attestedCount} · {tr ? 'Ret' : 'Declined'}: {c.declinedCount} · {tr ? 'Cevapsız' : 'Unanswered'}: {c.pendingCount}</p><button type="button" onClick={() => setId(c.id)} aria-label={`${tr ? 'Kampanyayı incele' : 'Review campaign'}: ${c.name}`}>{tr ? 'Sonuçları incele' : 'Review outcomes'}</button></article>)}</div>
     {!matches.length && <p>{tr ? 'Bu seçimde kampanya yok.' : 'No campaigns match this selection.'}</p>}
-    {matches.length > 10 && <div className="pcw-pagination"><button disabled={page === 0} onClick={() => setPage(p => p - 1)}>{tr ? 'Önceki' : 'Previous'}</button><span>{page + 1} / {Math.ceil(matches.length / 10)}</span><button disabled={(page + 1) * 10 >= matches.length} onClick={() => setPage(p => p + 1)}>{tr ? 'Sonraki' : 'Next'}</button></div>}
+    {list.pager}
     {(openId || id) && <CampaignDialog key={openId || id} id={openId || id} tr={tr} close={changed => { setId(''); onCloseOpen?.(); if (changed) onChanged(); }} />}
   </section>;
 }
@@ -23,7 +25,7 @@ export default function PolicyCampaignWorkspace({ campaigns, tr, onChanged, open
 function CampaignDialog({ id, tr, close }: { id: string; tr: boolean; close: (changed: boolean) => void }) {
   const [data, setData] = useState<CampaignWorkspace | null>(null), [loading, setLoading] = useState(true), [failed, setFailed] = useState(false), [busy, setBusy] = useState(false), [notice, setNotice] = useState(''), [stale, setStale] = useState(false);
   const [draft, setDraft] = useState<{ revision: string; requestId: string; note: string; confirmed: boolean; outstanding: boolean } | null>(null);
-  const [filter, setFilter] = useState('all'), [search, setSearch] = useState(''), [page, setPage] = useState(0);
+  const [filter, setFilter] = useState('all'), [search, setSearch] = useState('');
   const changed = useRef(false), controller = useRef<AbortController | null>(null), closeRef = useRef(() => {});
   useEffect(() => { closeRef.current = () => { if (!busy) close(changed.current); }; }, [busy, close]);
   const dismiss = useCallback(() => closeRef.current(), []), dialog = useRecordDialog(true, dismiss);
@@ -65,6 +67,7 @@ function CampaignDialog({ id, tr, close }: { id: string; tr: boolean; close: (ch
     finally { setBusy(false); }
   }
   const statusLabel = (status: string) => ({ pending: tr ? 'Cevapsız' : 'Unanswered', attested: tr ? 'Kabul edildi' : 'Accepted', declined: tr ? 'Reddedildi' : 'Declined' })[status] || status;
+  const list = usePages(recipients,tr,{initialSize:25});
   return <div className="overlay" onClick={e => { if (e.target === e.currentTarget) dismiss(); }}><div data-escape-layer className="modal plm-modal pcw-dialog" ref={dialog} role="dialog" aria-modal="true" aria-label={tr ? 'Kampanya sonuçları ve kapanış' : 'Campaign outcomes and closure'} tabIndex={-1}>
     <header><div><h3>{tr ? 'Kampanya sonuçları ve kapanış' : 'Campaign outcomes and closure'}</h3><p>{data?.campaign.name}</p></div><button data-escape-close type="button" disabled={busy} onClick={dismiss} aria-label={tr ? 'Kapat' : 'Close'}>×</button></header>
     <div className="pcw-body">{!draft&&<button type="button" disabled={loading || busy} onClick={() => void load()}>{tr ? 'Sonuçları yenile' : 'Refresh results'}</button>}
@@ -76,10 +79,10 @@ function CampaignDialog({ id, tr, close }: { id: string; tr: boolean; close: (ch
         <p>{data.campaign.audience} · {tr ? 'Son tarih' : 'Due'}: {data.campaign.dueDate}</p>
         {!data.complete && <p role="alert">{tr ? 'Katılımcı kapsamı doğrulanamadı. En fazla 500 kayıt gösterilir; eksik sonuçlarla kapatma yapılamaz.' : 'Recipient coverage could not be verified. Up to 500 records are shown; incomplete results cannot be closed.'}</p>}
         <details><summary>{tr ? 'Kampanyaya bağlı politika içeriği' : 'Policy content linked to this campaign'}</summary><h4>{data.version.policyTitle} · v{data.version.number}</h4><p className="pcw-content">{data.version.content}</p><code>{data.version.contentSha256}</code></details>
-        <div className="pcw-filters"><label>{tr ? 'Katılımcı veya not ara' : 'Search participants or notes'}<input value={search} onChange={e => { setSearch(e.target.value); setPage(0); }} /></label><label>{tr ? 'Yanıt durumu' : 'Response status'}<select aria-label={tr ? 'Yanıt durumu' : 'Response status'} value={filter} onChange={e => { setFilter(e.target.value); setPage(0); }}><option value="all">{tr ? 'Tümü' : 'All'}</option>{['attested', 'declined', 'pending'].map(s => <option key={s} value={s}>{statusLabel(s)}</option>)}</select></label></div>
-        <div className="pcw-recipients">{recipients.slice(page * 25, page * 25 + 25).map(r => <article key={r.id}><div><b>{r.email}</b><span>{statusLabel(r.status)}</span></div>{r.note && <p>{r.note}</p>}{r.respondedAt && <small>{r.respondedAt}</small>}</article>)}</div>
+        <div className="pcw-filters"><label>{tr ? 'Katılımcı veya not ara' : 'Search participants or notes'}<input value={search} onChange={e => { setSearch(e.target.value); list.reset(); }} /></label><label>{tr ? 'Yanıt durumu' : 'Response status'}<select aria-label={tr ? 'Yanıt durumu' : 'Response status'} value={filter} onChange={e => { setFilter(e.target.value); list.reset(); }}><option value="all">{tr ? 'Tümü' : 'All'}</option>{['attested', 'declined', 'pending'].map(s => <option key={s} value={s}>{statusLabel(s)}</option>)}</select></label></div>
+        <div className="pcw-recipients">{list.visible.map(r => <article key={r.id}><div><b>{r.email}</b><span>{statusLabel(r.status)}</span></div>{r.note && <p>{r.note}</p>}{r.respondedAt && <small>{r.respondedAt}</small>}</article>)}</div>
         {!recipients.length && <p>{tr ? 'Bu seçimde katılımcı yok.' : 'No participants match this selection.'}</p>}
-        {recipients.length > 25 && <div className="pcw-pagination"><button disabled={page === 0} onClick={() => setPage(p => p - 1)}>{tr ? 'Önceki yanıtlar' : 'Previous responses'}</button><span>{page + 1} / {Math.ceil(recipients.length / 25)}</span><button disabled={(page + 1) * 25 >= recipients.length} onClick={() => setPage(p => p + 1)}>{tr ? 'Sonraki yanıtlar' : 'Next responses'}</button></div>}
+        {list.pager}
         {data.campaign.status === 'closed' && <section className="pcw-history"><h4>{tr ? 'Kapanış kaydı' : 'Closure record'}</h4><p>{data.campaign.closedBy} · {data.campaign.closedAt}</p>{data.closure ? <><p>{data.closure.note}</p><p>{tr ? 'Kapanış anında' : 'At closure'}: {data.closure.counts.attested} {tr ? 'kabul' : 'accepted'} · {data.closure.counts.declined} {tr ? 'ret' : 'declined'} · {data.closure.counts.pending} {tr ? 'cevapsız' : 'unanswered'}</p></> : <p>{tr ? 'Bu eski kapanış için ayrıntılı karar kaydı yok.' : 'A detailed decision record is unavailable for this legacy closure.'}</p>}<p>{tr ? 'Kapatma, cevapsız veya reddedilmiş yanıtları kabul edilmiş saymaz.' : 'Closing does not count unanswered or declined responses as accepted.'}</p></section>}
         {!draft && data.campaign.status === 'open' && <button ref={prepareButton} type="button" disabled={!ready || busy} onClick={() => { setDraft({ revision: data.revision, requestId: `PCC-${crypto.randomUUID()}`, note: '', confirmed: false, outstanding: false }); setNotice(''); }}>{tr ? 'Kapanışı hazırla' : 'Prepare closure'}</button>}
       </>}

@@ -61,7 +61,7 @@
 .exchange code {
   overflow-wrap: anywhere;
 }
-.exchange input:not([type="checkbox"]),
+.exchange input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
 .exchange select,
 .exchange textarea {
   width: 100%;
@@ -168,4 +168,4 @@
   }
 }
 
-.exchange .ex-simulation pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto}.exchange .ex-card .ex-actions input{min-width:0;max-width:100%;flex:1}.exchange .ex-form fieldset{min-width:0}.exchange .ex-form fieldset>label{display:grid;gap:.4rem;margin-bottom:.75rem}
+.exchange .ex-simulation pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto}.exchange .ex-card .ex-actions input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])){min-width:0;max-width:100%;flex:1}.exchange .ex-form fieldset{min-width:0}.exchange .ex-form fieldset>label{display:grid;gap:.4rem;margin-bottom:.75rem}

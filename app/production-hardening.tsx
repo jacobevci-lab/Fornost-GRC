@@ -127,7 +127,7 @@ function hardenDom() {
     }
   });
 
-  document.querySelectorAll<HTMLElement>('button,input[type="checkbox"],input[type="radio"]').forEach((control) => {
+  document.querySelectorAll<HTMLElement>("button").forEach((control) => {
     if (!isVisible(control) || control.classList.contains("fornost-hit-target")) return;
     const rect = control.getBoundingClientRect();
     if (rect.width < 24 || rect.height < 24) control.classList.add("fornost-hit-target");

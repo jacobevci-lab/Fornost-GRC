@@ -7,9 +7,9 @@
 html{scrollbar-color:var(--ws-line-strong) var(--ws-bg)}
 body{overflow-x:hidden}
 ::selection{background:var(--ws-brand-soft);color:var(--ws-brand-2)}
-:where(input,select,textarea){max-width:100%}
+:where(input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),select,textarea){max-width:100%}
 :where(input,select,textarea)::placeholder{color:var(--ws-faint)!important;opacity:1}
-:where(input,select,textarea):disabled{border-color:var(--ws-line)!important;background:var(--ws-surface-2)!important;color:var(--ws-faint)!important;cursor:not-allowed;opacity:.82}
+:where(input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),select,textarea):disabled{border-color:var(--ws-line)!important;background:var(--ws-surface-2)!important;color:var(--ws-faint)!important;cursor:not-allowed;opacity:.82}
 :where(button):disabled{cursor:not-allowed;opacity:.55}
 :where(input,select,textarea):focus-visible,:where(button,a):focus-visible{outline:2px solid var(--ws-brand)!important;outline-offset:2px!important}
 
@@ -19,7 +19,7 @@ body{overflow-x:hidden}
 .settings-card-head,.integration-card>header,.settings-fields,.integration-fields,.local-user-list{border-color:var(--ws-line)!important}
 .settings-card-head>span,.admin-badge,.catalog-message,.integration-hub>header>span{background:var(--ws-brand-soft)!important;color:var(--ws-brand-2)!important}
 .catalog-grid article,.catalog-values>div,.security-note,.reminder-rule,.tls-state,.integration-card,.integration-note,.demo-data-summary>div{border-color:var(--ws-line)!important;background:var(--ws-surface-2)!important;color:var(--ws-ink)!important}
-.certificate-upload input,.setting-field input,.setting-field select,.catalog-grid form input,.integration-field input,.integration-field select,.demo-data-actions input{border-color:var(--ws-line-strong)!important;background:var(--ws-surface)!important;color:var(--ws-ink)!important}
+.certificate-upload input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),.setting-field input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),.setting-field select,.catalog-grid form input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),.integration-field input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),.integration-field select,.demo-data-actions input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])){border-color:var(--ws-line-strong)!important;background:var(--ws-surface)!important;color:var(--ws-ink)!important}
 .security-note b,.settings-footer span,.catalog-message{color:var(--ws-positive)!important}
 .catalog-values button:hover{background:color-mix(in srgb,var(--ws-danger) 14%,transparent)!important;color:var(--ws-danger)!important}
 .demo-data-actions button{border-color:var(--ws-line)!important;background:var(--ws-surface-2)!important;color:var(--ws-ink)!important}.demo-data-actions button.danger{border-color:color-mix(in srgb,var(--ws-danger) 42%,var(--ws-line))!important;background:color-mix(in srgb,var(--ws-danger) 10%,var(--ws-surface))!important;color:var(--ws-danger)!important}.demo-data-message{background:color-mix(in srgb,var(--ws-positive) 10%,var(--ws-surface))!important;color:var(--ws-positive)!important}
@@ -44,8 +44,8 @@ body{overflow-x:hidden}
 .fornost-ai-welcome,.fornost-ai-message.assistant{border-color:var(--ws-line)!important;background:var(--ws-surface-2)!important;color:var(--ws-ink)!important}
 .fornost-ai-message.user{border-color:color-mix(in srgb,var(--ws-brand) 36%,var(--ws-line))!important;background:var(--ws-brand-soft)!important;color:var(--ws-ink)!important}
 .fornost-ai-message footer span,.fornost-ai-notice{background:var(--ws-brand-soft)!important;color:var(--ws-brand-2)!important}
-.fornost-ai-compose textarea,.fornost-ai-settings input,.fornost-ai-settings select,.fornost-ai-settings textarea{border-color:var(--ws-line-strong)!important;background:var(--ws-surface)!important;color:var(--ws-ink)!important}
-.fornost-ai-compose textarea:focus,.fornost-ai-settings input:focus,.fornost-ai-settings select:focus,.fornost-ai-settings textarea:focus{border-color:var(--ws-brand)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ws-brand) 14%,transparent)!important}
+.fornost-ai-compose textarea,.fornost-ai-settings input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),.fornost-ai-settings select,.fornost-ai-settings textarea{border-color:var(--ws-line-strong)!important;background:var(--ws-surface)!important;color:var(--ws-ink)!important}
+.fornost-ai-compose textarea:focus,.fornost-ai-settings input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])):focus,.fornost-ai-settings select:focus,.fornost-ai-settings textarea:focus{border-color:var(--ws-brand)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ws-brand) 14%,transparent)!important}
 .fornost-ai-compose button,.fornost-ai-settings-actions button{background:var(--ws-brand)!important;color:var(--ws-on-primary)!important}.fornost-ai-settings-actions button.secondary{border:1px solid var(--ws-line)!important;background:var(--ws-surface-2)!important;color:var(--ws-ink)!important}
 .fornost-ai-security-note{border-color:color-mix(in srgb,var(--ws-positive) 32%,var(--ws-line))!important;background:color-mix(in srgb,var(--ws-positive) 9%,var(--ws-surface))!important;color:var(--ws-ink)!important}
 .fornost-ai-panel>:not(.fornost-ai-head):not(.fornost-ai-tabs){flex:1 1 auto;min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -58,8 +58,8 @@ body{overflow-x:hidden}
 :where(.ai-access-governance,.ai-risk-center,.ai-vendor-assurance,.ai-release-gate,.ai-impact-center,.ai-model-inventory,.ai-compliance,.ai-lifecycle,.ai-incidents,.ai-evidence-vault)>header{border-color:var(--ws-line)!important;background:radial-gradient(circle at 92% 8%,color-mix(in srgb,var(--ws-brand) 12%,transparent),transparent 38%),var(--ws-surface)!important;color:var(--ws-ink)!important;box-shadow:var(--ws-shadow)!important}
 :where(.ai-access-governance,.ai-risk-center,.ai-vendor-assurance,.ai-release-gate,.ai-impact-center,.ai-model-inventory,.ai-compliance,.ai-lifecycle,.ai-incidents,.ai-evidence-vault)>header p{color:var(--ws-muted)!important}
 
-:where([class^="ai-"],[class^="fornost-ai-"]) :where(input,select,textarea){min-width:0;max-width:100%;border-color:var(--ws-line-strong)!important;background:var(--ws-surface)!important;color:var(--ws-ink)!important}
-:where([class^="ai-"],[class^="fornost-ai-"]) :where(input,select,textarea):focus{outline:0!important;border-color:var(--ws-brand)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ws-brand) 14%,transparent)!important}
+:where([class^="ai-"],[class^="fornost-ai-"]) :where(input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),select,textarea){min-width:0;max-width:100%;border-color:var(--ws-line-strong)!important;background:var(--ws-surface)!important;color:var(--ws-ink)!important}
+:where([class^="ai-"],[class^="fornost-ai-"]) :where(input:where(:not([type="checkbox"]):not([type="radio"]):not([type="file"])),select,textarea):focus{outline:0!important;border-color:var(--ws-brand)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--ws-brand) 14%,transparent)!important}
 :where([class^="ai-"],[class^="fornost-ai-"]) :where(button,a){border-color:var(--ws-line)!important;background:var(--ws-surface-2)!important;color:var(--ws-muted)!important;box-shadow:none!important}
 :where([class^="ai-"],[class^="fornost-ai-"]) :where(button,a):hover{border-color:var(--ws-brand)!important;background:var(--ws-brand-soft)!important;color:var(--ws-brand-2)!important}
 :where([class^="ai-"],[class^="fornost-ai-"]) :where(button.active,button[type="submit"]){border-color:var(--ws-brand)!important;background:var(--ws-brand)!important;color:var(--ws-on-primary)!important}

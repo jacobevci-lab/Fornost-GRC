@@ -1,6 +1,7 @@
 // Run only against a disposable local database. The KRI series is a read fixture.
 import { chromium, expect } from '@playwright/test';
 import assert from 'node:assert/strict';
+import { checkTableControls } from './table-controls-qa.mjs';
 import { qaPassword } from './qa-credentials.mjs';
 const origin = 'http://127.0.0.1:4173';
 const browser = await chromium.launch({ executablePath: process.env.QA_CHROMIUM_PATH || undefined }),
@@ -211,6 +212,7 @@ try {
         await loc('.record-pagination select').first().selectOption('10');
         await btn('.bulk-action-bar', tr ? 'Seçimi temizle' : 'Clear selection').click();
       });
+      if (process.env.TABLE_CAPTURE) await check('table controls', () => checkTableControls(page,lang,theme,email));
       await check('record jump', async () => {
         const code = (await loc('.risk-table .record-open').first().textContent()).trim();
         await page.keyboard.press('Control+k');

@@ -54,7 +54,15 @@ try{
   await expect(panel.locator('.asr-preview .asr-source')).not.toHaveAttribute('inert','');
   await expect(panel.getByLabel('Preparer summary',{exact:true})).toHaveValue(summary);
   await panel.locator('.asr-preview .asr-items > summary').click();await panel.getByLabel('Record type',{exact:true}).selectOption('requirement');
-  await expect(panel.locator('.asr-items li')).toHaveCount(20);await panel.locator('.asr-items').getByRole('button',{name:'Next',exact:true}).click();await expect(panel.locator('.asr-items li')).toHaveCount(5);
+  const items=panel.locator('.asr-items');
+  const nextItems=items.getByRole('button',{name:'Next',exact:true});
+  await expect(items.locator('li')).toHaveCount(10);
+  await nextItems.click();
+  await expect(items.locator('li')).toHaveCount(10);
+  await expect(items.getByRole('status')).toHaveText('11–20 of 25');
+  await nextItems.click();
+  await expect(items.locator('li')).toHaveCount(5);
+  await expect(nextItems).toBeDisabled();
   let release,posts=0,submitted;const barrier=new Promise(resolve=>{release=resolve;});
   await page.route('**/api/audits/reports',async route=>{if(route.request().method()==='POST'){posts++;submitted=route.request().postDataJSON();const response=await route.fetch();await barrier;await route.fulfill({response});}else await route.continue();});
   const save=panel.getByRole('button',{name:'Save report snapshot',exact:true});await save.click();await expect(save).toBeDisabled();await save.dispatchEvent('click');await expect.poll(()=>posts).toBe(1);release();
