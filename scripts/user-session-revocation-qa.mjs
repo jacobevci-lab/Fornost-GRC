@@ -51,13 +51,13 @@ try{
  await section.locator('.iad-user-select').filter({hasText:email}).click();const control=section.locator('.iad-detail');await expect(control).toContainText(email);await assertCreateAccountContrast(false);
  async function ask(){await control.getByRole('button',{name:'End local sessions',exact:true}).click();}
  const confirmation=control.getByRole('group',{name:'Confirm account action'});
- await page.route('**/api/users/sessions',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));await ask();await confirmation.getByRole('button',{name:'Confirm action'}).click();await expect(section.getByRole('status')).toContainText('Operation failed');await api(first,'/api/grc');
+ await page.route('**/api/users/sessions',route=>route.fulfill({status:503,contentType:'application/json',body:'{}'}));await ask();await confirmation.getByRole('button',{name:'Confirm action'}).click();await expect(section.locator('.iad-notice[role="status"]')).toContainText('Operation failed');await api(first,'/api/grc');
  await page.unroute('**/api/users/sessions');
  for(const theme of ['light','dark'])for(const width of [1440,390]){await page.evaluate(theme=>document.documentElement.dataset.theme=theme,theme);await page.setViewportSize({width,height:960});await control.scrollIntoViewIfNeeded();assert.ok(await control.evaluate(el=>el.scrollWidth<=el.clientWidth+1));await page.screenshot({path:`${out}/${theme}-${width}.png`});}
  const response=page.waitForResponse(r=>r.url().endsWith('/api/users/sessions')&&r.request().method()==='DELETE');await confirmation.getByRole('button',{name:'Confirm action'}).click();const result=await (await response).json();assert.equal(result.ok,true);assert.equal(result.revokedSessions,2);assert.equal(result.currentSessionRevoked,false);
  await api(first,'/api/grc','GET',undefined,401);await api(second,'/api/grc','GET',undefined,401);await api(admin,'/api/grc');
  const snapshot=await api(admin,'/api/users'),after=snapshot.users.find(value=>value.id===userId);for(const key of ['role','status','moduleAccess'])assert.deepEqual(after[key],original[key]);assert.ok(snapshot.events.some(e=>e.user_id===userId&&JSON.parse(e.after_json).operation==='revoke-local-sessions'));
- await expect(section.getByRole('status')).toContainText('Local sessions ended');await section.getByRole('button',{name:'Access history',exact:true}).click();await expect(section.locator('.iad-history')).toContainText('Local sessions ended');
+ await expect(section.locator('.iad-notice[role="status"]')).toContainText('Local sessions ended');await section.getByRole('button',{name:'Access history',exact:true}).click();await expect(section.locator('.iad-history')).toContainText('Local sessions ended');
  await login(first,email);await api(first,'/api/grc');
  await section.getByRole('button',{name:'Users',exact:true}).click();await page.locator('.language-switch:visible').getByRole('button',{name:'TR',exact:true}).click();await expect(control.getByRole('button',{name:'Yerel oturumları kapat',exact:true})).toBeVisible();
  // Self-revocation returns this browser to sign-in without disabling its account.
