@@ -1,4 +1,4 @@
-import {orgCookie,resolveScope,scopeRoute,type Scope} from '../../enterprise/scope';
+import {orgCookie,resolveRequestScope,scopeRoute,type Scope} from '../../enterprise/scope';
 import {ensureAuthentication} from '../../authentication/schema';
 import { readLiveSession } from './live-session';
 import { completedInitialization } from "../../completed-initialization";
@@ -125,6 +125,11 @@ export function sameOrigin(req: NextRequest) {
   return normalizedOrigin === req.nextUrl.origin || (!!proxiedOrigin && normalizedOrigin === proxiedOrigin);
 }
 
+function sessionToken(req: NextRequest) {
+  const token = req.cookies.get("fornost_session")?.value;
+  return token?.length === 64 && /^[0-9a-f]+$/.test(token) ? token : null;
+}
+
 async function sessionActor(req: NextRequest): Promise<Actor | null> {
   const platformEmail = req.headers.get("oai-authenticated-user-email")?.trim().toLowerCase();
   const { env } = await import("cloudflare:workers");
@@ -138,18 +143,24 @@ async function sessionActor(req: NextRequest): Promise<Actor | null> {
     if (!admins?.total) return null;
     return { id:`platform:${platformEmail}`, email:platformEmail, name:platformEmail, role:"Viewer", source:"entra" };
   }
-  const token = req.cookies.get("fornost_session")?.value;
+  const token = sessionToken(req);
   if (!token) return null;
-  const current = await readLiveSession(await identityDb(), await sha256(token));
+  const hash = await sha256(token);
+  const current = await readLiveSession(await identityDb(), hash);
   if(!current)return null;
-  const method=await (await identityDb()).prepare('SELECT method FROM authentication_session_methods WHERE id_hash=?').bind(await sha256(token)).first<{method:'local'|'sso'|'directory'}>();
+  const method=await (await identityDb()).prepare('SELECT method FROM authentication_session_methods WHERE id_hash=?').bind(hash).first<{method:'local'|'sso'|'directory'}>();
   return { ...current, role: current.role as AppRole, authenticationMethod:method?.method||'local' };
 }
 
 export async function actor(req:NextRequest):Promise<Actor|null>{
   const user=await sessionActor(req);
   if(!user)return null;
-  const orgScope=await resolveScope(await identityDb(),user,req.cookies.get(orgCookie)?.value);
+  const orgScope=await resolveRequestScope(await identityDb(),user,req.cookies.get(orgCookie)?.value);
+  if(orgScope.invalid){
+    const path=req.nextUrl.pathname;
+    const apiPath=BASE_PATH && path.startsWith(`${BASE_PATH}/`) ? path.slice(BASE_PATH.length) : path;
+    if(!scopeRoute(orgScope,apiPath,req.method))return null;
+  }
   return {...user,role:orgScope.role==='group-ciso'?'Viewer':user.role,orgScope};
 }
 
@@ -180,6 +191,6 @@ export async function createSession(db: Awaited<ReturnType<typeof identityDb>>, 
 }
 
 export async function destroySession(req: NextRequest) {
-  const token = req.cookies.get("fornost_session")?.value;
+  const token = sessionToken(req);
   if (token) await (await identityDb()).prepare("DELETE FROM local_sessions WHERE id_hash=?").bind(await sha256(token)).run();
 }

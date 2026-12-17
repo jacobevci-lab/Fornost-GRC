@@ -72,22 +72,23 @@ function fixture() {
 test("login settings preserve encrypted secrets and reject stale concurrent saves", async () => {
   const { db, sql } = fixture();
   try {
+    const ssoValue = crypto.randomUUID(), bindValue = crypto.randomUUID();
     const c = emptyLoginConfig(),
       revision = await writeLoginConfig(
         db,
         key,
         c,
-        { ssoSecret: "secret-must-not-appear", bindPassword: "bind-secret" },
+        { ssoSecret: ssoValue, bindPassword: bindValue },
         "",
         "admin@example.com",
       );
     const raw = sql.prepare("SELECT * FROM identity_login_config").get()!;
-    assert.ok(!JSON.stringify(raw).includes("secret-must-not-appear"));
-    assert.ok(!JSON.stringify(raw).includes("bind-secret"));
+    assert.ok(!JSON.stringify(raw).includes(ssoValue));
+    assert.ok(!JSON.stringify(raw).includes(bindValue));
     assert.equal((await readLoginConfig(db, key)).secrets.ssoSecret, "");
     assert.equal(
       (await readLoginConfig(db, key, true)).secrets.ssoSecret,
-      "secret-must-not-appear",
+      ssoValue,
     );
     await assert.rejects(
       writeLoginConfig(

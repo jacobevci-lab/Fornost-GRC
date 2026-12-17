@@ -21,7 +21,10 @@ export async function policyImportForm(request:Request){
  let form:FormData;
  try{
   const bytes=await readBoundedBody(request,10*1024*1024+300_000);
-  form=await new Response(bytes,{headers:{"content-type":request.headers.get("content-type")||""}}).formData();
+  const match=/^multipart\/form-data\s*;\s*boundary=(?:"([A-Za-z0-9'()+_,.\/:=? -]{1,70})"|([A-Za-z0-9'+_.-]{1,70}))$/i.exec(request.headers.get('content-type')?.trim()||'');
+  const boundary=match?.[1]||match?.[2];
+  if(!boundary||boundary.endsWith(' '))throw new PolicyImportError('fields');
+  form=await new Response(bytes,{headers:{'content-type':`multipart/form-data; boundary="${boundary}"`}}).formData();
  }catch(error){throw new PolicyImportError(error instanceof JsonBodyError&&error.status===413?"size":"file",error instanceof JsonBodyError?error.status:400);}
  const file=form.get("file");
  if(!(file instanceof File)||form.getAll("file").length!==1)throw new PolicyImportError("file");

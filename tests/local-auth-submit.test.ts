@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { submitLocalAuthentication } from '../app/local-auth-submit';
-const input = { action: 'login' as const, email: 'qa@example.test', password: 'synthetic' };
+const input = { action: 'login' as const, email: 'qa@example.test', password: crypto.randomUUID() };
 const send = (fetcher: typeof fetch, timeoutMs = 1000) => submitLocalAuthentication('/api/auth', input, { signal: new AbortController().signal, fetcher, timeoutMs });
 test('login sends exactly one write and requires an explicit successful response', async () => {
  let calls = 0;

@@ -1,14 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { generateKeyPairSync, sign } from "node:crypto";
 import { emptyLoginConfig } from "../app/authentication/model";
 import { oidcStart, oidcCallback, providerFetch } from "../app/authentication/providers";
-const { privateKey, publicKey } = generateKeyPairSync("rsa", {
-  modulusLength: 2048,
-});
+const keys = crypto.subtle.generateKey({
+  name: "RSASSA-PKCS1-v1_5", hash: "SHA-256", modulusLength: 3072,
+  publicExponent: new Uint8Array([1, 0, 1]),
+}, false, ["sign", "verify"]);
+const clientSecret = crypto.randomUUID();
 const b64 = (value: unknown) =>
   Buffer.from(JSON.stringify(value)).toString("base64url");
-function fixture(overrides: Record<string, unknown> = {}, tamper = false) {
+function fixture(overrides: Record<string, unknown> = {}, tamper = false, authorizationOrigin = "") {
   const c = emptyLoginConfig().sso;
   Object.assign(c, {
     provider: "generic-oidc",
@@ -23,7 +24,7 @@ function fixture(overrides: Record<string, unknown> = {}, tamper = false) {
     if (url.endsWith("/.well-known/openid-configuration"))
       return Response.json({
         issuer: c.issuer,
-        authorization_endpoint: c.issuer + "/authorize",
+        authorization_endpoint: (authorizationOrigin || c.issuer) + "/authorize",
         token_endpoint: c.issuer + "/token",
         jwks_uri: c.issuer + "/jwks",
         response_types_supported: ["code"],
@@ -34,7 +35,7 @@ function fixture(overrides: Record<string, unknown> = {}, tamper = false) {
       return Response.json({
         keys: [
           {
-            ...publicKey.export({ format: "jwk" }),
+            ...await crypto.subtle.exportKey("jwk", (await keys).publicKey),
             kid: "key-1",
             alg: "RS256",
             use: "sig",
@@ -57,13 +58,11 @@ function fixture(overrides: Record<string, unknown> = {}, tamper = false) {
           ...overrides,
         };
       const data = b64({ alg: "RS256", kid: "key-1" }) + "." + b64(claims);
-      const signature = sign(
-        "RSA-SHA256",
-        Buffer.from(data),
-        privateKey,
-      ).toString("base64url");
+      const signature = Buffer.from(await crypto.subtle.sign(
+        "RSASSA-PKCS1-v1_5", (await keys).privateKey, Buffer.from(data),
+      )).toString("base64url");
       return Response.json({
-        access_token: "not-stored",
+        access_token: crypto.randomUUID(),
         token_type: "Bearer",
         id_token: (tamper ? data.replace(/.$/, "A") : data) + "." + signature,
       });
@@ -89,7 +88,7 @@ test("OIDC sends PKCE S256/state/nonce and validates a signed identity before ma
   assert.ok(url.searchParams.get("code_challenge"));
   const result = await oidcCallback(
     f.c,
-    "client-secret",
+    clientSecret,
     f.runtime,
     new URLSearchParams({ code: "code", state: "state" }),
     "state",
@@ -99,7 +98,7 @@ test("OIDC sends PKCE S256/state/nonce and validates a signed identity before ma
   assert.equal(result.email, "user@example.com");
   assert.equal(result.subject, "user-subject");
   assert.equal(f.requests[0].get("code_verifier"), "v".repeat(64));
-  assert.equal(f.requests[0].get("client_secret"), "client-secret");
+  assert.equal(f.requests[0].get("client_secret"), clientSecret);
   assert.equal(f.requests[0].get("redirect_uri"), f.c.redirectUri);
 });
 test("OIDC rejects issuer/audience/nonce/expiry/unverified-email and tampered signatures", async () => {
@@ -114,7 +113,7 @@ test("OIDC rejects issuer/audience/nonce/expiry/unverified-email and tampered si
     await assert.rejects(
       oidcCallback(
         f.c,
-        "secret",
+        clientSecret,
         f.runtime,
         new URLSearchParams({ code: "code", state: "state" }),
         "state",
@@ -127,7 +126,7 @@ test("OIDC rejects issuer/audience/nonce/expiry/unverified-email and tampered si
   await assert.rejects(
     oidcCallback(
       f.c,
-      "secret",
+      clientSecret,
       f.runtime,
       new URLSearchParams({ code: "code", state: "state" }),
       "state",
@@ -146,7 +145,7 @@ test("OIDC state or provider-denied callback never exchanges a code", async () =
     await assert.rejects(
       oidcCallback(
         f.c,
-        "secret",
+        clientSecret,
         f.runtime,
         new URLSearchParams(params),
         "state",
@@ -164,4 +163,13 @@ test("provider transport uses Workers-compatible manual redirects and rejects re
   assert.equal(init?.redirect,"manual"); return new Response(null,{status:302,headers:{location:"https://untrusted.example.com"}});
  }};
  await assert.rejects(providerFetch(runtime)("https://idp.example.com"),/provider_unavailable/);
+});
+
+test("OIDC only redirects to issuer or exact operator-approved authorization origins", async () => {
+  const origin = "https://login.example.org";
+  const {c, runtime} = fixture({}, false, origin);
+  const start = (authorizationOrigins: string[]) => oidcStart(c, {...runtime, authorizationOrigins}, "state", "v".repeat(64), "nonce");
+  await assert.rejects(start([]), /invalid_configuration/);
+  await assert.rejects(start([origin + ":444"]), /invalid_configuration/);
+  assert.equal(new URL(await start([origin])).origin, origin);
 });

@@ -38,6 +38,28 @@ class Backups(unittest.TestCase):
                     'sha256': {name: backup.digest(self.bundle / name) for name in backup.FILES}}
         (self.bundle / 'manifest.json').write_text(json.dumps(manifest))
 
+    def test_reject_untrusted_executable_and_volume(self):
+        with patch.object(backup.subprocess, 'run') as execute:
+            with self.assertRaises(ValueError):
+                backup.run('/tmp/docker', 'info')
+            with self.assertRaises(ValueError):
+                backup.restore('docker', self.bundle, '--help', self.root / 'out')
+            execute.assert_not_called()
+
+    def test_snapshot_rejects_links_and_overwrites(self):
+        stage = self.root / 'stage'
+        stage.mkdir()
+        backup.copy_snapshot(self.bundle, stage)
+        backup.verify(stage)
+        with self.assertRaises(FileExistsError):
+            backup.copy_snapshot(self.bundle, stage)
+        (self.bundle / 'data.tar').unlink()
+        (self.bundle / 'data.tar').symlink_to(stage / 'data.tar')
+        clean = self.root / 'clean'
+        clean.mkdir()
+        with self.assertRaises((ValueError, OSError)):
+            backup.copy_snapshot(self.bundle, clean)
+
     def test_valid(self):
         self.assertEqual(backup.verify(self.bundle)['format'], 'fornost-offline-v1')
 

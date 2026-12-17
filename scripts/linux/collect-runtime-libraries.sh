@@ -32,5 +32,10 @@ for package in libc6 libgcc-s1 libstdc++6 libgomp1 gcc-14-base; do
   dpkg-deb --control "${archives[0]}" "${download_dir}/control"
   dpkg-query --status "${package}" > "${destination}/var/lib/dpkg/status.d/${package}"
   cp "${download_dir}/control/md5sums" "${destination}/var/lib/dpkg/status.d/${package}.md5sums"
+  if [[ "$package" == libc6 ]]; then
+    # Derive the smoke-test inventory from the authenticated archive payload.
+    (cd "$destination" && cut -c35- "$download_dir/control/md5sums" | tr '\n' '\0' | xargs -0 -r sha256sum) > "$destination/var/lib/libc6.sha256"
+    test -s "$destination/var/lib/libc6.sha256"
+  fi
   rm -rf "${archives[0]}" "${download_dir}/control"
 done

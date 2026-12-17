@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { findingReportRecord, parseCapaReport, CAPA_REPORT_MODULE } from '../app/findings/reporting';
 import { reportMetrics, reportSnapshot, buildReportCsv, buildReportHtml } from '../app/report-export';
-const finding = {id:'F-1',code:'CAPA-1',title:'<script>alert(1)</script>',status:'in-progress',severity:'critical',owner:'=EVIL()',risk_ref:'RISK-1',control_ref:'CTRL-1',evidence_sha256:'a'.repeat(64),corrective_action:'Install update',internal_secret:'never-export'};
+const finding = {id:'F-1',code:'CAPA-1',title:'<script>alert(1)</script>',status:'in-progress',severity:'critical',owner:'=EVIL()',risk_ref:'RISK-1',control_ref:'CTRL-1',evidence_sha256:'a'.repeat(64),corrective_action:'Install update',internal_secret:'never-export-'+crypto.randomUUID()};
 test('CAPA projection preserves source references and evidence integrity without exporting unknown columns', () => {
  const row = findingReportRecord(finding);
  assert.equal(row.id,'capa:F-1'); assert.equal(row.data.riskRef,'RISK-1'); assert.equal(row.data.controlRef,'CTRL-1');

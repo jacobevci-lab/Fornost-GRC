@@ -22,7 +22,8 @@ async function fixture(){
  sql.prepare('INSERT INTO simple_grc_records VALUES(?,?,?,?,?)').run('CTL-001','Kontroller',data,now.toISOString(),now.toISOString());
  const controls=await mappingControls([{id:'CTL-001',data_json:data}],'Internal');
  let calls=0;
- const fetcher=async(url:string)=>{calls++;return new Response(JSON.stringify(url.includes('/token')?{access_token:'synthetic-token'}:{value:[{id:'private-device-id',deviceName:'private-device-name',complianceState:'compliant',isEncrypted:false,lastSyncDateTime:now.toISOString(),unexpectedSecret:'never forward this'}]}),{headers:{'content-type':'application/json'}})};
+ const accessToken=crypto.randomUUID();
+ const fetcher=async(url:string)=>{calls++;return new Response(JSON.stringify(url.includes('/token')?{access_token:accessToken}:{value:[{id:'private-device-id',deviceName:'private-device-name',complianceState:'compliant',isEncrypted:false,lastSyncDateTime:now.toISOString(),unexpectedSecret:'never forward this'}]}),{headers:{'content-type':'application/json'}})};
  const env={DB:db,FORNOST_SETTINGS_ENCRYPTION_KEY:key};
  const payload=await requestSource(source,env,true,fetcher),assessments=mappingAssessments(source,payload,'en',now);
  const parsed=parseMappingResponse(JSON.stringify({summary:'Negative encryption evidence.',proposals:[proposal]}),controls,assessments);
@@ -31,12 +32,12 @@ async function fixture(){
  sql.prepare("UPDATE evidence_mapping_runs SET status='completed',report_json=? WHERE id=?").run(JSON.stringify(report),claim.id);
  const input=(patch:Partial<RuleInput>={}):RuleInput=>({id:crypto.randomUUID(),name:'Encryption',sourceId:source.id,controlRefs:'CTL-001',jsonPath:'$',operator:'template',expected:'',schedule:'daily',now:now.toISOString(),actor,freshnessHours:48,failureThreshold:1,autoFinding:false,owner:actor,remediationDueDays:7,nextRunAt:now.toISOString(),templateId:'intune-encryption',templateVersion:1,...patch});
  const count=()=>Number(sql.prepare('SELECT count(*) n FROM evidence_automation_rules').get()!.n);
- return{sql,db,env,source,report,claim,input,count,fetcher,calls:()=>calls,race:(fn:()=>void)=>{beforeBatch=fn;}};
+ return{accessToken,sql,db,env,source,report,claim,input,count,fetcher,calls:()=>calls,race:(fn:()=>void)=>{beforeBatch=fn;}};
 }
 test('native collection -> aggregate analysis -> explicit approval -> durable mapped evidence',async()=>{
  const f=await fixture();try{
   assert.equal(f.calls(),2);assert.equal(f.report.assessments.find(a=>a.templateId==='intune-encryption')?.status,'fail');
-  for(const secret of ['private-device-id','private-device-name','synthetic-only-secret','synthetic-token','unexpectedSecret'])assert.ok(!JSON.stringify(f.report).includes(secret));
+  for(const secret of ['private-device-id','private-device-name','synthetic-only-secret',f.accessToken,'unexpectedSecret'])assert.ok(!JSON.stringify(f.report).includes(secret));
   assert.equal(f.count(),0);
   const saved=await approveMapping(f.db,f.claim.id,0,f.input(),f.source);assert.equal(f.count(),1);
   const run=await executeRule(f.env,saved.ruleId,actor,'manual',{fetcher:f.fetcher,now});assert.equal(run.status,'fail');assert.ok(run.evidenceId);

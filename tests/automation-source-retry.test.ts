@@ -16,7 +16,8 @@ async function fixture(){
   queue=operation.then(()=>{},()=>{});return operation;
  }} as unknown as D1Database;
  await ensureEvidenceAutomationSchema(db);
- const input=(patch:Partial<SourceCreationInput>={}):SourceCreationInput=>({id:crypto.randomUUID(),name:'QA source',vendor:'QA',category:'Work & Custom',driver:'rest-json',config_json:'{"baseUrl":"https://example.com/data","authType":"bearer"}',secret_ciphertext:`encrypted-${crypto.randomUUID()}`,secret:'synthetic-fixture-credential',encryptionKey:'synthetic-fixture-encryption-key',now:'2026-11-16T10:00:00.000Z',actor:'admin@example.test',...patch});
+ const original = crypto.randomUUID(), encryptionKey = crypto.randomUUID();
+ const input=(patch:Partial<SourceCreationInput>={}):SourceCreationInput=>({id:crypto.randomUUID(),name:'QA source',vendor:'QA',category:'Work & Custom',driver:'rest-json',config_json:'{"baseUrl":"https://example.com/data","authType":"bearer"}',secret_ciphertext:`encrypted-${crypto.randomUUID()}`,secret:original,encryptionKey,now:'2026-11-16T10:00:00.000Z',actor:'admin@example.test',...patch});
  const save=(key?:string,patch:Partial<SourceCreationInput>={})=>insertEvidenceSource(db,input(patch),key);
  const count=(table:string)=>Number(sql.prepare(`SELECT count(*) n FROM ${table}`).get()!.n);
  return {sql,db,save,count};
@@ -37,10 +38,10 @@ test('eight concurrent identical creates commit one source and receipt',async()=
  assert.equal(new Set(results.map(r=>r.sourceId)).size,1);assert.equal(results.filter(r=>!r.reused).length,1);assert.equal(f.count('evidence_automation_sources'),1);assert.equal(f.count('evidence_source_creation_requests'),1);
 }finally{f.sql.close()}});
 test('different credentials/configuration and competing requests conflict without overwriting the winner',async()=>{const f=await fixture();try{
- const key=crypto.randomUUID(),results=await Promise.allSettled([f.save(key),f.save(key,{secret:'competing-credential'})]);assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+ const key=crypto.randomUUID(),results=await Promise.allSettled([f.save(key),f.save(key,{secret:crypto.randomUUID()})]);assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
  const rejected=results.find(r=>r.status==='rejected') as PromiseRejectedResult;assert.ok(rejected.reason instanceof SourceCreationConflict);assert.ok(rejected.reason.sourceId);
  const original=f.sql.prepare('SELECT * FROM evidence_automation_sources').get();
- for(const patch of [{name:'Changed'},{secret:'another-credential'},{config_json:'{"baseUrl":"https://example.com/other"}'},{driver:'https-bridge'},{encryptionKey:'rotated-server-key'}])await assert.rejects(f.save(key,patch),SourceCreationConflict);
+ for(const patch of [{name:'Changed'},{secret:crypto.randomUUID()},{config_json:'{"baseUrl":"https://example.com/other"}'},{driver:'https-bridge'},{encryptionKey:crypto.randomUUID()}])await assert.rejects(f.save(key,patch),SourceCreationConflict);
  assert.deepEqual(f.sql.prepare('SELECT * FROM evidence_automation_sources').get(),original);assert.equal(f.count('evidence_automation_sources'),1);
 }finally{f.sql.close()}});
 test('actor and new-request scopes remain separate; malformed keys never write',async()=>{const f=await fixture();try{
@@ -49,7 +50,7 @@ test('actor and new-request scopes remain separate; malformed keys never write',
  for(const key of ['',null,12,{},'not-a-uuid'])await assert.rejects(f.save(key as string));assert.equal(f.count('evidence_automation_sources'),3);
 }finally{f.sql.close()}});
 test('credential receipts contain keyed fingerprints and never plaintext or reusable ciphertext',async()=>{const f=await fixture();try{
- const key=crypto.randomUUID();await f.save(key,{secret:'fixture-secret-not-a-real-account',secret_ciphertext:'fixture-encrypted-value'});
+ const key=crypto.randomUUID();await f.save(key,{secret:'fixture-secret-'+crypto.randomUUID(),secret_ciphertext:'fixture-encrypted-'+crypto.randomUUID()});
  const receipt=f.sql.prepare('SELECT * FROM evidence_source_creation_requests').get()!;assert.match(String(receipt.payload_hash),/^hmac-v1:[a-f0-9]{64}$/);
  assert.doesNotMatch(JSON.stringify(receipt),/fixture-secret|fixture-encrypted/);
  const before=f.count('evidence_automation_sources');await assert.rejects(f.save(crypto.randomUUID(),{encryptionKey:''}));assert.equal(f.count('evidence_automation_sources'),before);

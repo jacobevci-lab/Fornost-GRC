@@ -66,7 +66,7 @@ try{
  }
  const payload={...saves[0],name:'QA concurrent source',requestId:crypto.randomUUID()};
  const concurrent=await Promise.all(Array.from({length:6},()=>api(ctx,endpoint,'POST',payload)));assert.equal(new Set(concurrent.map(r=>r.sourceId)).size,1);
- await api(ctx,endpoint,'POST',{...payload,secret:'different-synthetic-credential'},409);
+ await api(ctx,endpoint,'POST',{...payload,secret:crypto.randomUUID()},409);
  await api(ctx,endpoint,'POST',{...payload,requestId:'invalid-key'},400);
  for(const role of ['Viewer','Editor']){
   const email=`qa-source-retry-${role.toLowerCase()}@fornost.test`;await api(ctx,'/api/users','POST',{name:`Source retry ${role}`,email,password,role},201);

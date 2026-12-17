@@ -1,8 +1,9 @@
 // Isolated protocol fixtures. This does not certify a customer's IdP or directory.
 import { chromium, expect } from "@playwright/test";
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { generateKeyPairSync, sign, createHash, randomUUID } from "node:crypto";
+import { createServer } from "node:https";
+import { readQaTls } from "./qa-tls.mjs";
+import { createHash, randomUUID } from "node:crypto";
 import { mkdir, writeFile, readFile } from "node:fs/promises";
 import { qaPassword } from "./qa-credentials.mjs";
 import {
@@ -12,26 +13,31 @@ import {
   waitForQaIdle,
 } from "./qa-browser-harness.mjs";
 const base = "http://127.0.0.1:4173",
-  issuer = "http://127.0.0.1:4190",
+  issuer = "https://127.0.0.1:4190",
   out = "enterprise-login-qa-artifacts";
 await mkdir(out, { recursive: true });
 const bridgeToken = (await readFile(".dev.vars", "utf8")).match(
   /^FORNOST_IDENTITY_BRIDGE_TOKEN=(.+)$/m,
 )?.[1];
 assert.ok(bridgeToken?.length >= 32);
-const { privateKey, publicKey } = generateKeyPairSync("rsa", {
-    modulusLength: 2048,
-  }),
+const { privateKey, publicKey } = await crypto.subtle.generateKey({
+  name: "RSASSA-PKCS1-v1_5", hash: "SHA-256", modulusLength: 3072,
+  publicExponent: new Uint8Array([1, 0, 1]),
+}, false, ["sign", "verify"]),
   jwk = {
-    ...publicKey.export({ format: "jwk" }),
+    ...await crypto.subtle.exportKey("jwk", publicKey),
     kid: "qa-key",
     alg: "RS256",
     use: "sig",
   },
   codes = new Map();
-let externalEmail = "qa-admin@fornost.test";
+const tls = readQaTls(process.env.NODE_EXTRA_CA_CERTS, process.env.FORNOST_QA_TLS_KEY);
+const { email: adminEmail } = JSON.parse(await readFile("/tmp/fornost-qa-bootstrap.json", "utf8"));
+assert.match(adminEmail, /^[a-z0-9-]+@fornost\.test$/);
+const clientSecret = randomUUID(), directorySecret = randomUUID();
+let externalEmail = adminEmail;
 const b64 = (value) => Buffer.from(JSON.stringify(value)).toString("base64url");
-const fixture = createServer(async (req, res) => {
+const fixture = createServer(tls.options, async (req, res) => {
   try {
     const url = new URL(req.url, issuer);
     res.setHeader("content-type", "application/json");
@@ -78,7 +84,7 @@ const fixture = createServer(async (req, res) => {
       codes.delete(p.get("code"));
       if (
         !data ||
-        p.get("client_secret") !== "qa-client-secret" ||
+        p.get("client_secret") !== clientSecret ||
         createHash("sha256")
           .update(p.get("code_verifier") || "")
           .digest("base64url") !== data.challenge
@@ -102,21 +108,19 @@ const fixture = createServer(async (req, res) => {
           });
       return res.end(
         JSON.stringify({
-          access_token: "qa-unused",
+          access_token: randomUUID(),
           token_type: "Bearer",
           id_token:
             payload +
             "." +
-            sign("RSA-SHA256", Buffer.from(payload), privateKey).toString(
-              "base64url",
-            ),
+            Buffer.from(await crypto.subtle.sign("RSASSA-PKCS1-v1_5", privateKey, Buffer.from(payload))).toString("base64url"),
         }),
       );
     }
     if (url.pathname.startsWith("/v1/directory/")) {
       assert.equal(req.headers.authorization, "Bearer " + bridgeToken);
       const input = JSON.parse(raw);
-      assert.equal(input.bindPassword, "qa-bind-secret");
+      assert.equal(input.bindPassword, directorySecret);
       if (url.pathname.endsWith("/test")) return res.end('{"ok":true}');
       if (input.password !== qaPassword()) {
         res.statusCode = 401;
@@ -128,7 +132,7 @@ const fixture = createServer(async (req, res) => {
           subject: "directory-" + input.username,
           email:
             input.username === "qa-admin"
-              ? "qa-admin@fornost.test"
+              ? adminEmail
               : "unknown@fornost.test",
         }),
       );
@@ -142,6 +146,7 @@ const fixture = createServer(async (req, res) => {
 });
 await new Promise((resolve) => fixture.listen(4190, "127.0.0.1", resolve));
 const browser = await chromium.launch({
+  args: tls.args,
   executablePath: process.env.QA_CHROMIUM_PATH || undefined,
 });
 const admin = await createQaContext(
@@ -187,7 +192,7 @@ async function capture(p, name) {
 try {
   await api(admin, "POST", "/api/auth", {
     action: "login",
-    email: "qa-admin@fornost.test",
+    email: adminEmail,
     password: qaPassword(),
   });
   const stored = await api(admin, "GET", "/api/auth/settings"),
@@ -210,13 +215,13 @@ try {
     bridgeUrl: issuer,
   });
   await save(config, {
-    ssoSecret: "qa-client-secret",
-    bindPassword: "qa-bind-secret",
+    ssoSecret: clientSecret,
+    bindPassword: directorySecret,
   });
   const safe = await api(admin, "GET", "/api/auth/settings");
   assert.equal(safe.hasSsoSecret, true);
   assert.equal(safe.hasBindPassword, true);
-  assert.ok(!JSON.stringify(safe).includes("qa-bind-secret"));
+  assert.ok(!JSON.stringify(safe).includes(directorySecret));
   await api(
     admin,
     "PUT",
@@ -320,8 +325,8 @@ try {
     "/api/auth",
     {
       action: "login",
-      email: "qa-admin@fornost.test",
-      password: "Wrong!Password123",
+      email: adminEmail,
+      password: randomUUID() + "aA1!",
     },
     401,
   );
@@ -332,7 +337,7 @@ try {
     {
       action: "directory_login",
       username: "qa-admin",
-      password: "Wrong!Password123",
+      password: randomUUID() + "aA1!",
     },
     401,
   );
@@ -380,7 +385,7 @@ try {
   assert.match(replay.headers().location, /auth_error=callback_invalid/);
   assert.equal((await api(client, "GET", "/api/auth")).authenticated, false);
   await client.close();
-  externalEmail = "not-provisioned@fornost.test";
+  externalEmail = randomUUID() + "@fornost.test";
   client = await browser.newContext();
   p = await client.newPage();
   await p.goto(base);
@@ -388,7 +393,7 @@ try {
   await expect(p.getByRole("alert")).toBeVisible();
   assert.equal((await api(client, "GET", "/api/auth")).authenticated, false);
   await client.close();
-  externalEmail = "qa-admin@fornost.test";
+  externalEmail = adminEmail;
   checks.push(
     "real PKCE OIDC roundtrip, signature, consumed-state replay and unknown-account rejection",
   );
@@ -424,7 +429,7 @@ try {
   await api(client, "POST", "/api/auth", { action: "demo_login" }, 403);
   await api(client, "POST", "/api/auth", {
     action: "login",
-    email: "qa-admin@fornost.test",
+    email: adminEmail,
     password: qaPassword(),
   });
   await client.close();
@@ -538,7 +543,7 @@ try {
         screenshots,
         errors,
         limits:
-          "OIDC uses signed isolated IdP; directory HTTP transport is a fixture, LDAP TLS binds and signed SAML are separately covered by bridge tests. Customer IdP/AD/MFA acceptance remains required.",
+          "OIDC uses signed isolated IdP; directory HTTPS transport is a fixture, LDAP TLS binds and signed SAML are separately covered by bridge tests. Customer IdP/AD/MFA acceptance remains required.",
       },
       null,
       2,

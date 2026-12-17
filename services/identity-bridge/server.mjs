@@ -1,5 +1,4 @@
 import { createServer as httpsServer } from "node:https";
-import { createServer as httpServer } from "node:http";
 import { readFileSync } from "node:fs";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { directoryOperation, BridgeError } from "./directory.mjs";
@@ -94,11 +93,9 @@ if (process.env.BRIDGE_TLS_CERT_FILE && process.env.BRIDGE_TLS_KEY_FILE)
     },
     handler,
   );
-else if (host === "127.0.0.1" && process.env.BRIDGE_ALLOW_LOOPBACK_HTTP === "1")
-  server = httpServer(handler);
 else
   throw Error(
-    "TLS certificate/key required; HTTP is allowed only on explicit loopback deployments",
+    "TLS certificate/key required for all listeners",
   );
 server.requestTimeout = 15_000;
 server.headersTimeout = 10_000;

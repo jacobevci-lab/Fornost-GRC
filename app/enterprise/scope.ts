@@ -1,7 +1,7 @@
 import {ensureEnterprise} from './schema';
 import type {Actor} from '../api/auth/security';
 export type OrgRole='group-admin'|'group-ciso'|'entity-manager'|'contributor';
-export type Scope={role:OrgRole|null;group:boolean;selected:string|null;restricted:boolean};
+export type Scope={role:OrgRole|null;group:boolean;selected:string|null;restricted:boolean;invalid?:boolean};
 export type Entity={id:string;parent_id:string|null;name:string;kind:string};
 export const orgRoles:OrgRole[]=['group-admin','group-ciso','entity-manager','contributor'];
 // Explicit grants extend down the tree. UNION also bounds traversal of a damaged legacy hierarchy.
@@ -16,6 +16,18 @@ export async function resolveScope(db:D1Database,user:Pick<Actor,'id'|'role'>,se
  const group=role==='group-ciso'||(role==='group-admin'&&user.role==='Admin')||(!row.active&&!role);
  return {role,group,selected:selected||null,restricted:!group||!!selected};
 }
+// Only database identities can enter downstream scope predicates. A stale selection
+// may be reset, but must never fall back to an unrestricted group view.
+export async function resolveRequestScope(db:D1Database,user:Pick<Actor,'id'|'role'>,requested?:string):Promise<Scope>{
+ const scope=await resolveScope(db,user);
+ if(requested===undefined)return scope;
+ const denied={...scope,selected:'invalid',invalid:true,restricted:true};
+ if(!/^[a-zA-Z0-9_-]{1,128}$/.test(requested))return denied;
+ const entity=scope.group
+  ? await db.prepare('SELECT id FROM org_entities WHERE id=?').bind(requested).first<{id:string}>()
+  : await db.prepare(grantedTree+' SELECT e.id FROM org_entities e JOIN granted g ON e.id=g.id WHERE e.id=?').bind(user.id,requested).first<{id:string}>();
+ return entity?{...scope,selected:entity.id,restricted:true}:denied;
+}
 export async function visibleEntities(db:D1Database,user:Actor){
  const group=user.orgScope?.group;
  return (group?await db.prepare("SELECT * FROM org_entities ORDER BY name,id").all<Entity>():
@@ -24,6 +36,7 @@ export async function visibleEntities(db:D1Database,user:Actor){
 export function canManage(user:Actor){return user.role==='Admin'&&user.orgScope?.role==='group-admin'&&!user.orgScope.selected;}
 export const orgCookie='fornost_org_entity';
 export function scopeRoute(scope:Scope|undefined,path:string,method:string){
+ if(scope?.invalid)return path.replace(/\/+$/,'')==='/api/enterprise/scope';
  if(!scope?.restricted)return true;
  return ['/api/enterprise/scope','/api/enterprise/records','/api/ai/agentic'].includes(path.replace(/\/+$/,'')) || (path==='/api/framework-posture'&&method==='GET') || (path==='/api/appearance'&&['GET','PUT'].includes(method));
 }

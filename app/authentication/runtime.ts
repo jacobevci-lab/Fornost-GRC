@@ -21,6 +21,8 @@ export async function authenticationRuntime(withSecrets = false) {
       String(values.FORNOST_ALLOW_PRIVATE_CONNECTORS),
     ),
     development: process.env.NODE_ENV === "development",
+    authorizationOrigins: String(values.FORNOST_SSO_AUTHORIZATION_ORIGINS || "")
+      .split(",").map(value => value.trim()).filter(Boolean),
     bridgeToken: String(values.FORNOST_IDENTITY_BRIDGE_TOKEN || ""),
   };
   return { db, key, runtime, ...(await readLoginConfig(db, key, withSecrets)) };

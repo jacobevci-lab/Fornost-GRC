@@ -1,6 +1,6 @@
 import { ensureEvidenceStorageSchemaCompatibility } from "./schema-compat";
 
-export const EVIDENCE_ALLOWED_TYPES = ["application/pdf", "image/png", "image/jpeg", "image/webp"] as const;
+export { EVIDENCE_ALLOWED_TYPES, validateEvidenceFile } from "./file-types";
 
 export type EvidenceVersionRow = {
   id: string;
@@ -38,15 +38,6 @@ export function splitEvidenceControlRefs(value: unknown) {
     refs.push(item.slice(0, 160));
   }
   return refs.slice(0, 100);
-}
-
-export function validateEvidenceFile(bytes: Uint8Array, declaredType: string) {
-  if (!EVIDENCE_ALLOWED_TYPES.includes(declaredType as (typeof EVIDENCE_ALLOWED_TYPES)[number])) return false;
-  const head = [...bytes.slice(0, 12)];
-  if (declaredType === "application/pdf") return String.fromCharCode(...head.slice(0, 5)) === "%PDF-";
-  if (declaredType === "image/png") return head.slice(0, 8).join(",") === "137,80,78,71,13,10,26,10";
-  if (declaredType === "image/jpeg") return head[0] === 255 && head[1] === 216 && head[2] === 255;
-  return String.fromCharCode(...head.slice(0, 4)) === "RIFF" && String.fromCharCode(...head.slice(8, 12)) === "WEBP";
 }
 
 export async function sha256HexBytes(bytes: Uint8Array) {

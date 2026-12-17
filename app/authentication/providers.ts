@@ -10,6 +10,7 @@ export type ProviderRuntime = {
   allowPrivate: boolean;
   development: boolean;
   bridgeToken: string;
+  authorizationOrigins?: string[];
   fetcher?: typeof fetch;
 };
 export function providerFetch(runtime: ProviderRuntime): typeof fetch {
@@ -59,6 +60,10 @@ export async function oidcMetadata(c: SsoConfig, runtime: ProviderRuntime) {
     if (typeof endpoint !== "string")
       throw new AuthenticationError("invalid_configuration", 422);
     else authUrl(endpoint, runtime.allowPrivate, runtime.development);
+  const target = authUrl(as.authorization_endpoint!, runtime.allowPrivate, runtime.development);
+  if (target.origin !== issuer.origin &&
+      !(target.protocol === "https:" && runtime.authorizationOrigins?.includes(target.origin)))
+    throw new AuthenticationError("invalid_configuration", 422);
   return as;
 }
 export async function oidcStart(

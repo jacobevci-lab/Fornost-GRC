@@ -24,17 +24,18 @@ export function newCoreReferences(sourceId:string,module:string,data:Record<stri
  return refs;
 }
 
-/** Evaluated inside the source INSERT/UPDATE, not as an earlier existence check. */
-export function coreReferenceGuard(refs:Reference[]){
- if(!refs.length)return{sql:'1',values:[] as string[]};
- return{sql:`NOT EXISTS (
+const referencePredicate:string=`NOT EXISTS (
  SELECT 1 FROM json_each(?) ref WHERE (
  SELECT count(*) FROM simple_grc_records target
  WHERE target.id<>json_extract(ref.value,'$.sourceId')
  AND target.module IN (SELECT value FROM json_each(ref.value,'$.modules'))
  AND (lower(target.id)=json_extract(ref.value,'$.value') OR EXISTS (
  SELECT 1 FROM simple_grc_record_codes code WHERE code.record_id=target.id AND lower(code.code)=json_extract(ref.value,'$.value')
- )))<>1)`,values:[JSON.stringify(refs)]};
+ )))<>1)`;
+/** Evaluated inside the source INSERT/UPDATE. References only enter bound JSON. */
+export function coreReferenceGuard(refs:Reference[]){
+ if(!refs.length)return{sql:'1',values:[] as string[]};
+ return{sql:referencePredicate,values:[JSON.stringify(refs)]};
 }
 
 /** Verify directory assignments in the same statement as the core record write. */
