@@ -4,7 +4,7 @@ import {DatabaseSync,type SQLInputValue} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import {annualLossMinor,exposure,readEstimate,money} from '../app/enterprise/fair';
 import {ensureEnterprise,enterpriseSchema} from '../app/enterprise/schema';
-import {resolveScope,visibleEntities,scopeRoute} from '../app/enterprise/scope';
+import {resolveRequestScope,resolveScope,visibleEntities,scopeRoute} from '../app/enterprise/scope';
 import {listRecords,updateRecord,kinds} from '../app/enterprise/register';
 import {directory,previewUser,scimUser,scimEnterprise,tokenValid,writeDirectory} from '../app/enterprise/directory';
 import {validSaml} from '../app/enterprise/metadata';
@@ -37,6 +37,13 @@ test('descendant grants, sibling isolation, native financial writes, stale updat
  assert.deepEqual((await listRecords(db,none,'risk',0)).rows,[]);
  sql.exec("INSERT INTO org_user_roles VALUES('editor','contributor','1');INSERT INTO org_memberships VALUES('editor','a')");
  const actor={...user,orgScope:await resolveScope(db,user)};
+ assert.equal((await resolveRequestScope(db,user,'aa')).selected,'aa');
+ for(const selection of ['b','root','unknown','','a\n',"'","a".repeat(129)]){
+  const invalid=await resolveRequestScope(db,user,selection);
+  assert.equal(invalid.invalid,true);
+  assert.equal(scopeRoute(invalid,'/api/enterprise/records','GET'),false);
+  assert.equal(scopeRoute(invalid,'/api/enterprise/scope','POST'),true);
+ }
  assert.deepEqual((await visibleEntities(db,actor)).map(e=>e.id),['a','aa']);
  assert.equal(scopeRoute(actor.orgScope,'/api/grc','GET'),false);
  assert.equal(scopeRoute(actor.orgScope,'/api/integrations','POST'),false);

@@ -92,7 +92,7 @@ try {
  for (const action of ['save', 'enable', 'pause', 'disconnect']) assert.ok(history.some(e => e.action === action), `missing audit event: ${action}`);
  assert.equal(JSON.stringify(history).includes('synthetic-integration-fixture-key'), false);
  phase = 'provider change clears saved key';
- await api('PUT', '/api/integrations', { kind: 'ticketing', provider: 'jira', enabled: false, secret: 'synthetic-key', config: {}, expectedUpdatedAt: '' });
+ await api('PUT', '/api/integrations', { kind: 'ticketing', provider: 'jira', enabled: false, secret: crypto.randomUUID(), config: {}, expectedUpdatedAt: '' });
  current = await row();
  await api('PUT', '/api/integrations', { kind: 'ticketing', provider: 'github-issues', enabled: false, config: { repository: 'example/security' }, expectedUpdatedAt: current.updated_at });
  assert.equal((await row()).hasSecret, false);

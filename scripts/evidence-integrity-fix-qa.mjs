@@ -29,7 +29,7 @@ try{
   await page.goto(base,{waitUntil:'domcontentloaded'});const login=page.locator('.auth-card');await expect(login).toBeVisible();
   await login.locator('[name=email]').fill(email);await login.locator('[name=password]').fill(password);
   const pending=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/auth'&&r.request().method()==='POST');
-  await login.locator('button.primary').click();assert.equal((await pending).status(),200);signedIn=true;await expect(page.locator('.shell')).toBeVisible();await switchQaLocale(page,'en');
+  await login.locator('button.login-submit').click();assert.equal((await pending).status(),200);signedIn=true;await expect(page.locator('.shell')).toBeVisible();await switchQaLocale(page,'en');
  });
  phase='Create owned control fixture';
  const control=await api('/api/grc','POST',{module:'Kontroller',data:{controlRef:prefix,controlTitle:prefix,owner:'QA',frequency:'Yıllık',implementation:'QA verification',status:'Taslak'}},201);controlId=control.id;owned.push(controlId);

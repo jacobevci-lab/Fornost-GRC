@@ -54,7 +54,7 @@ test("LDAPS verifies certificates, escapes lookup values and separately binds th
       {
         directory: config,
         username: "user*)(uid=*)",
-        password: "user-password",
+        password: crypto.randomUUID(),
         bindPassword: "bind-password",
       },
       f,

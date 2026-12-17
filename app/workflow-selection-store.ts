@@ -45,6 +45,13 @@ export async function workflowEvidenceChoices(db:D1Database,q:string,page:number
   return {records:rows.results.slice(0,50).map(r=>{let data:Record<string,unknown>={};try{data=JSON.parse(r.data_json)}catch{}return{id:r.id,code:r.code,title:r.evidence_title,status:String(data.status||''),latestVersion:r.version_no}}),hasMore:rows.results.length>50};
 }
 type SelectionEnv={DB:D1Database;BUCKET?:Pick<R2Bucket,"get">};
+// Never derive identifiers from the selected row or from a submitted snapshot.
+const versionColumns = [
+  'id','evidence_id','version_no','file_key','file_name','file_type','file_size',
+  'content_sha256','chain_sha256','previous_version_id','previous_chain_sha256',
+  'evidence_title','owner','period','frameworks','control_refs','change_note','created_by','created_at',
+] as const satisfies readonly (keyof EvidenceVersionRow)[];
+const versionPredicate = versionColumns.map(k=>`v.${k} IS json_extract(s.value,'$.${k}')`).join(' AND ');
 type Prepared={body:Record<string,unknown>;guard:WorkflowGuard;evidence?:WorkflowEvidence};
 /** Only opted-in directory/library writes change the legacy API contract. Never grant a canonical pin to free-text evidence. */
 export async function prepareWorkflowSelection(env:SelectionEnv,actor:Actor,input:Record<string,unknown>,assignments:Record<string,'writer'|'reviewer'>={},evidenceAllowed=false,reviewerExclusions:string[]=[actor.email]):Promise<Prepared> {
@@ -89,8 +96,7 @@ export async function prepareWorkflowSelection(env:SelectionEnv,actor:Actor,inpu
   if(!bytes) {const file=await env.DB.prepare('SELECT content FROM simple_evidence_files WHERE file_key=?').bind(selected.file_key).first<{content:ArrayBuffer|Uint8Array}>();if(file){bytes=new Uint8Array(file.content);sqlFile=true;}}
   if(!bytes||bytes.byteLength!==selected.file_size||await sha256HexBytes(bytes)!==selected.content_sha256) throw new WorkflowSelectionError('EVIDENCE_INTEGRITY');
   // Freeze every chain row and its anchor at the committing SQL statement, not merely at lookup time.
-  const keys=Object.keys(selected);if(keys.some(k=>!/^[a-z_][a-z0-9_]*$/.test(k)))throw new WorkflowSelectionError('EVIDENCE_INTEGRITY');
-  const evidenceGuard:WorkflowGuard={sql:`EXISTS (SELECT 1 FROM simple_grc_records r WHERE r.id=? AND r.module='Kanıtlar' AND r.data_json=? AND r.updated_at=?) AND (SELECT COUNT(*) FROM evidence_versions WHERE evidence_id=?)=? AND NOT EXISTS (SELECT 1 FROM json_each(?) s WHERE NOT EXISTS (SELECT 1 FROM evidence_versions v WHERE ${keys.map(k=>`v.${k} IS json_extract(s.value,'$.${k}')`).join(' AND ')}))`,values:[selection.evidenceId,record.data_json,record.updated_at,selection.evidenceId,rows.results.length,JSON.stringify(rows.results)]};
+  const evidenceGuard:WorkflowGuard={sql:`EXISTS (SELECT 1 FROM simple_grc_records r WHERE r.id=? AND r.module='Kanıtlar' AND r.data_json=? AND r.updated_at=?) AND (SELECT COUNT(*) FROM evidence_versions WHERE evidence_id=?)=? AND NOT EXISTS (SELECT 1 FROM json_each(?) s WHERE NOT EXISTS (SELECT 1 FROM evidence_versions v WHERE ${versionPredicate}))`,values:[selection.evidenceId,record.data_json,record.updated_at,selection.evidenceId,rows.results.length,JSON.stringify(rows.results)]};
   // SQL-backed file bytes can also participate in the same atomic claim. Object storage is verified immediately before it.
   const fileGuard=!sqlFile?undefined:{sql:'EXISTS (SELECT 1 FROM simple_evidence_files WHERE file_key=? AND content=?)',values:[selected.file_key,bytes]};
   body.evidenceReference=selected.evidence_id;body.evidenceSha256=selected.content_sha256;

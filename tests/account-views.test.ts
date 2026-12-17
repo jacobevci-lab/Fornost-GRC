@@ -6,7 +6,7 @@ import { accountViewState,VIEW_MODULES } from '../app/account-views';
 import { ensureAccountViewSchema,readAccountViews,mutateAccountView,readTeamViewHistory } from '../app/account-view-store';
 import { scopedApiAllowed } from '../app/module-access';
 import { registerViewSchema } from '../app/register-view-schema';
-const admin:Actor={id:'admin',email:'admin@example.com',name:'Admin',role:'Admin',source:'local'},viewer:Actor={id:'viewer',email:'viewer@example.com',name:'Reader',role:'Viewer',source:'local'},other:Actor={...viewer,id:'other',email:'other@example.com'};
+const admin:Actor={id:'admin',email:crypto.randomUUID()+'@example.test',name:'Admin',role:'Admin',source:'local'},viewer:Actor={id:'viewer',email:crypto.randomUUID()+'@example.test',name:'Reader',role:'Viewer',source:'local'},other:Actor={...viewer,id:'other',email:crypto.randomUUID()+'@example.test'};
 const id='SV-00000000-0000-0000-0000-000000000001',state={query:'Payments',filters:{owner:'Finance'},columns:['title','owner']};
 test('sorted team definitions retain exact ordering in immutable history and reasoned restore',async()=>{const f=await fixture();try{
  const sorted={...state,sort:{key:'inherentRisk',direction:'desc'}};
@@ -20,7 +20,8 @@ test('sorted team definitions retain exact ordering in immutable history and rea
  assert.deepEqual((await f.read(viewer,{scope:'team'})).views[0].state,sorted);
 }finally{f.sqlite.close();}});
 async function fixture(){
- const sqlite=new DatabaseSync(':memory:');sqlite.exec("CREATE TABLE local_users(id TEXT PRIMARY KEY,email TEXT,role TEXT,status TEXT);CREATE TABLE user_module_access(user_id TEXT PRIMARY KEY,policy_json TEXT);INSERT INTO local_users VALUES('admin','admin@example.com','Admin','Active'),('viewer','viewer@example.com','Viewer','Active'),('other','other@example.com','Viewer','Active');");
+ const sqlite=new DatabaseSync(':memory:');sqlite.exec("CREATE TABLE local_users(id TEXT PRIMARY KEY,email TEXT,role TEXT,status TEXT);CREATE TABLE user_module_access(user_id TEXT PRIMARY KEY,policy_json TEXT);");
+ for(const actor of [admin,viewer,other])sqlite.prepare("INSERT INTO local_users VALUES(?,?,?,'Active')").run(actor.id,actor.email,actor.role);
  let before:(()=>void)|undefined,beforeRead:(()=>void)|undefined;
  function prepare(sql:string,args:SQLInputValue[]=[]){return{bind(...values:SQLInputValue[]){return prepare(sql,values);},execute(){if(sql.startsWith('SELECT 1 AS allowed')){const hook=beforeRead;beforeRead=undefined;hook?.();}if(sql.startsWith('INSERT INTO account_views(')){const hook=before;before=undefined;hook?.();}return{results:sqlite.prepare(sql).all(...args),success:true,meta:{changes:1}};},async all(){return this.execute();},async run(){return this.execute();},async first(){return sqlite.prepare(sql).get(...args)||null;}};}
  const db={prepare,async batch(stmts:ReturnType<typeof prepare>[]){sqlite.exec('BEGIN');try{const results=stmts.map(stmt=>stmt.execute());sqlite.exec('COMMIT');return results;}catch(error){sqlite.exec('ROLLBACK');throw error;}}} as unknown as D1Database;

@@ -13,6 +13,19 @@ os.umask(0o077)
 action, state_arg, port = sys.argv[1:]
 assert action in ('init', 'check') and port.isdigit()
 state = Path(state_arg)
+if state.is_symlink() or not state.is_dir():
+    raise ValueError('Expected a local state directory')
+def state_file(name, mode):
+    directory = os.open(state, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY)
+    try:
+        return open(name, mode, opener=lambda path, flags: os.open(
+            path, flags | os.O_NOFOLLOW, 0o600, dir_fd=directory))
+    finally:
+        os.close(directory)
+
+def read_state(name):
+    with state_file(name, 'r') as source:
+        return source.read().strip()
 base = 'https://127.0.0.1:' + port
 # CI installer generates a self-signed certificate on this fixed loopback endpoint.
 context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
@@ -27,12 +40,13 @@ def post(body):
 
 if action == 'init':
     password = secrets.token_urlsafe(32) + 'aA1!'
-    (state / 'restore-test-password').write_text(password)
-    key = (state / 'settings-encryption.key').read_text().strip()
+    with state_file('restore-test-password', 'x') as target:
+        target.write(password)
+    key = read_state('settings-encryption.key')
     post({'action': 'authorize_bootstrap', 'token': hashlib.sha256(('fornost-bootstrap-v1:' + key).encode()).hexdigest()})
     post({'action': 'bootstrap', 'name': 'Restore Drill', 'email': 'restore-drill@fornost.test', 'password': password})
 else:
-    post({'action': 'login', 'email': 'restore-drill@fornost.test', 'password': (state / 'restore-test-password').read_text()})
+    post({'action': 'login', 'email': 'restore-drill@fornost.test', 'password': read_state('restore-test-password')})
     with opener.open(base + '/fornost-grc/api/auth', timeout=30) as response:
         body = json.load(response)
         assert not body['bootstrapRequired'], 'Restored database lost its admin account'

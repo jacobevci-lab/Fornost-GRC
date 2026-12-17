@@ -8,6 +8,7 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import re
+import stat
 import shutil
 import signal
 import subprocess
@@ -19,11 +20,17 @@ APP = 'fornost-grc-app'
 DATA = '/app/.sites-runtime/data'
 FILES = ('data.tar', 'recovery.env')
 KEYS = ('FORNOST_SETTINGS_ENCRYPTION_KEY', 'FORNOST_DOSSIER_SIGNING_KEY', 'FORNOST_SCHEDULER_TOKEN')
-OPTIONAL = ('FORNOST_IDENTITY_BRIDGE_TOKEN', 'FORNOST_ALLOW_PRIVATE_CONNECTORS', 'FORNOST_AI_ALLOW_PRIVATE_ENDPOINTS', 'FORNOST_AI_ALLOW_LOOPBACK')
+OPTIONAL = ('FORNOST_SSO_AUTHORIZATION_ORIGINS', 'FORNOST_IDENTITY_BRIDGE_TOKEN', 'FORNOST_ALLOW_PRIVATE_CONNECTORS', 'FORNOST_AI_ALLOW_PRIVATE_ENDPOINTS', 'FORNOST_AI_ALLOW_LOOPBACK')
 
 def run(engine, *args, **kwargs):
+    # argparse does not validate defaults supplied via the environment.
+    if engine not in ("docker", "podman"):
+        raise ValueError("Unsupported container engine")
+    binary = shutil.which("docker" if engine == "docker" else "podman", path="/usr/bin:/usr/local/bin:/bin")
+    if not binary:
+        raise ValueError("Container engine missing from system path")
     kwargs.setdefault("check", True)
-    return subprocess.run([engine, *args], **kwargs)
+    return subprocess.run([binary, *args], shell=False, **kwargs)
 
 def capture(engine, *args):
     return run(engine, *args, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout.decode().strip()
@@ -143,6 +150,20 @@ def backup(engine, folder):
     print('Verified backup created: ' + str(folder))
     print('Contains plaintext recovery keys. Store on encrypted storage with restricted access.')
 
+def copy_snapshot(folder, staged):
+    # Pin directory and file descriptors, including across concurrent renames.
+    directory = os.open(folder, os.O_DIRECTORY | os.O_NOFOLLOW | os.O_RDONLY)
+    try:
+        for name in (*FILES, 'manifest.json'):
+            fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
+            with os.fdopen(fd, 'rb') as source:
+                if not stat.S_ISREG(os.fstat(fd).st_mode):
+                    raise ValueError('Expected a regular backup file')
+                with (staged / name).open('xb') as target:
+                    shutil.copyfileobj(source, target)
+    finally:
+        os.close(directory)
+
 def restore(engine, folder, volume, recovery):
     if not re.fullmatch(r'fornost-grc-restore-[a-zA-Z0-9][a-zA-Z0-9_.-]{0,79}', volume):
         raise ValueError('Use a new volume named fornost-grc-restore-<name>')
@@ -156,11 +177,7 @@ def restore(engine, folder, volume, recovery):
     with tempfile.TemporaryDirectory(prefix='fornost-restore-') as temp:
         staged = Path(temp)
         # Copy first, then validate and import only this private immutable-to-others snapshot.
-        for name in (*FILES, 'manifest.json'):
-            source = folder / name
-            if source.is_symlink() or not source.is_file():
-                raise ValueError('Missing or linked backup file')
-            shutil.copyfile(source, staged / name)
+        copy_snapshot(folder, staged)
         manifest = verify(staged)
         capture(engine, 'image', 'inspect', manifest['image'])  # No implicit image download/version substitution.
         private_dir(recovery)
@@ -177,9 +194,11 @@ def restore(engine, folder, volume, recovery):
             with (staged / 'data.tar').open('rb') as source:
                 run(engine, 'cp', '-a', '-', helper + ':' + DATA, stdin=source)
             config = (staged / 'recovery.env').read_text() + 'FORNOST_DATA_VOLUME=' + volume + '\n'
-            (recovery / 'recovery.env').write_text(config)
-            (recovery / 'recovery.env').chmod(0o600)
-            shutil.copyfile(staged / 'manifest.json', recovery / 'manifest.json')
+            with (recovery / 'recovery.env').open('x') as output:
+                os.fchmod(output.fileno(), 0o600)
+                output.write(config)
+            with (recovery / 'manifest.json').open('xb') as output:
+                output.write((staged / 'manifest.json').read_bytes())
             success = True
         finally:
             run(engine, 'rm', '-f', helper, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)

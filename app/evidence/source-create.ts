@@ -29,8 +29,9 @@ async function fingerprint(input:SourceCreationInput,requestId:string){
 export async function insertEvidenceSource(db:D1Database,input:SourceCreationInput,requestId?:string){
  const key=creationRequestId(requestId),actor=input.actor.toLowerCase();
  const asset=sourceAssetGuard(input.config_json);
- const insert=(condition='1',values:string[]=[])=>db.prepare(`INSERT INTO evidence_automation_sources(id,name,vendor,category,driver,enabled,config_json,secret_ciphertext,created_at,updated_at,updated_by)
- SELECT ?,?,?,?,?,1,?,?,?,?,? WHERE ${condition} AND ${asset.sql}`).bind(input.id,input.name,input.vendor,input.category,input.driver,input.config_json,input.secret_ciphertext,input.now,input.now,input.actor,...values,...asset.values);
+ const condition=key?'NOT EXISTS(SELECT 1 FROM evidence_source_creation_requests WHERE actor=? AND request_id=?)':'1';
+ const insert=()=>db.prepare(`INSERT INTO evidence_automation_sources(id,name,vendor,category,driver,enabled,config_json,secret_ciphertext,created_at,updated_at,updated_by)
+ SELECT ?,?,?,?,?,1,?,?,?,?,? WHERE ${condition} AND ${asset.sql}`).bind(input.id,input.name,input.vendor,input.category,input.driver,input.config_json,input.secret_ciphertext,input.now,input.now,input.actor,...(key?[actor,key]:[]),...asset.values);
  if(!key){if(!(await insert().run()).meta?.changes)throw new CoreReferenceUnavailable();return {sourceId:input.id,reused:false};}
  const hash=await fingerprint(input,key);
  const read=()=>db.prepare(`SELECT receipt.source_id,receipt.payload_hash,source.id live_id
@@ -42,7 +43,7 @@ export async function insertEvidenceSource(db:D1Database,input:SourceCreationInp
  };
  const existing=await read();if(existing)return resolve(existing,true);
  await db.batch([
-  insert('NOT EXISTS(SELECT 1 FROM evidence_source_creation_requests WHERE actor=? AND request_id=?)',[actor,key]),
+  insert(),
   db.prepare('INSERT INTO evidence_source_creation_requests(actor,request_id,payload_hash,source_id,created_at) SELECT ?,?,?,?,? WHERE changes()=1').bind(actor,key,hash,input.id,input.now),
  ]);
  const saved=await read();if(!saved)throw new Error('Kaynak kaydı doğrulanamadı.');

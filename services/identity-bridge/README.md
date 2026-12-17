@@ -11,7 +11,7 @@ Optional customer-operated service for AD/LDAP and SAML. Native OIDC runs in the
 5. Enable `FORNOST_ALLOW_PRIVATE_CONNECTORS=true` in the application only when it must contact an internal bridge. Apply outbound network policy to restrict the app/bridge to approved endpoints. The application denies HTTP except explicit loopback development; it does not disable certificate checks.
 6. Under **Identity & Access → Enterprise SSO and SCIM**, configure the SSO or Active Directory / LDAP tab. Save, run the connection check, then verify a real user sign-in in another browser before requiring enterprise login.
 
-For isolated local development only, `BRIDGE_ALLOW_LOOPBACK_HTTP=1` with `BRIDGE_HOST=127.0.0.1` allows an HTTP bridge. Never expose that listener on another interface. Production callbacks and SAML ACS remain HTTPS.
+All listeners require TLS, including loopback. Configure the certificate and private key before upgrading an HTTP development bridge. For OIDC providers with an authorization endpoint on a different origin from the issuer, configure `FORNOST_SSO_AUTHORIZATION_ORIGINS` on the application with comma-separated exact HTTPS origins, without paths or trailing slashes.
 
 ## Directory
 

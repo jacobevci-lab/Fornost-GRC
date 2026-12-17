@@ -29,6 +29,7 @@ const args = ["node_modules/wrangler/bin/wrangler.js", "dev", "--config", "dist/
   "--local", "--persist-to", resolve(runtime, "data"), "--show-interactive-dev-session=false"];
 for (const [key, fallback] of Object.entries({
   FORNOST_DEMO_MODE: "false", FORNOST_SETTINGS_ENCRYPTION_KEY: "", FORNOST_DOSSIER_SIGNING_KEY: "",
+  FORNOST_SSO_AUTHORIZATION_ORIGINS: "",
   FORNOST_SCHEDULER_TOKEN: "", FORNOST_ALLOW_PRIVATE_CONNECTORS: "false",
   FORNOST_AI_ALLOW_PRIVATE_ENDPOINTS: "false", FORNOST_AI_ALLOW_LOOPBACK: "false",
   FORNOST_TRUST_PLATFORM_IDENTITY: "false", FORNOST_IDENTITY_BRIDGE_TOKEN: "",

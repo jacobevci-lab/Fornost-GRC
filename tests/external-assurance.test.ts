@@ -508,7 +508,7 @@ test("Graph sync measures distinct active PIM principals and exercises paginatio
     const u = new URL(String(input));
     pages.push(u.href);
     if (u.hostname === "login.microsoftonline.com")
-      return Response.json({ access_token: "test-token" });
+      return Response.json({ access_token: crypto.randomUUID() });
     assert.equal(u.origin, "https://graph.microsoft.com");
     if (u.pathname.endsWith("userRegistrationDetails"))
       return Response.json({
@@ -593,7 +593,7 @@ test("Jira creation and Slack campaign, PBC and SLA delivery are deduplicated", 
       kind: "chat",
       enabled: true,
       config: { provider: "slack" },
-      secret: "https://hooks.slack.com/services/test/demo/fake",
+      secret: "https://hooks.slack.com/services/test/demo/" + crypto.randomUUID(),
     },
     "admin",
   );
@@ -780,7 +780,7 @@ test('Slack and Teams NDA notifications contain no visitor PII, deduplicate, and
  const {env,sql}=await fixture();seed(sql,'trust_requests',{id:'nda-request',version_id:'v',name:'Private Visitor',company:'Private Company',email:'private@customer.test',nda_version:'1',status:'pending',acknowledged_at:new Date().toISOString()});
  const delivered:string[]=[];ctx.mock.method(globalThis,'fetch',async(_url:RequestInfo|URL,options?:RequestInit)=>{delivered.push(String(options?.body));return new Response('ok')});
  for(const provider of ['slack','teams']){
-  await configure(env,{kind:'chat',enabled:true,config:{provider},secret:provider==='slack'?'https://hooks.slack.com/services/test/test/test':'https://test.webhook.office.com/webhook/test'},'admin');
+  await configure(env,{kind:'chat',enabled:true,config:{provider},secret:provider==='slack'?'https://hooks.slack.com/services/test/test/'+crypto.randomUUID():'https://test.webhook.office.com/webhook/'+crypto.randomUUID()},'admin');
   const before=delivered.length;await simulate(env,'chat',{},'admin');assert.equal(delivered.length,before);
   sql.exec('DELETE FROM exchange_notices');assert.equal((await notifyDue(env)).sent,1);assert.equal((await notifyDue(env)).sent,0);
   assert.match(delivered.at(-1)!,/Trust Center/);assert.equal(delivered.at(-1)!.includes('private@'),false);assert.equal(delivered.at(-1)!.includes('Private Company'),false);

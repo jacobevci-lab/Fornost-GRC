@@ -38,6 +38,7 @@ start_runtime_stack() {
     --env FORNOST_DOSSIER_SIGNING_KEY \
     --env FORNOST_SCHEDULER_TOKEN \
     --env FORNOST_IDENTITY_BRIDGE_TOKEN \
+    --env FORNOST_SSO_AUTHORIZATION_ORIGINS \
     --env FORNOST_ALLOW_PRIVATE_CONNECTORS \
     --env FORNOST_AI_ALLOW_PRIVATE_ENDPOINTS \
     --env FORNOST_AI_ALLOW_LOOPBACK \
@@ -237,6 +238,7 @@ if [[ -n "${identity_bridge_token}" && ${#identity_bridge_token} -lt 32 ]]; then
 fi
 export FORNOST_IDENTITY_BRIDGE_TOKEN="${identity_bridge_token}"
 export FORNOST_SCHEDULER_TOKEN="${scheduler_token}"
+export FORNOST_SSO_AUTHORIZATION_ORIGINS="${FORNOST_SSO_AUTHORIZATION_ORIGINS:-$(read_setting FORNOST_SSO_AUTHORIZATION_ORIGINS "")}"
 export FORNOST_ALLOW_PRIVATE_CONNECTORS="${allow_private_connectors}"
 export FORNOST_AI_ALLOW_PRIVATE_ENDPOINTS="${ai_allow_private_endpoints}"
 export FORNOST_AI_ALLOW_LOOPBACK="${ai_allow_loopback}"

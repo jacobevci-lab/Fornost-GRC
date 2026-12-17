@@ -17,7 +17,7 @@ test("QA treats invalid successful responses as failures", async () => {
 test("QA preserves HTTP failures and sets a bounded request timeout", async () => {
   const result = await probe(async (_, options) => {
     assert.equal(options.timeout, 30_000);
-    return response({ secret: "do not copy" }, 403);
+    return response({ secret: crypto.randomUUID() }, 403);
   });
   assert.deepEqual(result, { ok: false, status: 403, reason: "http", payload: null });
 });

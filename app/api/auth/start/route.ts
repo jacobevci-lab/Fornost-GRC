@@ -16,7 +16,7 @@ import {
   throttleLogin,
 } from "../../../authentication/store";
 import { oidcStart, bridgeCall } from "../../../authentication/providers";
-import { validateSso } from "../../../authentication/config";
+import { authUrl, validateSso } from "../../../authentication/config";
 export async function POST(req: NextRequest) {
   if (!sameOrigin(req)) return authJson({ code: "invalid_credentials" }, 403);
   const r = await authenticationRuntime(true);
@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
       );
       if (
         typeof result.url !== "string" ||
-        new URL(result.url).origin !== new URL(r.config.sso.entryPoint).origin
+        authUrl(result.url, r.runtime.allowPrivate, r.runtime.development).origin !== new URL(r.config.sso.entryPoint).origin
       )
         throw new AuthenticationError("provider_unavailable", 503);
       url = result.url;
@@ -59,6 +59,7 @@ export async function POST(req: NextRequest) {
     await authEvent(r.db, "sso", "started", "", "authorization_started");
     const response = authJson({ ok: true, url }),
       saml = r.config.sso.provider === "saml";
+    response.headers.set("X-Fornost-SSO-Origin", new URL(url).origin);
     response.cookies.set("fornost_sso_state", browser, {
       ...loginCookie(req),
       sameSite: saml && !r.runtime.development ? "none" : "lax",

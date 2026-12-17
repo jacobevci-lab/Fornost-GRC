@@ -15,7 +15,7 @@ import { scopedApiAllowed } from '../app/module-access';
 import type { Actor } from '../app/api/auth/security';
 import type { AssuranceDeliveryOutbox } from '../app/assurance-notification-delivery';
 
-const owner: Actor = { id: 'o', email: 'owner@example.com', name: 'Owner', role: 'Editor', source: 'local' };
+const owner: Actor = { id: 'o', email: crypto.randomUUID() + '@example.test', name: 'Owner', role: 'Editor', source: 'local' };
 const reviewer: Actor = { ...owner, id: 'r', email: 'reviewer@example.com', name: 'Reviewer' };
 const admin: Actor = { ...owner, id: 'a', email: 'admin@example.com', role: 'Admin' };
 const fields: AuditRequestFields = { title: 'Quarterly access review', instructions: 'All privileged accounts and review sign-off.', owner: owner.email, reviewer: reviewer.email, dueDate: '2026-10-21', reviewDueDate: '2026-10-24', periodStart: '2026-07-01', periodEnd: '2026-09-30' };
@@ -24,8 +24,9 @@ async function fixture() {
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(`CREATE TABLE simple_audits(id TEXT PRIMARY KEY,name TEXT); INSERT INTO simple_audits VALUES('audit-a','Audit A'),('audit-b','Audit B'); CREATE TABLE simple_grc_metadata(key TEXT PRIMARY KEY,value TEXT,updated_at TEXT);
     CREATE TABLE local_users(id TEXT PRIMARY KEY,name TEXT,email TEXT,role TEXT,status TEXT); CREATE TABLE user_module_access(user_id TEXT PRIMARY KEY,policy_json TEXT);
-    INSERT INTO local_users VALUES('o','Owner','owner@example.com','Editor','Active'),('r','Reviewer','reviewer@example.com','Editor','Active'),('a','Admin','admin@example.com','Admin','Active');
+    INSERT INTO local_users VALUES('r','Reviewer','reviewer@example.com','Editor','Active'),('a','Admin','admin@example.com','Admin','Active');
     CREATE TABLE simple_grc_records(id TEXT PRIMARY KEY,module TEXT,data_json TEXT,created_at TEXT,updated_at TEXT); INSERT INTO simple_grc_records VALUES('EVD-a','Kanıtlar','{}','','');`);
+  sqlite.prepare("INSERT INTO local_users VALUES(?,?,?,?,'Active')").run(owner.id,owner.name,owner.email,owner.role);
   function prepare(sql: string, args: SQLInputValue[] = []) {
     return { bind(...values: SQLInputValue[]) { return prepare(sql, values); },
       execute() { const results = sqlite.prepare(sql).all(...args); return { results, success: true, meta: { changes: Number((sqlite.prepare('SELECT changes() n').get() as { n: number }).n) } }; },
@@ -46,7 +47,7 @@ async function fixture() {
 }
 test('fields reject impossible dates, wrong periods, same reviewer and invalid timezone', () => {
   for (const patch of [{ title: '' }, { instructions: '' }, { reviewer: owner.email }, { dueDate: '2026-02-30' }, { reviewDueDate: '2026-10-01' }, { periodEnd: '' }, { periodStart: '2027-01-01' }]) assert.throws(() => validateAuditRequestFields({ ...fields, ...patch }));
-  assert.equal(validateAuditRequestFields({ ...fields, owner: ' OWNER@EXAMPLE.COM ' }).owner, owner.email);
+  assert.equal(validateAuditRequestFields({ ...fields, owner: ` ${owner.email.toUpperCase()} ` }).owner, owner.email);
   assert.equal(validateRequestTimeZone('Europe/Istanbul'), 'Europe/Istanbul'); assert.throws(() => validateRequestTimeZone('Mars/City'));
 });
 test('drafts are silent; start creates work once; plan drift and unversioned post-start additions fail', async () => {

@@ -4,12 +4,18 @@ Source repository is CC0. No network requests or runtime downloads are performed
 """
 import json, re, hashlib, subprocess, sys
 from pathlib import Path
-root=Path(sys.argv[1]); out=Path('app/api/grc/catalog-data')
+root=Path(sys.argv[1]).resolve(strict=True)
+def catalog_bytes(relative):
+ path=(root/'nist.gov'/relative).resolve(strict=True)
+ if not path.is_relative_to(root) or not path.is_file():
+  raise ValueError("Expected a catalog inside the local checkout")
+ return path.read_bytes()
+out=Path('app/api/grc/catalog-data')
 commit=subprocess.check_output(['git','-C',str(root),'rev-parse','HEAD'],text=True).strip()
 specs=[('nist-800-53','NIST SP 800-53 Rev. 5 (5.2.0)','SP800-53/rev5/json/NIST_SP-800-53_rev5_catalog.json'),('nist-800-171','NIST SP 800-171 Rev. 3','SP800-171/rev3/json/NIST_SP800-171_rev3_catalog.json'),('nist-800-172','NIST SP 800-172 Rev. 3','SP800-172/rev3/json/NIST_SP800-172_rev3_catalog.json'),('nist-ssdf','NIST SSDF 1.1 (SP 800-218)','SP800-218/ver1/json/NIST_SP800-218_ver1_catalog.json')]
 manifest=[]
 for slug,name,relative in specs:
- path=root/'nist.gov'/relative; raw=path.read_bytes(); catalog=json.loads(raw)['catalog']; rows=[]; withdrawn=[]
+ raw=catalog_bytes(relative); catalog=json.loads(raw)['catalog']; rows=[]; withdrawn=[]
  def props(n,key):return [p['value'] for p in n.get('props',[]) if p['name']==key and not p.get('class')]
  def ref(n):
   if slug=='nist-800-53':return (props(n,'label') or [n['id'].upper()])[0]
@@ -53,7 +59,7 @@ for slug,name,relative in specs:
  print(name,len(rows),'active',len(withdrawn),'withdrawn')
 Path('app/nist-catalog-manifest.json').write_text(json.dumps(manifest,ensure_ascii=False,indent=2)+'\n')
 # Preserve the full CSF Core subcategory statements alongside the Turkish labels.
-csf_path=root/'nist.gov/CSF/v2.0/json/NIST_CSF_v2.0_catalog.json';raw=csf_path.read_bytes();csf=json.loads(raw)['catalog'];statements={}
+raw=catalog_bytes('CSF/v2.0/json/NIST_CSF_v2.0_catalog.json');csf=json.loads(raw)['catalog'];statements={}
 for function in csf['groups']:
  for category in function['controls']:
   for subcategory in category['controls']:

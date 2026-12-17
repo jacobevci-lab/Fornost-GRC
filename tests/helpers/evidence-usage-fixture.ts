@@ -31,7 +31,7 @@ export function fixture() {
   record('CTRL-1', 'Kontroller', { controlTitle: 'Access control' }); record('CMP-1', 'Uyum', { controlId: 'CC6.1', controlTitle: 'Compliance' });
   record('C-ref', 'Kontroller', { controlRef: 'A.5.15', controlTitle: 'Legacy control reference' });
   record('C-A', 'Kontroller', { controlId: 'ambiguous' }); record('C-B', 'Kontroller', { controlId: 'ambiguous' });
-  const work = (id: string, status = 'draft', version = 'v1', table = 'audit_workpapers', hash = 'hash1') => sql.prepare(`INSERT INTO ${table} VALUES(?,?,?,?)`).run(id, 'AUD-1', JSON.stringify({ title: id, status, owner: 'owner@test.invalid', reviewer: 'reviewer@test.invalid', dueDate: '2026-10-26', reviewDueDate: '2026-10-27', evidence: [{ evidenceId: 'EVD-1', id: version, versionNo: version === 'v2' ? 2 : 1, contentSha256: hash }], samples: [{ secret: 'not-for-usage' }] }), '2026-10-25');
+  const work = (id: string, status = 'draft', version = 'v1', table = 'audit_workpapers', hash = 'hash1') => sql.prepare(`INSERT INTO ${table} VALUES(?,?,?,?)`).run(id, 'AUD-1', JSON.stringify({ title: id, status, owner: 'owner@test.invalid', reviewer: 'reviewer@test.invalid', dueDate: '2026-10-26', reviewDueDate: '2026-10-27', evidence: [{ evidenceId: 'EVD-1', id: version, versionNo: version === 'v2' ? 2 : 1, contentSha256: hash }], samples: [{ secret: 'not-for-usage-'+crypto.randomUUID() }] }), '2026-10-25');
   function prepare(query: string, args: SQLInputValue[] = []) {
     return { bind(...values: SQLInputValue[]) { return prepare(query, values); }, async all() { queries.push(query); return { results: sql.prepare(query).all(...args) }; }, async first() { queries.push(query); return sql.prepare(query).get(...args) || null; } };
   }

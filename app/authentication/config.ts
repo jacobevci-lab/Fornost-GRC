@@ -17,7 +17,7 @@ export function authUrl(
       const u = new URL(value);
       if (
         ["127.0.0.1", "localhost"].includes(u.hostname) &&
-        u.protocol === "http:" &&
+        ["http:", "https:"].includes(u.protocol) &&
         !u.username &&
         !u.password &&
         !u.hash

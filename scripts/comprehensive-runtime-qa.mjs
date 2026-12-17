@@ -310,14 +310,14 @@ await check('Evidence automation: source creation, edit, rule creation and disab
 
 await check('Native source persistence: validation, credential rotation, redaction and role boundaries',async()=>{
  const guid='11111111-1111-4111-8111-111111111111';
- const source={action:'save-source',name:'QA native Graph',providerId:'microsoft-graph',dataset:'secure-scores',providerConfig:{tenantId:guid,clientId:guid,clientSecret:'MUST_NOT_ENTER_CONFIG'},credentials:{clientSecret:'ISOLATED_QA_NOT_A_VENDOR_SECRET'}};
+ const source={action:'save-source',name:'QA native Graph',providerId:'microsoft-graph',dataset:'secure-scores',providerConfig:{tenantId:guid,clientId:guid,clientSecret:crypto.randomUUID()},credentials:{clientSecret:'ISOLATED_QA_'+crypto.randomUUID()}};
  await request(viewer,'/api/evidence-automation','POST',source,403);await request(editor,'/api/evidence-automation','POST',source,403);
  await request(admin,'/api/evidence-automation','POST',{...source,providerConfig:{tenantId:'common',clientId:guid}},400);
  await request(admin,'/api/evidence-automation','POST',{...source,credentials:{}},400);
  const {sourceId}=await request(admin,'/api/evidence-automation','POST',source);
  const updated=await request(admin,'/api/evidence-automation','POST',{...source,sourceId,dataset:'score-controls',credentials:{}});assert.equal(updated.sourceId,sourceId);
  await request(admin,'/api/evidence-automation','POST',{...source,sourceId,providerConfig:{tenantId:guid,clientId:'22222222-2222-4222-8222-222222222222'},credentials:{}},400);
- await request(admin,'/api/evidence-automation','POST',{...source,sourceId,credentials:{clientSecret:'ISOLATED_QA_ROTATED_DUMMY'}});
+ await request(admin,'/api/evidence-automation','POST',{...source,sourceId,credentials:{clientSecret:'ISOLATED_QA_'+crypto.randomUUID()}});
  const state=await request(viewer,'/api/evidence-automation'),saved=state.sources.find(x=>x.id===sourceId);assert.equal(saved.hasSecret,true);assert.equal(saved.driver,'provider-v1');assert.equal(saved.config.baseUrl,'https://graph.microsoft.com/v1.0/security/secureScores');
  assert.ok(!JSON.stringify(state).includes('ISOLATED_QA'));assert.equal(saved.config.clientSecret,undefined);assert.equal(saved.secret_ciphertext,undefined);
 });

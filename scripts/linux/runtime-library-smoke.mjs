@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { gzipSync, gunzipSync, deflateRawSync, inflateRawSync } from 'node:zlib';
-import { createHash, generateKeyPairSync, sign, verify } from 'node:crypto';
+import { createHash } from 'node:crypto';
 import { createSecureContext, rootCertificates } from 'node:tls';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
@@ -25,12 +25,12 @@ assert.equal(libcEntries.length, 1, 'Ambiguous glibc inventory');
 const libcVersion = libcEntries[0].match(/^Version: (.+)$/m)?.[1];
 assert.ok(libcVersion, 'Missing glibc version');
 assert.equal(libcVersion.split('-')[0], process.report.getReport().header.glibcVersionRuntime);
-const libcManifest = readFileSync('/var/lib/dpkg/status.d/libc6.md5sums', 'utf8').trim().split('\n');
+const libcManifest = readFileSync('/var/lib/libc6.sha256', 'utf8').trim().split('\n');
 assert.ok(libcManifest.length > 0);
 for (const entry of libcManifest) {
-  const match = entry.match(/^([a-f0-9]{32})  (.+)$/);
+  const match = entry.match(/^([a-f0-9]{64})  (.+)$/);
   assert.ok(match, 'Invalid glibc file manifest');
-  assert.equal(createHash('md5').update(readFileSync('/' + match[2])).digest('hex'), match[1], `glibc payload mismatch: ${match[2]}`);
+  assert.equal(createHash('sha256').update(readFileSync('/' + match[2])).digest('hex'), match[1], `glibc payload mismatch: ${match[2]}`);
 }
 for (const name of ['zlib1g', 'libssl3t64', 'libzstd1']) {
   assert.ok(!inventory.some(entry => entry.split('\n').includes(`Package: ${name}`)), `Unexpected system package: ${name}`);
@@ -44,8 +44,14 @@ assert.deepEqual(gunzipSync(gzipSync(payload)), payload);
 assert.deepEqual(inflateRawSync(deflateRawSync(payload)), payload);
 assert.throws(() => inflateRawSync(Buffer.from('invalid compressed evidence')));
 assert.equal(createHash('sha256').update(payload).digest('hex').length, 64);
-const keys = generateKeyPairSync('rsa', { modulusLength: 2048 });
-assert.ok(verify('sha256', payload, keys.publicKey, sign('sha256', payload, keys.privateKey)));
+// Exercise the non-exportable RS256 keys required by the OIDC compatibility tests.
+const keys = await crypto.subtle.generateKey({
+  name: "RSASSA-PKCS1-v1_5", hash: "SHA-256", modulusLength: 3072,
+  publicExponent: new Uint8Array([1, 0, 1]),
+}, false, ["sign", "verify"]);
+assert.equal(keys.privateKey.extractable, false);
+const signature = await crypto.subtle.sign(keys.privateKey.algorithm, keys.privateKey, payload);
+assert.ok(await crypto.subtle.verify(keys.publicKey.algorithm, keys.publicKey, signature, payload));
 assert.ok(rootCertificates.length > 100);
 assert.ok(createSecureContext({ minVersion: 'TLSv1.2' }).context);
 

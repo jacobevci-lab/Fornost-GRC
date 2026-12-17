@@ -100,6 +100,8 @@ export default function EnterpriseLogin({
     const timer = setTimeout(() => c.abort(), 15000);
     try {
       const response = await fetch(withBasePath("/api/auth/start"), {
+          redirect: "error",
+          mode: "same-origin",
           method: "POST",
           headers: { "content-type": "application/json" },
           body: "{}",
@@ -111,13 +113,11 @@ export default function EnterpriseLogin({
         return;
       }
       const url = new URL(body.url);
-      if (
-        url.protocol !== "https:" &&
-        !(
-          url.protocol === "http:" &&
-          ["localhost", "127.0.0.1"].includes(url.hostname)
-        )
-      )
+      const loopback = ["localhost", "127.0.0.1"];
+      const local = url.protocol === "http:" && loopback.includes(url.hostname)
+        && loopback.includes(window.location.hostname);
+      if (url.origin !== response.headers.get("X-Fornost-SSO-Origin") ||
+          url.username || url.password || url.hash || (url.protocol !== "https:" && !local))
         throw Error("Invalid redirect");
       window.location.assign(url.href);
     } catch {

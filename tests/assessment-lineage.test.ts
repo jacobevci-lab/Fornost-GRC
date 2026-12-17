@@ -29,7 +29,7 @@ test('migration and concurrent runtime upgrades retain historical data without i
   }
 });
 test('recovery and reconciliation use the same configuration verdict and normalized target scope',async()=>{
-  const rule={id:'R',source_id:'S',enabled:1,control_refs:'A.8.1, A.8.2',assessment_revision:0},source={id:'S',enabled:1,secret_ciphertext:'opaque-encrypted-value'};
+  const rule={id:'R',source_id:'S',enabled:1,control_refs:'A.8.1, A.8.2',assessment_revision:0},source={id:'S',enabled:1,secret_ciphertext:crypto.randomUUID()};
   const fingerprint=await assessmentFingerprint(rule,source);assert.match(fingerprint,/^[a-f0-9]{64}$/);assert.ok(!fingerprint.includes(source.secret_ciphertext));
   assert.equal(await retestConfigurationReason(rule,source,fingerprint),null);
   assert.equal(await retestConfigurationReason(rule,source,fingerprint,'a.8.1'),null);
