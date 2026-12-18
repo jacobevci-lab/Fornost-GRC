@@ -183,3 +183,12 @@ body {
   font-weight:500 !important;
 }
 .bulk-action-bar b.bulk-count {font-weight:600 !important;font-variant-numeric:tabular-nums}
+
+/* Connected GRC uses the compact scale, including inside the map dialog. */
+.ct-studio .ct-id { font-family:var(--font-mono)!important; font-size:var(--grc-text-detail)!important; font-weight:500!important; }
+.ct-studio :is(small,.ct-status,.ct-lane,.ct-label text) {font-size:var(--grc-text-micro)!important;}
+.ct-studio :is(.ct-rule,.ct-legend,summary){font-size:var(--grc-text-caption)!important;}
+.ct-studio .ct-card b {line-height:1.25!important;}
+.ct-studio :is(.ct-simulation,summary,.ct-tabs button[aria-pressed=true]) {font-weight:600!important;}
+.ct-studio .ct-step :is(.ct-arrow,.ct-dots){font-size:var(--grc-text-kpi)!important;}
+.ct-studio [data-lod=far] .ct-main :is(.ct-id,.ct-status){font-size:var(--grc-text-page)!important;}
