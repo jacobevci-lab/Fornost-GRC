@@ -30,6 +30,7 @@ import type { Studio } from './studio';
 import '../../connected-topology/screen.css';
 import './studio.css';
 type Props = {
+  references?: Studio['references'];
   rows: ConnectedGrcRow[];
   links: ConnectedGrcLink[];
   org: string;
@@ -45,6 +46,7 @@ type Props = {
 };
 export default function ConnectedGrcView({
   rows,
+  references,
   links,
   org,
   actor,
@@ -220,6 +222,7 @@ export default function ConnectedGrcView({
   );
   const simulation = what ? simulateFailure(g, n.id) : undefined;
   const ctx: Studio = {
+    references,
     g,
     n,
     tr,

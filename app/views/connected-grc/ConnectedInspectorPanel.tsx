@@ -1,3 +1,4 @@
+import { ReferenceReview } from './ReferenceReview';
 import {
   relations,
   weak,
@@ -129,7 +130,10 @@ export function ConnectedInspectorPanel({
       <div className="ct-content" key={String(radar) + n.id + selected}>
         {radar ? (
           <>
-            {!gaps.length && <p>{!complete ? '—' : t('Boşluk bulunamadı.', 'No gaps found.')}</p>}
+            {!!ctx.references?.items.length && <ReferenceReview ctx={ctx} refs={ctx.references} />}
+            {!gaps.length && !ctx.references?.items.length && (
+              <p>{!complete ? '—' : t('Boşluk bulunamadı.', 'No gaps found.')}</p>
+            )}
             {gaps.map((a) => (
               <div className="ct-gap" data-kind={a.kind} key={a.kind + a.node.id}>
                 <span className="ct-status" data-tone={structural(a) ? 'danger' : 'warning'}>

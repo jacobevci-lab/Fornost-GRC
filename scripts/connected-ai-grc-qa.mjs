@@ -35,21 +35,26 @@ try{
  await openMap();
  await expect(page.locator('.cg-source-state')).toHaveAttribute('data-total','13');
  await expect(page.locator('.cg-source-state')).toHaveAttribute('data-ready','13');
- await page.locator('.cgw-filters input').fill('QA AI drift alert');
- await expect(page.locator('.cgw-records>button')).toHaveCount(1);
- await expect(page.locator('.cgw-node')).toHaveCount(3);
- await expect(page.locator('.cm-network')).toContainText('QA AI remediation');
- await page.locator('.cgw-filters input').blur();
- await page.locator('.cgw-node').filter({hasText:'QA AI assistant'}).click();
- await page.locator('.cgw-inspector').getByRole('button',{name:'Map this record',exact:true}).click();
- await expect(page.locator('.cm-node[data-root=true] b')).toHaveText('QA AI assistant');
- await expect(page.locator('.cgw-node')).toHaveCount(3);
+
+ const choose=async title=>{
+ await page.locator('.ct-top input').fill(title);
+ await expect(page.locator('.ct-top [role=option]')).toHaveCount(1);
+ await page.locator('.ct-top [role=option]').first().click();
+ await expect(page.locator('.ct-summary')).toContainText(title);
+ };
+ await choose('QA AI drift alert');
+ await page.locator('.ct-top input').blur();
+ await page.keyboard.press('3');
+ await expect(page.locator('.ct-dot')).toHaveCount(3);
+ await expect(page.locator('.ct-aside')).toContainText('QA AI remediation');
+ await choose('QA AI assistant');
+ await expect(page.locator('.ct-dot')).toHaveCount(3);
  for(const lang of ['EN','TR']){
   await page.locator('.language-switch:visible').getByRole('button',{name:lang,exact:true}).click();
   for(const theme of ['light','dark'])for(const width of [1536,390]){
    await page.evaluate(theme=>{document.documentElement.dataset.theme=theme;},theme);
    await page.setViewportSize({width,height:960});
-   assert.ok(await page.locator('.connected-grc').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+   assert.ok(await page.locator('.ct-studio').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
    await page.screenshot({path:`${out}/${lang}-${theme}-${width}.png`});
   }
  }
@@ -57,13 +62,14 @@ try{
  for(const failure of ['unavailable','malformed']){
   mode=failure;await openMap();
   await expect(page.locator('.cg-source-state')).toHaveAttribute('data-ready','12');
-  await page.locator('.connected-grc').getByRole('button',{name:/^Gaps/}).click();
+  await page.locator('.ct-kpis button').nth(2).click();
+  await page.locator('.ct-references summary').click();
   // Scope the assertion to its fixtures; unrelated persisted records can fill the first 20 references.
   await page.getByLabel('Source module',{exact:true}).selectOption('AI Yönetişimi');
   await page.getByLabel('Issue type',{exact:true}).selectOption('missing');
   await page.getByLabel('Find issue',{exact:true}).fill('QA AI');
-  await expect(page.locator('.cgw-gaps tbody tr')).toHaveCount(2);
-  await expect(page.locator('.cgw-inspector')).toContainText('QA-AIM-1');
+  await expect(page.locator('.ct-references article')).toHaveCount(2);
+  await expect(page.locator('.ct-references')).toContainText('QA-AIM-1');
  }
  mode='complete';await openMap();
  await expect(page.locator('.cg-source-state')).toHaveAttribute('data-ready','13');
@@ -71,9 +77,9 @@ try{
   await page.route('**/api/findings?view=graph*',route=>route.fulfill({json:body}));
   await openMap();
   await expect(page.locator('.cg-source-state')).toHaveAttribute('data-ready','12');
-  await expect(page.locator('.cgw-warning')).toContainText('partial');
-  await page.locator('.connected-grc').getByRole('button',{name:/^Gaps/}).click();
-  await expect(page.locator('.cgw-warning')).toBeVisible();
+  await expect(page.locator('.ct-studio [role=status]')).toContainText(/partial/i);
+  await page.locator('.ct-kpis button').nth(2).click();
+  await expect(page.locator('.ct-studio [role=status]')).toBeVisible();
   await page.unroute('**/api/findings?view=graph*');
  }
  await openMap();
@@ -93,12 +99,12 @@ try{
  await openMap();
  await expect(page.locator('.cg-source-state')).toHaveAttribute('data-ready','13');
  assert.equal(graphPages,2);
- await page.locator('.cgw-filters input').fill('QA final paginated finding');
- await expect(page.locator('.cgw-records')).toContainText('QA final paginated finding');
+ await choose('QA final paginated finding');
  await page.unroute('**/api/findings?view=graph*');
  fixtures['/api/ai/assurance-alerts'].alerts.push(...Array.from({length:35},(_,i)=>({id:`QA-GAP-${String(i).padStart(3,'0')}`,modelId:`QA-MISSING-${i}`,title:`QA gap alert ${i}`})));
  await openMap();
- await page.locator('.connected-grc').getByRole('button',{name:/^Gaps/}).click();
+ await page.locator('.ct-kpis button').nth(2).click();
+ await page.locator('.ct-references summary').click();
  const gapSearch=page.getByLabel('Find issue',{exact:true});
  await gapSearch.fill('QA gap alert');
  await page.getByLabel('Source module',{exact:true}).selectOption('AI Yönetişimi');
@@ -110,24 +116,24 @@ try{
  const exported=await fs.readFile(await exportFile.path(),'utf8');
  assert.equal(exported.split('\n').length,36);
  assert.ok(exported.includes('QA-MISSING-34'));
- assert.ok(exported.includes('"AI Yönetişimi","missing"'));
+ assert.ok(exported.includes('"missing";"";"AI Yönetişimi"'));
  await page.getByLabel('Issue type',{exact:true}).selectOption('ambiguous');
- await expect(page.locator('.cgw-gaps .cgw-empty')).toContainText('No follow-up topics match');
+ await expect(page.locator('.ct-no-refs')).toContainText('No follow-up topics match');
  await page.getByLabel('Issue type',{exact:true}).selectOption('missing');
- await expect(page.locator('.cgw-gaps tbody tr')).toHaveCount(30);
+ await expect(page.locator('.ct-references article')).toHaveCount(30);
  await page.getByRole('button',{name:'Show more',exact:true}).click();
- await expect(page.locator('.cgw-gaps tbody tr')).toHaveCount(35);
+ await expect(page.locator('.ct-references article')).toHaveCount(35);
  await gapSearch.fill('QA-GAP-034');
- await expect(page.locator('.cgw-gaps tbody tr')).toHaveCount(1);
- await expect(page.locator('.cgw-inspector')).toContainText('QA-MISSING-34');
+ await expect(page.locator('.ct-references article')).toHaveCount(1);
+ await expect(page.locator('.ct-references')).toContainText('QA-MISSING-34');
  await gapSearch.fill('QA-NO-SUCH-GAP');
- await expect(page.locator('.cgw-gaps .cgw-empty')).toContainText('No follow-up topics match');
- await expect(page.locator('.cgw-gaps .connected-assurance-ok')).toHaveCount(0);
- await page.locator('.cgw-gaps .cgw-filters').getByRole('button',{name:'Clear filters',exact:true}).click();
+ await expect(page.locator('.ct-no-refs')).toContainText('No follow-up topics match');
+ await expect(page.locator('.ct-references [data-tone=positive]')).toHaveCount(0);
+ await page.locator('.ct-ref-filters').getByRole('button',{name:'Clear filters',exact:true}).click();
  await expect(gapSearch).toHaveValue('');
  await expect(page.getByLabel('Issue type',{exact:true})).toHaveValue('all');
  await page.setViewportSize({width:390,height:844});
- assert.ok(await page.locator('.cgw-gaps').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ assert.ok(await page.locator('.ct-references').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  await page.screenshot({path:`${out}/gaps-filter-mobile.png`});
  assert.deepEqual(errors,[]);
  await fs.writeFile(`${out}/result.json`,JSON.stringify({status:'passed',fixtureTransport:true,relationships:3,layouts:8,sourceRecovery:true}));

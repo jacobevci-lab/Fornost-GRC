@@ -64,7 +64,7 @@ export function RecordSearch({ focusMap,initialQuery="", lang, modules, names, o
       </select></label>
       <small>{tr ? 'Risk, BIA, varlık, uyum, tedarikçi, kontrol, kanıt ve denetim maddelerinde arar.' : 'Searches risks, BIA, assets, compliance, vendors, controls, evidence and audit requirements.'}</small>
     </div>
-    {focusMap && /^(AST|RSK|CTL|EVD|TST|REQ|CAP|VEN|INC|AUD|POL|REG|BIA|BCP|KRI|AIG)-[0-9]+$/i.test(query.trim()) && <button type="button" className="ghost" onClick={()=>focusMap(query.trim().toUpperCase())}>{tr?'Haritada odakla':'Focus on map'} · {query.trim().toUpperCase()} ↗</button>}
+    {focusMap && /^(AST|RSK|CTL|EVD|TST|REQ|CAP|VEN|INC|AUD|POL|REG|BIA|BCP|KRI|AIG|CMP|CCR|CAS|CCF|CAR|RUN|FND|PVR|PEX|VSA|VSF|BCX|BCG|RAP|RSC|KRM|KRB|RGS|RGC|RGI|AIS|AIF|AAL)-[0-9]+$/i.test(query.trim()) && <button type="button" className="ghost" onClick={()=>focusMap(query.trim().toUpperCase())}>{tr?'Haritada odakla':'Focus on map'} · {query.trim().toUpperCase()} ↗</button>}
     <div className="command-results" ref={list} id="record-search-results" role="listbox" aria-label={tr ? 'Kayıt sonuçları' : 'Record results'} aria-busy={pending}>
       {results.map((result, i) => <button key={result.id} id={`record-search-${i}`} type="button" role="option" aria-selected={i === index} className={i === index ? 'selected' : ''}
         onMouseEnter={() => setIndex(i)} onFocus={() => setIndex(i)} onClick={() => open(result)}>

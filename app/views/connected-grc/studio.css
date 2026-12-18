@@ -407,3 +407,29 @@
   white-space: normal;
   color: var(--ws-muted);
 }
+
+.ct-studio .ct-references {
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid var(--ws-line);
+  border-radius: 8px;
+}
+.ct-studio .ct-references summary {
+  cursor: pointer;
+  color: var(--ws-brand);
+}
+.ct-studio .ct-references :is(article, .ct-ref-filters) {
+  display: grid;
+  gap: 5px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--ws-line);
+}
+.ct-studio .ct-references button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.ct-studio .ct-references .ct-candidates {
+  padding: 7px;
+  background: var(--ws-surface-2);
+}

@@ -3,6 +3,7 @@ import { types, type CanonicalNode as Node, type Graph, type Edge, type Gap } fr
 import NavIcon from '../../nav-icon';
 
 export type Studio = {
+  references?: import('./ReferenceReview').References;
   tr: boolean;
   g: Graph;
   n: Node;
