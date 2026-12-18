@@ -1,10 +1,12 @@
+import { QuickCreate } from './QuickCreate';
+import type { Change } from './useLinkHistory';
 import { useEffect, useRef, useState, useId } from 'react';
-import { withBasePath } from '../base-path';
-import { contextId, storedContextType } from '../connected-map-context';
-import { linkChoices, editableEdge, nativeMapId } from '../connected-map-links';
-import { editableConnections, connectionValues } from '../connected-grc-workbench-model';
-import { canWriteModule, type AccessSubject } from '../module-access';
-import type { ConnectedGrcLink } from '../connected-grc-model';
+import { withBasePath } from '../../base-path';
+import { contextId, storedContextType } from '../../connected-map-context';
+import { linkChoices, editableEdge, nativeMapId } from '../../connected-map-links';
+import { editableConnections, connectionValues } from '../../connected-grc-workbench-model';
+import { canWriteModule, type AccessSubject } from '../../module-access';
+import type { ConnectedGrcLink } from '../../connected-grc-model';
 import {
   types,
   relations,
@@ -17,7 +19,7 @@ import {
   type Graph,
   type Edge,
   type Gap,
-} from './engine';
+} from '../../grcGraphLayout';
 
 export function EntityCombobox({
   nodes,
@@ -139,7 +141,7 @@ function binding(from: Node, to: Node, relation: Relation, actor: Actor) {
   if (relation === 'impacts') return choices.find((c) => c.field === 'context-affects');
 }
 
-export function Editor({
+export function LinkRecordModal({
   edit,
   g,
   actor,
@@ -147,6 +149,7 @@ export function Editor({
   tr,
   close,
   saved,
+  sources,
 }: {
   edit: Edit;
   g: Graph;
@@ -154,7 +157,8 @@ export function Editor({
   links: ConnectedGrcLink[];
   tr: boolean;
   close: () => void;
-  saved: (node: Node) => Promise<void>;
+  sources: Node['row'][];
+  saved: (node: Node, change?: Change) => Promise<void>;
 }) {
   const { node, gap, edge } = edit,
     dialog = useRef<HTMLDialogElement>(null),
@@ -164,6 +168,7 @@ export function Editor({
     el?.showModal();
     return () => el?.close();
   }, []);
+  const [create, tab] = useState(false);
   const [from, source] = useState(node),
     [to, target] = useState<Node>(),
     [filter, narrow] = useState<Entity | ''>(gap?.target || ''),
@@ -229,8 +234,8 @@ export function Editor({
         body: JSON.stringify(body),
         signal: AbortSignal.timeout(20000),
       });
-      if (r.ok) {
-        await saved(from);
+      if (r.ok && (await r.json()).ok) {
+        await saved(from, body);
         return;
       }
       error(
@@ -259,100 +264,121 @@ export function Editor({
         if (!busy) close();
       }}
     >
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void commit();
-        }}
-      >
-        <strong>{label}</strong>
-        {edge ? (
-          <p>
-            {edge.from.code} → {relations[edge.relation][tr ? 0 : 1]} → {edge.to.code}
-          </p>
-        ) : (
-          <>
-            <EntityCombobox
-              tr={tr}
-              label={tr ? 'Kaynak Kayıt *' : 'Source record *'}
-              value={from}
-              nodes={g.nodes.filter((n) => canWriteModule(actor, n.moduleId))}
-              choose={(n) => {
-                source(n);
-                select(undefined);
-                target(undefined);
-              }}
-            />
-            <label>
-              {tr ? 'Hedef türü' : 'Target type'}
-              <select
-                value={filter}
-                disabled={
-                  gap?.kind === 'missing_control' ||
-                  gap?.kind === 'missing_evidence' ||
-                  gap?.kind === 'untested_control'
-                }
-                onChange={(e) => {
-                  narrow(e.target.value as Entity | '');
-                  target(undefined);
-                  select(undefined);
-                }}
-              >
-                <option value="">{tr ? 'Tümü' : 'All'}</option>
-                {entities.map((k) => (
-                  <option key={k} value={k}>
-                    {types[k][tr ? 1 : 2]}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              {tr ? 'İlişki Türü' : 'Relationship type'}
-              <select value={relation} onChange={(e) => select(e.target.value as Relation)}>
-                {[preferred, ...(Object.keys(relations) as Relation[]).filter((k) => k !== preferred)].map((k) => (
-                  <option
-                    key={k}
-                    value={k}
-                    disabled={k !== preferred && k !== 'impacts' && (!!to || !compatible.has(k))}
-                  >
-                    {relations[k][tr ? 0 : 1]}
-                    {k === preferred ? (tr ? ' · Önerilen' : ' · Suggested') : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <EntityCombobox
-              tr={tr}
-              label={tr ? 'Hedef Kanonik Kayıt *' : 'Target canonical record *'}
-              value={to}
-              nodes={targets}
-              choose={target}
-            />
-            {!targets.length && (
-              <p role="status">
-                {tr ? 'Bu türde erişilebilir hedef yok.' : 'There are no accessible targets of this type.'}
-              </p>
-            )}
-            {duplicate && <p role="alert">{tr ? 'Bu ilişki zaten var.' : 'This link already exists.'}</p>}
-            {choice?.field.startsWith('context-') && (
-              <small>{tr ? 'Harita ilişkisi olarak kaydedilir.' : 'Saved as a map relationship.'}</small>
-            )}
-          </>
-        )}
-        {message && <p role="alert">{message}</p>}
-        <div className="ct-row">
-          <button type="button" disabled={busy} onClick={close}>
-            {tr ? 'İptal' : 'Cancel'}
+      {!edge && (
+        <div className="ct-row ct-tabs">
+          <button disabled={busy} aria-pressed={!create} onClick={() => tab(false)}>
+            {tr ? 'Mevcut Kayıt Bağla' : 'Link existing record'}
           </button>
-          <button
-            type="submit"
-            className="ct-primary"
-            disabled={busy || locked || (edge ? !field : !choice || duplicate)}
-          >
-            {edge ? label : tr ? 'Kaydet' : 'Save'}
+          <button disabled={busy} aria-pressed={create} onClick={() => tab(true)}>
+            {tr ? 'Yeni Kayıt Oluştur ve Bağla' : 'Create and link new record'}
           </button>
         </div>
-      </form>
+      )}
+      {create ? (
+        <QuickCreate {...{ from, filter, actor, tr, sources, saved, busy, wait, close }} />
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void commit();
+          }}
+        >
+          <strong>{label}</strong>
+          {edge ? (
+            <p>
+              {edge.from.code} → {relations[edge.relation][tr ? 0 : 1]} → {edge.to.code}
+            </p>
+          ) : (
+            <>
+              <EntityCombobox
+                tr={tr}
+                label={tr ? 'Kaynak Kayıt *' : 'Source record *'}
+                value={from}
+                nodes={g.nodes.filter(
+                  (n) => (!gap || n.entityType === node.entityType) && canWriteModule(actor, n.moduleId),
+                )}
+                choose={(n) => {
+                  source(n);
+                  select(undefined);
+                  target(undefined);
+                }}
+              />
+              <label>
+                {tr ? 'Hedef türü' : 'Target type'}
+                <select
+                  value={filter}
+                  disabled={
+                    gap?.kind === 'missing_control' ||
+                    gap?.kind === 'missing_evidence' ||
+                    gap?.kind === 'untested_control'
+                  }
+                  onChange={(e) => {
+                    narrow(e.target.value as Entity | '');
+                    target(undefined);
+                    select(undefined);
+                  }}
+                >
+                  <option value="">{tr ? 'Tümü' : 'All'}</option>
+                  {entities.map((k) => (
+                    <option key={k} value={k}>
+                      {types[k][tr ? 1 : 2]}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                {tr ? 'İlişki Türü' : 'Relationship type'}
+                <select value={relation} onChange={(e) => select(e.target.value as Relation)}>
+                  {[preferred, ...(Object.keys(relations) as Relation[]).filter((k) => k !== preferred)].map(
+                    (k) => (
+                      <option
+                        key={k}
+                        value={k}
+                        disabled={k !== preferred && k !== 'impacts' && (!!to || !compatible.has(k))}
+                      >
+                        {relations[k][tr ? 0 : 1]}
+                        {k === preferred ? (tr ? ' · Önerilen' : ' · Suggested') : ''}
+                      </option>
+                    ),
+                  )}
+                </select>
+              </label>
+              <EntityCombobox
+                tr={tr}
+                label={tr ? 'Hedef Kanonik Kayıt *' : 'Target canonical record *'}
+                value={to}
+                nodes={targets}
+                choose={(n) => {
+                  target(n);
+                  if (!selected || selected !== 'impacts') select(undefined);
+                }}
+              />
+              {!targets.length && (
+                <p role="status">
+                  {tr ? 'Bu türde erişilebilir hedef yok.' : 'There are no accessible targets of this type.'}
+                </p>
+              )}
+              {duplicate && <p role="alert">{tr ? 'Bu ilişki zaten var.' : 'This link already exists.'}</p>}
+              {choice?.field.startsWith('context-') && (
+                <small>{tr ? 'Harita ilişkisi olarak kaydedilir.' : 'Saved as a map relationship.'}</small>
+              )}
+            </>
+          )}
+          {message && <p role="alert">{message}</p>}
+          <div className="ct-row">
+            <button type="button" disabled={busy} onClick={close}>
+              {tr ? 'İptal' : 'Cancel'}
+            </button>
+            <button
+              type="submit"
+              className="ct-primary"
+              disabled={busy || locked || (edge ? !field : !choice || duplicate)}
+            >
+              {edge ? label : tr ? 'Kaydet' : 'Save'}
+            </button>
+          </div>
+        </form>
+      )}
     </dialog>
   );
 }

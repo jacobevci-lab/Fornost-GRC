@@ -1,0 +1,435 @@
+.ct-studio {
+  --ct-grid:
+    radial-gradient(circle, var(--ws-line) 0.85px, transparent 1px) 0 0/16px 16px, var(--ws-surface-2);
+}
+.ct-studio
+  :is(.ct-top, .ct-filters, .ct-tabs, .ct-tools, .ct-dialog, .ct-clusters)
+  :is(button, select, input:not([type='checkbox'], [type='radio'])) {
+  min-height: 28px;
+  height: 28px;
+  padding: 3px 8px;
+}
+.ct-studio input:is([type='checkbox'], [type='radio']) {
+  width: 15px !important;
+  height: 15px !important;
+  min-height: 15px !important;
+  padding: 0 !important;
+}
+
+.ct-studio .ct-kpis button {
+  position: relative;
+  align-content: start;
+  gap: 4px;
+}
+.ct-studio .ct-kpis button b {
+  padding-right: 14px;
+  white-space: normal;
+  text-align: left;
+}
+.ct-studio .ct-kpis i {
+  position: absolute;
+  right: 10px;
+  top: 9px;
+  color: var(--ws-brand);
+  font-style: normal;
+}
+
+.ct-studio .ct-kpis [data-tone='info'] strong {
+  color: var(--ws-brand);
+}
+.ct-studio .ct-rule {
+  padding: 6px 10px;
+}
+.ct-studio .ct-grid {
+  min-height: max(600px, calc(100vh - 280px));
+}
+.ct-studio .ct-left {
+  min-height: max(600px, calc(100vh - 280px));
+  container-type: inline-size;
+}
+.ct-studio .ct-left > :is(.ct-tabs, .ct-tools, .ct-legend, .ct-clusters) {
+  padding: 7px 9px;
+  gap: 5px;
+}
+.ct-studio .ct-left > .ct-tabs {
+  background: var(--ws-surface-2);
+}
+.ct-studio .ct-left > .ct-tabs button {
+  flex: 1 0 auto;
+  text-align: center;
+  border-color: transparent;
+  background: transparent;
+  min-width: 0;
+  max-width: 100%;
+}
+.ct-studio .ct-left > .ct-tabs button[aria-pressed='true'] {
+  background: var(--ws-surface);
+  border-color: var(--ws-line-strong);
+  box-shadow: inset 0 -2px var(--ws-brand);
+}
+.ct-studio .ct-tools select {
+  width: auto;
+  max-width: 145px;
+  cursor: pointer;
+}
+.ct-studio .ct-aside .ct-tabs button,
+.ct-studio .ct-dialog .ct-tabs button {
+  height: auto;
+  white-space: normal;
+}
+.ct-studio .ct-aside .ct-content {
+  flex: 1 1 0;
+  max-height: none;
+  min-height: 390px;
+}
+.ct-studio .ct-dialog form {
+  display: grid;
+  gap: 10px;
+  overflow: auto;
+  max-height: 76vh;
+}
+.ct-studio .ct-dialog .ct-combo [role='listbox'] {
+  max-height: 150px;
+}
+.ct-studio .ct-dialog [role='option'],
+.ct-studio .ct-top [role='option'] {
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.ct-studio .ct-filters > .ct-scroll:last-child {
+  flex-wrap: nowrap;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.ct-studio .ct-world,
+.ct-studio :is(.ct-matrix, .ct-radar, .ct-spine) {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 350px;
+  min-width: 0;
+  overflow: auto;
+  background: var(--ct-grid);
+}
+.ct-studio .ct-viewport {
+  position: absolute;
+  inset: 0;
+  background: var(--ct-grid);
+  min-height: 0;
+}
+.ct-studio .ct-mini {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 104px;
+  height: 65px;
+  padding: 4px;
+  overflow: hidden;
+  opacity: 0.92;
+}
+.ct-studio .ct-mini svg {
+  width: 100%;
+  height: 100%;
+}
+.ct-studio .ct-lane {
+  width: 224px;
+}
+
+.ct-studio .ct-card b {
+  white-space: normal;
+  max-width: 100%;
+}
+.ct-studio .ct-card .ct-main .ct-status {
+  align-self: center;
+}
+.ct-studio [data-lod='mid'] .ct-main b {
+  -webkit-line-clamp: 1;
+}
+.ct-studio [data-lod='mid'] .ct-main {
+  grid-template-rows: 20px 18px 20px;
+}
+.ct-studio [data-lod='far'] .ct-main {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 7px;
+}
+.ct-studio [data-lod='far'] .ct-main :is(b, small, svg) {
+  display: none;
+}
+
+.ct-studio .ct-legend {
+  gap: 14px;
+  color: var(--ws-muted);
+}
+.ct-studio .ct-legend span:first-child:before {
+  border-color: var(--ws-brand);
+}
+.ct-studio .ct-legend span:nth-child(3):before {
+  border-top-style: dotted;
+}
+.ct-studio .ct-simulation {
+  background: color-mix(in srgb, var(--ws-warning) 12%, var(--ws-surface));
+  color: var(--ws-warning);
+  padding: 7px 12px;
+}
+.ct-studio [data-affected='true'] {
+  border-color: var(--ws-danger);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--ws-danger) 60%, transparent),
+    0 0 16px color-mix(in srgb, var(--ws-danger) 20%, transparent);
+}
+.ct-studio .ct-spine {
+  display: flex;
+  flex-direction: column;
+}
+.ct-studio .ct-satellites {
+  padding: 12px;
+  max-height: 112px;
+  overflow: auto;
+}
+.ct-studio .ct-track {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-height: 160px;
+  overflow: auto;
+  padding: 10px;
+}
+.ct-studio .ct-axis {
+  display: flex;
+  margin: auto;
+  align-items: center;
+  flex: none;
+  gap: 0;
+}
+.ct-studio .ct-step {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+.ct-studio .ct-step .ct-card {
+  position: relative;
+  width: clamp(136px, 20cqw, 204px);
+  height: 100px;
+}
+.ct-studio .ct-step .ct-card small {
+  display: none;
+}
+.ct-studio .ct-step .ct-arrow,
+.ct-studio .ct-step .ct-dots {
+  position: relative;
+  width: clamp(34px, 5cqw, 68px);
+  color: var(--ws-brand);
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: center;
+}
+.ct-studio .ct-arrow small {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 38px);
+  transform: translateX(-50%);
+  padding: 3px 6px;
+  white-space: nowrap;
+  display: none;
+  background: var(--ws-surface);
+  border: 1px solid var(--ws-line);
+  border-radius: 5px;
+}
+.ct-studio .ct-arrow:is(:hover, :focus-visible, [data-show='true']) small {
+  display: block;
+}
+.ct-studio .ct-stack {
+  display: grid;
+  gap: 6px;
+}
+.ct-studio .ct-spine .ct-ghost {
+  position: static;
+  width: clamp(128px, 18cqw, 184px);
+  padding: 8px;
+}
+.ct-studio .ct-extra {
+  padding: 6px 12px;
+  justify-content: flex-end;
+}
+.ct-studio .ct-trays {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: start;
+  padding: 10px;
+}
+.ct-studio .ct-trays details {
+  flex: 1 1 140px;
+  padding: 9px;
+  border: 1px solid var(--ws-line);
+  border-radius: 7px;
+  background: var(--ws-surface);
+}
+.ct-studio .ct-trays details[open] {
+  flex-basis: 100%;
+}
+.ct-studio .ct-trays summary {
+  cursor: pointer;
+}
+.ct-studio .ct-trays details div {
+  max-height: 130px;
+  overflow: auto;
+  padding-top: 8px;
+}
+.ct-studio .ct-orbits {
+  position: relative;
+  margin: auto;
+}
+.ct-studio .ct-orbit {
+  border-radius: 50%;
+  position: absolute;
+  border: 1px dashed var(--ws-line-strong);
+  text-align: center;
+  color: var(--ws-muted);
+}
+.ct-studio .ct-orbit small {
+  background: var(--ws-surface);
+  padding: 1px 5px;
+}
+.ct-studio .ct-dot {
+  position: absolute;
+  width: 90px;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  padding: 4px;
+}
+.ct-studio .ct-dot small {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: inherit;
+}
+.ct-studio .ct-matrix {
+  background: var(--ws-surface);
+}
+.ct-studio .ct-matrix table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 610px;
+}
+.ct-studio .ct-matrix :is(th, td) {
+  white-space: normal;
+  border-bottom: 1px solid var(--ws-line);
+  padding: 7px;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+.ct-studio .ct-matrix th {
+  position: sticky;
+  top: 0;
+  background: var(--ws-surface-2);
+  color: var(--ws-ink);
+  z-index: 1;
+}
+.ct-studio .ct-matrix td[data-tone='positive'] {
+  color: var(--ws-positive);
+}
+.ct-studio .ct-matrix button {
+  margin: 2px;
+  padding: 4px 6px;
+}
+.ct-studio .ct-missing {
+  border: 1px dashed var(--ws-danger);
+  color: var(--ws-danger);
+}
+@media (max-width: 1279px) {
+  .ct-studio .ct-aside .ct-content {
+    max-height: 65vh;
+    flex-basis: auto;
+  }
+}
+@media (max-width: 720px) {
+  .ct-studio .ct-left > .ct-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ct-studio .ct-left > .ct-tabs button {
+    white-space: normal;
+    height: auto;
+    min-height: 35px;
+    padding: 3px;
+  }
+  .ct-studio .ct-top > .ct-combo {
+    width: 100%;
+  }
+  .ct-studio .ct-kpis button {
+    padding: 9px;
+  }
+  .ct-studio .ct-kpis button b {
+    overflow-wrap: anywhere;
+  }
+  .ct-studio .ct-filters .ct-scroll {
+    width: 100%;
+  }
+  .ct-studio .ct-filters > .ct-scroll:first-child {
+    white-space: normal;
+  }
+  .ct-studio .ct-left {
+    min-height: 710px;
+  }
+  .ct-studio .ct-trays details {
+    flex-basis: 115px;
+  }
+}
+
+.ct-studio .ct-diff {
+  position: relative;
+}
+.ct-studio .ct-diff small {
+  display: none;
+  position: absolute;
+  top: 100%;
+  right: 0;
+  width: 165px;
+  z-index: 3;
+  background: var(--ws-surface);
+  color: var(--ws-ink);
+  border: 1px solid var(--ws-line);
+  border-radius: 6px;
+  padding: 7px;
+}
+.ct-studio .ct-diff:is(:focus, :hover) small {
+  display: block;
+}
+.ct-studio .ct-matrix caption {
+  text-align: left;
+  padding: 10px;
+  white-space: normal;
+  color: var(--ws-muted);
+}
+
+.ct-studio .ct-references {
+  margin-bottom: 10px;
+  padding: 8px;
+  border: 1px solid var(--ws-line);
+  border-radius: 8px;
+}
+.ct-studio .ct-references summary {
+  cursor: pointer;
+  color: var(--ws-brand);
+}
+.ct-studio .ct-references :is(article, .ct-ref-filters) {
+  display: grid;
+  gap: 5px;
+  padding-block: 8px;
+  border-bottom: 1px solid var(--ws-line);
+}
+.ct-studio .ct-references button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.ct-studio .ct-references .ct-candidates {
+  padding: 7px;
+  background: var(--ws-surface-2);
+}

@@ -99,14 +99,14 @@ test('ghost lanes, fixed positions, routing and partial-source suppression', () 
   assert.equal(f.boxes.get('missing_control:risk2')?.height, 68);
   assert.equal(topology(g, 'risk2', false, false).boxes.size, 1);
   const t = topology(g, 'risk2', true, true);
-  assert.equal(t.width, 1388);
+  assert.equal(t.width, 1508);
   assert.equal(t.boxes.size, 7);
   const a = t.boxes.get('risk2')!,
     b = t.boxes.get('control1')!;
   assert.equal(a.y, 50);
-  assert.equal(t.boxes.get('risk1')?.y, 150);
-  assert.equal(curve(a, b).d, 'M492 91 C545.76 91 550.24 91 604 91');
-  assert.equal(curve(b, a).d, 'M694 132 C694 168.9 402 13.100000000000001 402 50');
+  assert.equal(t.boxes.get('risk1')?.y, 160);
+  assert.equal(curve(a, b).d, 'M540 96 C593.76 96 598.24 96 652 96');
+  assert.equal(curve(b, a).d, 'M652 96 C596 96 596 96 540 96');
 });
 test('bounded cycle-free audit paths and no dangling, duplicate or self edges', () => {
   const nodes = canonicalNodes(
@@ -195,15 +195,15 @@ test('Fit responds independently to height and width and the canvas distributes 
   assert.ok(big.boxes.get('risk2')!.y > 150);
   assert.ok(big.boxes.get('risk3')!.y > big.boxes.get('risk2')!.y + 100);
   for (const b of big.boxes.values()) assert.ok(b.y + b.height <= big.height - 24);
-  assert.equal(t.boxes.get('risk2')!.y, 150);
+  assert.equal(t.boxes.get('risk2')!.y, 160);
 });
 
 test('direct labels leave the horizontal stroke visible and skip intermediate cards', () => {
   const a = { x: 20, y: 50, height: 82 };
-  const mid = { ...a, x: 312 };
-  const b = { ...a, x: 604, y: 150 };
+  const mid = { ...a, x: 336 };
+  const b = { ...a, x: 652, y: 150 };
   assert.ok(curve(a, mid).y + 10 < a.y + a.height / 2);
   const long = curve(a, b);
-  assert.ok(long.x - 51 > mid.x + 180 && long.x + 51 < b.x);
+  assert.ok(long.x - 51 > mid.x + 204 && long.x + 51 < b.x);
   assert.ok(long.y > a.y + 41 && long.y < b.y + 41);
 });

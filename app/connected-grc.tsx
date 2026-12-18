@@ -126,7 +126,7 @@ export default function ConnectedGrc({rows,lang,go,includeAi=false,actor,refresh
   if(workItemId!==null)return <section className="cm-work-page"><button type="button" onClick={()=>setWorkItemId(null)}>{tr?"← Güvence ve Kanıt Kapsamı":"← Assurance and evidence coverage"}</button>
     <ContinuousAssuranceWorkQueue key={workItemId?`work:${workItemId}`:"queue"} workItemId={workItemId} onClearFocus={()=>setWorkItemId("")} lang={lang} onOpenAutomation={()=>go("Kanıt Otomasyonu")}/></section>;
   return <section aria-label={tr?"BAĞLANTILI GRC":"CONNECTED GRC"}>
-    {view!=="assurance"&&<TopologyScreen key={org+":"+view} initialRadar={view==="gaps"} org={org} rows={records} links={topologyLinks} tr={tr} actor={actor} complete={sourcesComplete&&(!readMappings||!!programs.data)} loading={mapLoading} focusId={selectedId} setFocus={setSelectedId} openRecord={openRecord} refresh={refreshAll}/>}
+    {view!=="assurance"&&<TopologyScreen references={{items:unresolved,ready:sourceState.ready,total:sourceState.total}} key={org+":"+view} initialRadar={view==="gaps"} org={org} rows={records} links={topologyLinks} tr={tr} actor={actor} complete={sourcesComplete&&(!readMappings||!!programs.data)} loading={mapLoading} focusId={selectedId} setFocus={setSelectedId} openRecord={openRecord} refresh={refreshAll}/>}
     <div className="ct-root ct-footer"><div className="ct-row">
       <button onClick={()=>setView(view==="assurance"?"explore":"assurance")}>{view==="assurance"?(tr?"← Bağlantılı GRC":"← Connected GRC"):(tr?"Sürekli Güvence":"Continuous assurance")}</button>
       <button disabled={mapLoading} onClick={()=>void refreshAll()}>{tr?"Yenile":"Refresh"}</button>
