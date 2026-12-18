@@ -220,7 +220,10 @@ try {
           await expect(loc('.ct-filters select')).toHaveValue('');
           await loc('.ct-filters button').first().click();
           await expect(loc('.ct-stage g[data-direct=true] text')).toHaveCount(2);
-          await expect(loc('.ct-stage g[data-direct=false]').first()).toHaveAttribute('opacity', '0.42');
+          await expect(loc('.ct-stage g[data-direct=false]:not(.ct-label)').first()).toHaveAttribute(
+            'opacity',
+            '0.18',
+          );
           await expect(loc('.ct-card .ct-main svg').first()).toBeVisible();
           if (scope) await expect(loc('.ct-lane')).toHaveCount(5);
           await expect
@@ -243,6 +246,63 @@ try {
               }),
             )
             .toBe(true);
+          await expect(loc('.ct-stage g[data-direct=false] text')).toHaveCount(0);
+          await expect(loc('.ct-filters .ct-code[title]')).toHaveCount(0);
+          const verifyGeometry = async () => {
+            const errors = await loc('.ct-stage').evaluate((stage) => {
+              const errors = [];
+              const bounds = stage.getBoundingClientRect();
+              const z = bounds.width / parseFloat(stage.style.width);
+              const cards = [...stage.querySelectorAll('.ct-card,.ct-ghost')].map((c) => c.getBoundingClientRect());
+              const labels = [...stage.querySelectorAll('.ct-label')].map((c) => c.getBoundingClientRect());
+              const overlaps = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+              if (cards.some((c) => (bounds.bottom - c.bottom) / z < 43.9)) errors.push('bottom padding');
+              if (
+                labels.some(
+                  (l, i) => cards.some((c) => overlaps(l, c)) || labels.slice(i + 1).some((b) => overlaps(l, b)),
+                )
+              )
+                errors.push('label overlap');
+              for (const el of stage.querySelectorAll('.ct-card')) {
+                if (el.offsetWidth !== 204 || el.offsetHeight !== 92) errors.push('card dimensions');
+                const title = el.querySelector('.ct-main b');
+                if (
+                  (title.getBoundingClientRect().top - title.previousElementSibling.getBoundingClientRect().bottom) /
+                    z <
+                  5.9
+                )
+                  errors.push('title gap');
+              }
+              for (const path of stage.querySelectorAll(':scope > svg path')) {
+                const rect = path.getBBox();
+                if (rect.y < 48 || rect.y + rect.height > parseFloat(stage.style.height)) errors.push('path bounds');
+              }
+              for (const group of stage.querySelectorAll('g[data-direct]:not(.ct-label)')) {
+                const active = group.dataset.direct === 'true';
+                if (
+                  group.getAttribute('opacity') !== (active ? '1' : '0.18') ||
+                  group.querySelector('path[pointer-events=none]').getAttribute('stroke-width') !==
+                    (active ? '1.8' : '1')
+                )
+                  errors.push('stroke');
+              }
+              return errors;
+            });
+            assert.deepEqual(errors, []);
+          };
+          await verifyGeometry();
+          const indirect = loc('.ct-stage g[data-direct=false] path[role=button]').first();
+          await indirect.focus();
+          await expect(loc('.ct-stage .ct-label[data-direct=false]')).toHaveCount(1);
+          await indirect.blur();
+          await expect(loc('.ct-stage .ct-label[data-direct=false]')).toHaveCount(0);
+          await loc('.ct-card[data-entity=control]').first().hover();
+          await expect(loc('.ct-stage g[data-direct=false] text')).toHaveCount(0);
+          await expect(loc('.ct-stage g[data-direct=true] path[role=button]').first()).toHaveAttribute(
+            'aria-label',
+            /CTL-/,
+          );
+          await page.mouse.move(5, 5);
           const rows = await loc('.ct-card').evaluateAll((cards) =>
             cards.map((el) => ({
               code: el.querySelector('.ct-id').textContent,

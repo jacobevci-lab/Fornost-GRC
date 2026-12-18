@@ -178,8 +178,15 @@ export default function TopologyScreen({
       'info',
     ],
   ] as const;
-  const code = (a: Node) => (
-    <button className="ct-code" title={a.title} key={a.id} aria-pressed={a.id === n.id} onClick={() => focus(a)}>
+  const code = (a: Node, quick = false) => (
+    <button
+      className="ct-code"
+      title={quick ? undefined : a.title}
+      aria-label={quick ? a.code + ' · ' + a.title : undefined}
+      key={a.id}
+      aria-pressed={a.id === n.id}
+      onClick={() => focus(a)}
+    >
       <span className="ct-id font-mono">{a.code}</span>
     </button>
   );
@@ -328,7 +335,7 @@ export default function TopologyScreen({
           </select>
         </div>
         <div className="ct-scroll">
-          {filtered.slice(0, 7).map(code)}
+          {filtered.slice(0, 7).map((a) => code(a, true))}
           {!filtered.length && <small>{t('Kayıt yok', 'No records')}</small>}
         </div>
       </div>
@@ -362,7 +369,6 @@ export default function TopologyScreen({
           {tab === 0 ? (
             <Canvas
               {...{ tr, g, n, complete, scope, setScope, focus, open, solve, can }}
-              selected={edge}
               select={(e) => {
                 select(e.id);
                 panel(false);
@@ -487,7 +493,7 @@ export default function TopologyScreen({
                   ))}
                 </div>
                 <h3>{t('Etkilenen Uyumluluk Maddeleri', 'Affected compliance clauses')}</h3>
-                <div className="ct-row">{reqs.length ? reqs.map(code) : '—'}</div>
+                <div className="ct-row">{reqs.length ? reqs.map((a) => code(a)) : '—'}</div>
                 <div className="ct-row">
                   <h3>{t('Doğrudan İlişkiler', 'Direct links')}</h3>
                   {canLinkRecords && <button onClick={() => modal({ node: n })}>{link}</button>}

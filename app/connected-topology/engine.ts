@@ -12,7 +12,7 @@ export const types = {
   test: ['TST', 'Testler', 'Tests', 'Kanıt Otomasyonu', 3],
   finding_capa: ['CAP', 'CAPA', 'CAPA', 'Bulgular ve CAPA', 4],
   vendor: ['VEN', 'Tedarikçiler', 'Vendors', 'Tedarikçiler', 0],
-  incident: ['INC', 'Olaylar', 'Incidents', 'Güvenlik Olayları', 4],
+  incident: ['INC', 'Olaylar', 'Incidents', 'Güvenlik Olayları', 0],
   audit: ['AUD', 'Denetimler', 'Audits', 'Denetim Yönetimi', 4],
   policy: ['POL', 'Politikalar', 'Policies', 'Politika Merkezi', 1],
   regulatory_change: ['REG', 'Mevzuat', 'Regulations', 'Regülasyon Merkezi', 0],
@@ -358,11 +358,12 @@ export function paths(g: Graph, id: string) {
     state: path.length === 1 || path.some((n) => missing.has(n.id)) ? 'broken' : path.some(weak) ? 'weak' : 'ok',
   }));
 }
-export const NODE_WIDTH = 180,
-  NODE_HEIGHT = 82,
+export const NODE_WIDTH = 204,
+  NODE_HEIGHT = 92,
   GHOST_HEIGHT = 68,
   COLUMN_GAP = 112,
-  ROW_GAP = 18;
+  ROW_GAP = 18,
+  PADDING_BOTTOM = 44;
 export type Box = { x: number; y: number; height: number; node?: CanonicalNode; gap?: Gap };
 const lane = (n: CanonicalNode) => types[n.entityType][4];
 const byCode = (a: CanonicalNode, b: CanonicalNode) => a.code.localeCompare(b.code) || a.id.localeCompare(b.id);
@@ -466,7 +467,7 @@ export function topology(g: Graph, id: string, scope: boolean, complete: boolean
       boxes.set(gap.kind + ':' + gap.node.id, { x, y, column: i, row: row++, height: GHOST_HEIGHT, gap });
       y += GHOST_HEIGHT + ROW_GAP;
     }
-    contentHeight = Math.max(contentHeight, y - ROW_GAP + 24);
+    contentHeight = Math.max(contentHeight, y - ROW_GAP + PADDING_BOTTOM);
     rowCount = Math.max(rowCount, row);
   });
   return {
@@ -505,36 +506,118 @@ export function spread(t: Topology, viewport: Size, z: number) {
   }
   return { ...t, width, height, left, step, boxes };
 }
-export function curve(a: Box, b: Box, step = NODE_WIDTH + COLUMN_GAP) {
-  const f = a.x < b.x,
-    x = a.x + (f ? 180 : 90),
-    y = a.y + (f ? a.height / 2 : a.height),
-    u = b.x + (f ? 0 : 90),
-    v = b.y + (f ? b.height / 2 : 0);
-  const dx = f ? Math.abs(u - x) * 0.48 : 0,
-    dy = f ? 0 : Math.max(36, Math.abs(v - y) * 0.45);
-  // On a multi-lane link the midpoint can be under an intervening card.
-  // Place its label in the last gutter, following the Bézier back from the target.
-  let labelX = (x + u) / 2,
-    labelY = (y + v) / 2;
-  if (f && b.x - a.x > step + 1) {
-    const inset = (step - NODE_WIDTH) / 2;
-    labelX = u - inset;
-    let lo = 0,
-      hi = 0.5;
-    for (let i = 0; i < 12; i++) {
-      const t = (lo + hi) / 2;
-      const distance = 3 * t * (1 - t) * (1 - 2 * t) * dx + t * t * (3 - 2 * t) * (u - x);
-      if (distance < inset) lo = t;
-      else hi = t;
-    }
-    labelY = v + (y - v) * hi * hi * (3 - 2 * hi);
+// The gaps between columns are reserved for bends and labels. Keep the centre
+// of each label there even on links that pass behind several intervening lanes.
+type Route = { d: string; x: number; y: number };
+export function curve(a: Box, b: Box, step = NODE_WIDTH + COLUMN_GAP, width = Infinity, under?: number): Route {
+  const y = Math.max(48, a.y + a.height / 2);
+  const v = Math.max(48, b.y + b.height / 2);
+  const gap = (step - NODE_WIDTH) / 2;
+  if (a.x === b.x) {
+    // Use the inside gutter for the rightmost column, including upward links.
+    const side = a.x + NODE_WIDTH + gap + 52 <= width ? 1 : -1;
+    const x = a.x + (side === 1 ? NODE_WIDTH : 0);
+    const turn = x + side * gap;
+    const bend = Math.sign(v - y) * Math.min(28, Math.abs(v - y) / 2);
+    return {
+      d: `M${x} ${y} Q${turn} ${y} ${turn} ${y + bend} V${v - bend} Q${turn} ${v} ${x} ${v}`,
+      x: turn,
+      y: (y + v) / 2,
+    };
   }
+  const dir = a.x < b.x ? 1 : -1;
+  const x = a.x + (dir > 0 ? NODE_WIDTH : 0);
+  const u = b.x + (dir < 0 ? NODE_WIDTH : 0);
+  const span = Math.round(Math.abs(b.x - a.x) / step);
+  if (span <= 1) {
+    const dx = (u - x) * 0.48;
+    return {
+      d: `M${x} ${y} C${x + dx} ${y} ${u - dx} ${v} ${u} ${v}`,
+      x: (x + u) / 2,
+      y: (y + v) / 2 - (Math.abs(y - v) < 24 ? 15 : 0),
+    };
+  }
+  // Drop into a clear horizontal channel below both endpoints. Rounded turns
+  // stay inside the two gutters, never crossing cards in the skipped lanes.
+  const bottom = under ?? Math.max(a.y + a.height, b.y + b.height) + ROW_GAP / 2;
+  const start = x + dir * gap,
+    end = u - dir * gap;
+  const r = Math.min(26, (bottom - y) / 2, (bottom - v) / 2);
   return {
-    d: 'M' + x + ' ' + y + ' C' + (x + dx) + ' ' + (y + dy) + ' ' + (u - dx) + ' ' + (v - dy) + ' ' + u + ' ' + v,
-    x: labelX,
-    y: labelY - (f && Math.abs(y - v) < 24 ? 15 : 0),
+    d: `M${x} ${y} Q${start} ${y} ${start} ${y + r} V${bottom - r} Q${start} ${bottom} ${start + dir * r} ${bottom} H${end - dir * r} Q${end} ${bottom} ${end} ${bottom - r} V${v + r} Q${end} ${v} ${u} ${v}`,
+    x: start + dir * step * Math.floor(span / 2),
+    y: bottom,
   };
+}
+
+export function routeEdges(t: ReturnType<typeof spread>) {
+  // Index occupied rows once per pair of lanes. A ghost may be shorter than
+  // a record, so do not assume that row boundaries match across the graph.
+  const blocked = new Map<string, number[][]>();
+  return t.edges.map((edge) => {
+    const a = t.boxes.get(edge.from.id)!,
+      b = t.boxes.get(edge.to.id)!;
+    let under: number | undefined;
+    if (Math.abs(a.x - b.x) > t.step + 1) {
+      const left = Math.min(a.x, b.x),
+        right = Math.max(a.x, b.x);
+      const key = left + ':' + right;
+      let bands = blocked.get(key);
+      if (!bands) {
+        bands = [];
+        const boxes = [...t.boxes.values()].filter((c) => c.x > left && c.x < right).sort((a, b) => a.y - b.y);
+        for (const c of boxes) {
+          const prev = bands.at(-1);
+          if (prev && c.y - 6 <= prev[1]) prev[1] = Math.max(prev[1], c.y + c.height + 6);
+          else bands.push([c.y - 6, c.y + c.height + 6]);
+        }
+        blocked.set(key, bands);
+      }
+      under = Math.max(a.y + a.height, b.y + b.height) + ROW_GAP / 2;
+      let lo = 0,
+        hi = bands.length;
+      while (lo < hi) {
+        const m = (lo + hi) >>> 1;
+        if (bands[m][1] < under) lo = m + 1;
+        else hi = m;
+      }
+      if (bands[lo] && bands[lo][0] < under) under = bands[lo][1];
+    }
+    return { edge, ...curve(a, b, t.step, t.width, under) };
+  });
+}
+
+// Stack only visible labels, leaving a clear header and a small separation.
+// When a dense gutter fills up, reserve a slot for the pointed edge.
+export function edgeLabels(routes: ReturnType<typeof routeEdges>, focus: string, pointed: string, height: number) {
+  const columns = new Map<number, typeof routes>();
+  const ys = new Map<string, number>();
+  const top = 60,
+    pitch = 24,
+    limit = height - 12;
+  for (const route of routes) {
+    const { edge, x } = route;
+    if (edge.from.id !== focus && edge.to.id !== focus && edge.id !== pointed) continue;
+    const key = Math.round(x);
+    const group = columns.get(key) ?? [];
+    group.push(route);
+    columns.set(key, group);
+  }
+  for (const group of columns.values()) {
+    const slots = 1 + Math.floor((limit - top) / pitch);
+    if (group.length > slots) {
+      group.sort((a, b) => Number(b.edge.id === pointed) - Number(a.edge.id === pointed));
+      group.length = slots;
+    }
+    group.sort((a, b) => a.y - b.y);
+    let next = top;
+    group.forEach(({ edge, y }, i) => {
+      const center = Math.min(limit - (group.length - i - 1) * pitch, Math.max(y, next));
+      ys.set(edge.id, center);
+      next = center + pitch;
+    });
+  }
+  return ys;
 }
 
 // Use the program's active decisions to supplement visible requirement records.
