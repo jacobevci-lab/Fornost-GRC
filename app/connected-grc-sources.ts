@@ -346,6 +346,7 @@ function evidenceAutomationRows(payload: JsonRecord) {
     name: text(item.name),
     identityRefs: unique(item.id),
     automationHealth: text(item.lastTestStatus || item.last_test_status),
+    connectorState: text(item.syncStatus || item.sync_status || item.health || item.freshness),
   }));
 
   const rules = rawRules.map((item, index) => {

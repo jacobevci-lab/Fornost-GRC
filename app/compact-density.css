@@ -129,3 +129,17 @@
 
 :where(button.code,a.code,.record-code,[data-typography="code"]):not(pre){min-height:0!important;height:auto!important;padding:2px 5px!important}
 :where(.metric-reading){padding:0!important;min-height:0!important}
+
+/* Only the map uses tight 28px inputs. Keep scaled node and hit-box geometry. */
+.ct-studio :is(input:not([type="checkbox"],[type="radio"]),select) {
+  min-height: var(--grc-action-height)!important;
+  height: var(--grc-action-height)!important;
+}
+.ct-studio .ct-main {height:100%!important;padding:7px 9px!important;}
+.ct-studio .ct-open {padding:2px 4px!important;min-height:24px!important;min-width:24px!important;}
+.ct-studio button.ct-ghost {min-height:56px!important;}
+.ct-studio .ct-stage .ct-ghost {height:68px!important;}
+.ct-studio .ct-mini {height:65px!important;}
+.ct-studio .ct-kpis button {padding:9px 12px!important;}
+.ct-studio .ct-left :is(.ct-tools,.ct-tabs) button {padding:3px 6px!important;}
+.ct-studio .ct-step .ct-arrow {padding:0!important;}

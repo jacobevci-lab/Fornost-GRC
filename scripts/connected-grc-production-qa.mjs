@@ -211,7 +211,7 @@ try {
     const relationshipRows = Number(kpiValues[0]);
     const unresolvedRows = Number(await liveStatus.getAttribute("data-unresolved"));
     await metrics.first().click();
-    await page.locator(".ct-tools button[aria-pressed=true]").filter({ hasText: "Tam Kapsam" }).waitFor();
+    await page.locator(".ct-tools button[aria-pressed=true]").filter({ hasText: "Tüm Kapsam" }).waitFor();
     const domainButtons = await page.locator(".ct-card[data-module]").evaluateAll(cards =>
       [...new Set(cards.map(card => card.dataset.module))]);
     const loadingVisible = await liveStatus.getAttribute("data-loading") !== "false";

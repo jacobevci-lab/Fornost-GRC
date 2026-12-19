@@ -1985,7 +1985,10 @@ function FornostApp({ currentUser }: { currentUser: any }) {
               <button type="button" aria-pressed={commandMode === "modules"} onClick={() => setCommandMode("modules")}>{lang === "tr" ? "Modüller" : "Modules"}</button>
               <button type="button" aria-pressed={commandMode === "records"} onClick={() => setCommandMode("records")}>{lang === "tr" ? "Kayıtlar" : "Records"}</button>
             </div>
-            {commandMode === "records" ? <RecordSearch initialQuery={/^[a-z]+-\d+$/i.test(commandQuery.trim())?commandQuery.trim():""} key={JSON.stringify([currentUser.id, currentUser.role, currentUser.moduleAccess])} lang={lang} modules={[...readableModules(currentUser)]} names={names[lang]} close={closeCommand} open={result => {
+            {commandMode === "records" ? <RecordSearch focusMap={canOpenModule(currentUser,"Bağlantılı GRC") ? code => {
+              navigateToFornost({module:"Bağlantılı GRC",kind:"connected-view",filter:{selectedId:code,view:"explore"}});
+              closeCommand();
+            } : undefined} initialQuery={/^[a-z]+-\d+$/i.test(commandQuery.trim())?commandQuery.trim():""} key={JSON.stringify([currentUser.id, currentUser.role, currentUser.moduleAccess])} lang={lang} modules={[...readableModules(currentUser)]} names={names[lang]} close={closeCommand} open={result => {
               navigateToFornost({ module: result.module, ref: result.id, kind: result.module === "Tedarikçiler" && !scoped ? "vendor-review" : "record", source: "global-search" });
               closeCommand();
             }} /> : <>

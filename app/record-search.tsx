@@ -5,8 +5,8 @@ import type { RecordSearchPage, RecordSearchResult } from './record-search-store
 import NavIcon from './nav-icon';
 import './record-search.css';
 
-type Props = { initialQuery?:string; lang: 'tr' | 'en'; modules: string[]; names: Record<string, string>; open: (result: RecordSearchResult) => void; close: () => void };
-export function RecordSearch({ initialQuery="", lang, modules, names, open, close }: Props) {
+type Props = { focusMap?:(code:string)=>void; initialQuery?:string; lang: 'tr' | 'en'; modules: string[]; names: Record<string, string>; open: (result: RecordSearchResult) => void; close: () => void };
+export function RecordSearch({ focusMap,initialQuery="", lang, modules, names, open, close }: Props) {
   const tr = lang === 'tr', [query, setQuery] = useState(initialQuery), [module, setModule] = useState('');
   const [cursor, setCursor] = useState<string | null>(null), [attempt, setAttempt] = useState(0), [index, setIndex] = useState(0);
   const [state, setState] = useState<{ signature: string; page: RecordSearchPage; pending: boolean; error: boolean } | null>(null);
@@ -64,6 +64,7 @@ export function RecordSearch({ initialQuery="", lang, modules, names, open, clos
       </select></label>
       <small>{tr ? 'Risk, BIA, varlık, uyum, tedarikçi, kontrol, kanıt ve denetim maddelerinde arar.' : 'Searches risks, BIA, assets, compliance, vendors, controls, evidence and audit requirements.'}</small>
     </div>
+    {focusMap && /^(AST|RSK|CTL|EVD|TST|REQ|CAP|VEN|INC|AUD|POL|REG|BIA|BCP|KRI|AIG|CMP|CCR|CAS|CCF|CAR|RUN|FND|PVR|PEX|VSA|VSF|BCX|BCG|RAP|RSC|KRM|KRB|RGS|RGC|RGI|AIS|AIF|AAL)-[0-9]+$/i.test(query.trim()) && <button type="button" className="ghost" onClick={()=>focusMap(query.trim().toUpperCase())}>{tr?'Haritada odakla':'Focus on map'} · {query.trim().toUpperCase()} ↗</button>}
     <div className="command-results" ref={list} id="record-search-results" role="listbox" aria-label={tr ? 'Kayıt sonuçları' : 'Record results'} aria-busy={pending}>
       {results.map((result, i) => <button key={result.id} id={`record-search-${i}`} type="button" role="option" aria-selected={i === index} className={i === index ? 'selected' : ''}
         onMouseEnter={() => setIndex(i)} onFocus={() => setIndex(i)} onClick={() => open(result)}>

@@ -8,6 +8,9 @@ const browser = await chromium.launch({ executablePath: process.env.QA_CHROMIUM_
   page = await ctx.newPage();
 const errors = [];
 
+page.on('console', (message) => {
+  if (message.type() === 'error') errors.push(message.text().slice(0, 140));
+});
 page.on('pageerror', (e) => errors.push(e.message.slice(0, 140)));
 async function api(path, data) {
   const response = await ctx.request.fetch(origin + '/api/' + path, {
@@ -41,6 +44,10 @@ async function nav(name) {
 }
 page.setDefaultTimeout(12000);
 try {
+  if (process.env.FORNOST_QA_BOOTSTRAP)
+    await ctx.addCookies([
+      { name: 'fornost_bootstrap_auth', url: origin, value: process.env.FORNOST_QA_BOOTSTRAP },
+    ]);
   const email = 'qa-admin@fornost.test',
     state = await api('auth');
   assert.ok(state.bootstrapRequired, 'Run on a fresh disposable database only');
@@ -151,6 +158,19 @@ try {
       }
       await nav(tr ? 'Bağlantılı GRC Haritası' : 'Connected GRC Map');
       const ready = async () => loc('.ct-stage').waitFor({ timeout: 45000 });
+      await loc('.ct-root .ct-top').waitFor({ timeout: 45000 });
+      await page.keyboard.press('1');
+      await expect(loc('.ct-spine')).toBeVisible();
+      for (const [key, selector] of [
+        ['2', '.ct-stage'],
+        ['3', '.ct-radar'],
+        ['4', '.ct-matrix'],
+        ['1', '.ct-spine'],
+      ]) {
+        await page.keyboard.press(key);
+        await expect(loc(selector)).toBeVisible();
+      }
+      await page.keyboard.press('2');
       await ready();
       const card = loc('.ct-card[data-focused=true]');
       await expect(card.locator('.ct-id')).toHaveText(/^RSK-/);
@@ -163,6 +183,27 @@ try {
       };
       await expect(card.locator('.ct-id')).toBeVisible();
       await screenshot('map');
+      await loc('.ct-tools button').filter({ hasText: 'What-If' }).click();
+      await expect(loc('.ct-simulation')).toBeVisible();
+      await expect(loc('.ct-top button.ct-primary')).toHaveCount(0);
+      for (let lens = 0; lens < 5; lens++) await loc('.ct-tools select').first().selectOption(String(lens));
+      await loc('.ct-tools button').filter({ hasText: 'What-If' }).click();
+      await page.setViewportSize({ width: 390, height: 844 });
+      for (const key of ['1', '2', '3', '4']) {
+        await page.keyboard.press(key);
+        await expect(loc('.ct-left>.ct-tabs button').nth(Number(key) - 1)).toHaveAttribute(
+          'aria-pressed',
+          'true',
+        );
+        assert.ok(
+          await loc('.ct-root')
+            .first()
+            .evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
+        );
+        await screenshot('mobile-' + key);
+      }
+      await page.setViewportSize({ width: 1600, height: 1000 });
+      await page.keyboard.press('2');
       if (theme === 'dark') {
         await page.setViewportSize({ width: 820, height: 950 });
         await expect(loc('.ct-viewport')).toBeVisible();
@@ -173,7 +214,7 @@ try {
       await loc('.ct-kpis button').first().click();
       await expect(loc('.ct-lane')).toHaveCount(5);
       await loc('.ct-tools button').first().click();
-      await loc('.ct-tools button').nth(3).click();
+      await btn('.ct-tools', tr ? 'Yakınlaştır' : 'Zoom in').click();
       await loc('.ct-tools button').last().click();
       await loc('.ct-kpis button').nth(2).click();
       const gap = loc('[data-kind=missing_control]').first();
@@ -199,6 +240,10 @@ try {
         await ready();
       };
       await submit();
+      await btn('.ct-tools', tr ? 'Geri Al' : 'Undo').click();
+      await expect(loc('.ct-ghost').filter({ hasText: active })).toHaveCount(1);
+      await btn('.ct-tools', tr ? 'İleri Al' : 'Redo').click();
+      await ready();
       await expect(loc('.ct-ghost').filter({ hasText: active })).toHaveCount(0);
       await expect(loc('.ct-card .ct-id').filter({ hasText: /CTL-/ }).first()).toBeVisible();
       const viewport = loc('.ct-viewport');
@@ -210,6 +255,8 @@ try {
         await page.setViewportSize({ width, height });
         for (const scope of [false, true]) {
           await tools.nth(Number(scope)).click();
+          for (const cluster of await loc('.ct-clusters button').all())
+            if ((await cluster.getAttribute('aria-expanded')) === 'false') await cluster.click();
           await tools.last().click();
           await page.mouse.move(5, 5);
           await expect(loc('.ct-filters select option')).toHaveCount(13);
@@ -220,8 +267,8 @@ try {
           await expect(loc('.ct-filters select')).toHaveValue('');
           await loc('.ct-filters button').first().click();
           await expect(loc('.ct-stage g[data-direct=true] text')).toHaveCount(2);
-          await expect(loc('.ct-stage g[data-direct=false]').first()).toHaveAttribute('opacity', '0.42');
-          await expect(loc('.ct-card .ct-main svg').first()).toBeVisible();
+          await expect(loc('.ct-stage g[data-direct=false]').first()).toHaveAttribute('opacity', '0.19');
+          await expect(loc('.ct-card .ct-main .ct-id').first()).toBeVisible();
           if (scope) await expect(loc('.ct-lane')).toHaveCount(5);
           await expect
             .poll(() =>
@@ -272,7 +319,8 @@ try {
             console.log('crossings', before, after);
           }
           await screenshot(width + (scope ? 'scope' : 'focus'));
-          for (let i = 0; i < 11 && (await tools.nth(3).isEnabled()); i++) await tools.nth(3).click();
+          for (let i = 0; i < 11 && (await btn('.ct-tools', tr ? 'Yakınlaştır' : 'Zoom in').isEnabled()); i++)
+            await btn('.ct-tools', tr ? 'Yakınlaştır' : 'Zoom in').click();
           await viewport.scrollIntoViewIfNeeded();
           await viewport.evaluate((el) => el.scrollTo(0, 0));
           const box = await viewport.boundingBox();
@@ -282,7 +330,9 @@ try {
           await page.mouse.move(box.x + 90, box.y + (scope ? -61 : 9), { steps: 5 });
           await page.mouse.up();
           await expect(viewport).toHaveAttribute('data-panning', 'false');
-          assert.ok(await viewport.evaluate((el, both) => el.scrollLeft > 40 && (!both || el.scrollTop > 30), scope));
+          assert.ok(
+            await viewport.evaluate((el, both) => el.scrollLeft > 40 && (!both || el.scrollTop > 30), scope),
+          );
           await tools.last().click();
           console.log('PASS layout', lang, theme, width, scope ? 'scope' : 'focus');
         }
@@ -308,14 +358,14 @@ try {
       });
       await page.mouse.click(pt.x, pt.y);
       await expect(loc('.ct-selected')).toContainText('CTL-');
-      await btn('.ct-grid>.ct-panel:first-child>.ct-tabs', tr ? 'Denetim Yolları' : 'Audit Paths').click();
-      await expect(loc('.ct-path').first()).toContainText(active);
-      await btn('.ct-grid>.ct-panel:first-child>.ct-tabs', tr ? 'Soy Ağacı' : 'Lineage Tree').click();
-      await expect(loc('.ct-branch').first()).toContainText('CTL-');
+      await page.keyboard.press('3');
+      await expect(loc('.ct-dot[aria-pressed=true]')).toContainText(active);
+      await page.keyboard.press('4');
+      await expect(loc('.ct-matrix')).toContainText('CTL-');
       await loc('.ct-selected .ct-trash').click();
       await btn('.ct-dialog', tr ? 'Bağlantıyı Kaldır' : 'Remove link').click();
       await expect(form).toHaveCount(0);
-      await loc('.ct-grid>.ct-panel:first-child>.ct-tabs button').first().click();
+      await page.keyboard.press('2');
       await ready();
       await expect(loc('.ct-ghost').filter({ hasText: active })).toHaveCount(1);
       await loc('.ct-top input').fill(active);
@@ -325,10 +375,115 @@ try {
       await expect(loc('.record-inspector').first()).toContainText(active);
       console.log('PASS', lang, theme);
     }
+  const reviewer = 'map-reviewer@fornost.test';
+  await api('users', { email: reviewer, name: 'Map Reviewer', role: 'Editor', password: qaPassword() });
+  await api('evidence-automation', {
+    action: 'save-source',
+    name: 'QA isolated source',
+    vendor: 'Custom',
+    category: 'Custom',
+    driver: 'rest-json',
+    baseUrl: 'https://fixture.example/status',
+    authType: 'none',
+  });
+  await nav('Connected GRC Map');
+  await loc('.ct-kpis button').nth(2).click();
+  for (const [kind, field, title] of [
+    ['missing_control', 'frequency', 'QA new control'],
+    ['missing_evidence', 'period', 'QA evidence review'],
+  ]) {
+    const solve = loc('[data-kind=' + kind + ']').first();
+    await solve.locator('button').last().click();
+    await loc('dialog .ct-tabs button').last().click();
+    await loc('dialog input[name=name]').fill(title);
+    await loc('dialog input[name=' + field + ']').fill(field === 'period' ? '2026' : 'Monthly');
+    const response = page.waitForResponse(
+      (r) => r.url().endsWith('/api/grc') && r.request().method() === 'POST',
+    );
+    await loc('dialog button[type=submit]').click();
+    assert.equal((await response).status(), 201);
+    await expect(loc('.ct-dialog')).toHaveCount(0);
+    await loc('.ct-kpis button').nth(2).click();
+  }
+  const testGap = loc('[data-kind=untested_control]').first();
+  await testGap.locator('button').last().click();
+  await loc('dialog .ct-tabs button').last().click();
+  await loc('dialog input[name=name]').fill('QA automated test');
+  await loc('dialog select[name=source]').selectOption({ index: 1 });
+  await loc('dialog input[name=path]').fill('status');
+  await loc('dialog input[name=reviewer]').fill(email);
+  await loc('dialog button[type=submit]').click();
+  await expect(loc('dialog [role=alert]')).toBeVisible();
+  await loc('dialog input[name=reviewer]').fill(reviewer);
+  const saveTest = page.waitForResponse(
+    (r) => r.url().endsWith('/api/evidence-automation') && r.request().method() === 'POST',
+  );
+  await loc('dialog button[type=submit]').click();
+  assert.ok((await saveTest).ok());
+  await expect(loc('.ct-dialog')).toHaveCount(0);
+  await expect(loc('.ct-aside')).toContainText('QA automated test');
+  console.log('PASS quick create and link, independent reviewer');
+  await page.keyboard.press('Control+k');
+  await loc('.command-palette header input').fill('RSK-001');
+  await loc('.command-palette button').filter({ hasText: 'Focus on map' }).click();
+  await expect(loc('.ct-summary .ct-id')).toHaveText('RSK-001');
+  for (const ext of ['svg', 'json', 'md']) {
+    const download = page.waitForEvent('download');
+    await loc('.ct-left select').filter({ hasText: 'Export' }).selectOption(ext);
+    const file = await download;
+    assert.equal(await file.failure(), null);
+    assert.ok(file.suggestedFilename().endsWith('.' + ext));
+  }
+  console.log('PASS focus from command palette, downloads');
+  const viewer = 'map-viewer@fornost.test';
+  await api('users', { email: viewer, name: 'Map Viewer', role: 'Viewer', password: qaPassword() });
+  for (const [account, role] of [
+    [viewer, 'Viewer'],
+    [reviewer, 'Editor'],
+  ]) {
+    // 1440x900 at 80% produces a 1800x1125 CSS viewport.
+    const session = await browser.newContext({
+      viewport: { width: 1800, height: 1125 },
+      deviceScaleFactor: 0.8,
+    });
+    const login = await session.request.post(origin + '/api/auth', {
+      headers: { origin },
+      data: { action: 'login', email: account, password: qaPassword() },
+    });
+    assert.ok(login.ok(), 'Local sign-in: ' + role);
+    const check = await session.newPage();
+    check.on('pageerror', (error) => errors.push(error.message.slice(0, 140)));
+    check.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text().slice(0, 140));
+    });
+    await check.goto(origin, { waitUntil: 'domcontentloaded' });
+    const trigger = check.locator('nav button[aria-controls=nav-group-overview]');
+    await trigger.waitFor();
+    if ((await trigger.getAttribute('aria-expanded')) === 'false') await trigger.click();
+    await check
+      .locator('#nav-group-overview button')
+      .filter({ hasText: /Bağlantılı GRC|Connected GRC/ })
+      .click();
+    await check.locator('.ct-spine').waitFor();
+    await expect(check.locator('.ct-top button.ct-primary')).toHaveCount(role === 'Editor' ? 1 : 0);
+    for (const key of ['1', '2', '3', '4']) {
+      await check.keyboard.press(key);
+      await expect(check.locator('.ct-left>.ct-tabs button').nth(Number(key) - 1)).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      if (role === 'Viewer')
+        await expect(check.locator('.ct-trash,.ct-missing,.ct-ghost:enabled')).toHaveCount(0);
+    }
+    await session.close();
+    console.log('PASS 80% viewport permissions', role);
+  }
   assert.deepEqual(errors, []);
 } catch (e) {
   if (process.env.TOPOLOGY_CAPTURE)
-    await page.screenshot({ path: process.env.TOPOLOGY_CAPTURE + '/failure.png', timeout: 5000 }).catch(() => {});
+    await page
+      .screenshot({ path: process.env.TOPOLOGY_CAPTURE + '/failure.png', timeout: 5000 })
+      .catch(() => {});
   console.error(errors, (await loc('main').innerText()).slice(-750));
   throw e;
 } finally {

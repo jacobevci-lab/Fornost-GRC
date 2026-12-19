@@ -33,7 +33,7 @@ try{
  await page.locator('nav button[aria-label="Connected GRC Map"]').evaluate(node=>node.click());
  await expect(page.locator('.cg-source-state')).toHaveAttribute('data-total',expectedSources);
  await expect(page.locator('.cg-source-state')).toHaveAttribute('data-ready',expectedSources,{timeout:30000});
- await page.locator('.cg-tabs').getByRole('button',{name:'Assurance',exact:true}).click();
+ await page.locator('.ct-footer').getByRole('button',{name:'Continuous assurance',exact:true}).click();
  const review=page.locator('.cg-chain-review');await expect(review).toBeVisible();await review.locator('summary').click();
  await expect(review.locator('article')).toHaveCount(4);
  const exportButton=page.locator('.cg-assurance-export');
@@ -65,15 +65,15 @@ try{
  await expect(review).toContainText('Kontrol kütüphanesi bağlantısı eksik');
  await expect(review).toContainText('Kontrol referansı bulunamadı veya birden fazla kayıtla eşleşiyor');
  await expect(riskReview).toContainText('Açık düzeltmenin risk referansı çözümlenemedi');
- repairedRisk=true;await page.locator('.cg-source-controls button').click();
+ repairedRisk=true;await page.locator('.ct-footer').getByRole('button',{name:'Yenile',exact:true}).click();
  await expect(page.locator('.cg-source-state')).toHaveAttribute('data-loading','false');
  await expect(riskReview.locator('small')).toHaveText('Takip gerekiyor');
  await expect(riskReview).not.toContainText('Açık düzeltmenin risk referansı çözümlenemedi');
- unavailable=true;await page.locator('.cg-source-controls button').click();
+ unavailable=true;await page.locator('.ct-footer').getByRole('button',{name:'Yenile',exact:true}).click();
  await expect(page.locator('.cg-source-state')).toHaveAttribute('data-loading','false');
  await expect(exportButton).toBeDisabled();
  await expect(review).toHaveCount(0);await expect(page.locator('.cg-assessment-pending')).toBeVisible();
- unavailable=false;await page.locator('.cg-source-controls button').click();await expect(review).toBeVisible({timeout:30000});
+ unavailable=false;await page.locator('.ct-footer').getByRole('button',{name:'Yenile',exact:true}).click();await expect(review).toBeVisible({timeout:30000});
  assert.deepEqual(errors,[]);console.log('ASSURANCE_CHAIN_REVIEW_QA_PASS: healthy open work, orphan control, risk gap, overdue work, TR/EN, both themes/mobile and source recovery');
 }catch(error){
  await writeFile(`${out}/failure.json`,JSON.stringify({message:error.message,stack:error.stack,pageErrors:errors},null,2));

@@ -138,9 +138,10 @@ try {
   await workspace.getByRole('tab',{name:'Workspace',exact:true}).click();
   const a11y=await new AxeBuilder({page}).include('.fw-audit-workspace').analyze(); await writeFile(`${out}/accessibility.json`,JSON.stringify(a11y.violations,null,2)); assert.deepEqual(a11y.violations.map(v=>v.id),[]);
   await module('Connected GRC Map');
-  await page.locator('#connected-grc-workbench').getByRole('combobox',{name:'Module',exact:true}).selectOption('Denetim Yönetimi');await page.locator('#connected-grc-workbench').getByRole('textbox',{name:'Find record',exact:true}).fill(orphan.record_code);
-  await page.locator('#connected-grc-workbench .cgw-records>button').filter({hasText:orphan.record_code}).click();
-  await page.locator('#connected-grc-workbench').getByRole('button',{name:'Open source record',exact:true}).click();
+  await page.locator('.ct-filters select').selectOption('audit');
+  await page.locator('.ct-top input').fill(orphan.record_code);
+  await page.locator('.ct-top [role=option]').filter({hasText:orphan.record_code}).click();
+  await page.locator('.ct-summary').getByRole('button',{name:/^Open file/}).click();
   await expect(page.locator('.core-record-focus')).toContainText(orphan.record_code);
   await expect(page.locator('.fw-orphan-notice')).toContainText('Active audit link missing');
   const orphanTab=page.getByRole('tab',{name:'Workspace',exact:true});
