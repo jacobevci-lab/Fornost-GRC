@@ -136,7 +136,7 @@
   height: var(--grc-action-height)!important;
 }
 .ct-studio .ct-main {height:100%!important;padding:7px 9px!important;}
-.ct-studio .ct-open {padding:2px 4px!important;min-height:22px!important;}
+.ct-studio .ct-open {padding:2px 4px!important;min-height:24px!important;min-width:24px!important;}
 .ct-studio button.ct-ghost {min-height:56px!important;}
 .ct-studio .ct-stage .ct-ghost {height:68px!important;}
 .ct-studio .ct-mini {height:65px!important;}

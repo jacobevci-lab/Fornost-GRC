@@ -37,6 +37,9 @@
 .ct-studio .ct-kpis [data-tone='info'] strong {
   color: var(--ws-brand);
 }
+.ct-studio .ct-status[data-tone='info'] {
+  color: var(--ws-ink);
+}
 .ct-studio .ct-rule {
   padding: 6px 10px;
 }

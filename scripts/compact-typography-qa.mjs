@@ -26,7 +26,10 @@ async function check(p,name,{screenshot=true}={}){
   const fonts=[],sizes=[],controls=[],headings=[],metrics=[],lineHeights=[],clipped=[],density=[];
   for(const el of elements){
    const s=getComputedStyle(el),size=parseFloat(s.fontSize)/scale;
-   if(s.fontFamily!==body.fontFamily&&!el.closest('code,pre,samp,.code,.record-code,.font-mono,[data-typography=code]'))fonts.push({element:describe(el),font:s.fontFamily});
+   if(el.matches('.ct-studio .ct-id')){
+    if(!/^["']?IBM Plex Mono["']?,/i.test(s.fontFamily))fonts.push({element:describe(el),font:s.fontFamily,expected:'IBM Plex Mono'});
+    if(Math.abs(size-10.5)>.1)sizes.push({element:describe(el),size,expected:10.5});
+   }else if(s.fontFamily!==body.fontFamily&&!el.closest('code,pre,samp,.code,.record-code,.font-mono,[data-typography=code]'))fonts.push({element:describe(el),font:s.fontFamily});
    if(![10,10.5,11,12,13,15,17].some(expected=>Math.abs(expected-size)<.1))sizes.push({element:describe(el),size});
    if(el.matches('.ex-tag,.ag-tag,.tag,.badge,.status-pill,.state-pill')&&Math.abs(size-10)>.1)sizes.push({element:describe(el),size,reason:'badge must use the ten-pixel role'});
    if(el.closest('th,td')&&size>13)sizes.push({element:describe(el),size,reason:'oversized table text'});
@@ -34,7 +37,8 @@ async function check(p,name,{screenshot=true}={}){
    // A clickable record code or card heading retains its text role. Ordinary
    // fields/actions still have an exact twelve-pixel contract.
    const controlSize=el.matches('button.domain-link')?13
-    :el.matches('button.code')?10.5
+    :el.matches('button.code,.ct-studio button.ct-id')?10.5
+    :el.matches('.ct-studio .ct-step button.ct-arrow')?17
     :el.matches('button.nav-group-trigger')?10.5
     :el.matches('button.tag,button.risk')||(el.matches('button')&&/(badge|pill|state|status)/.test(el.className))?10:12;
    if(el.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea,button')&&Math.abs(size-controlSize)>.1)controls.push({element:describe(el),size,expected:controlSize});
@@ -68,7 +72,7 @@ async function check(p,name,{screenshot=true}={}){
     const rect=el.getBoundingClientRect();
     if(Math.abs(rect.width-15)>.2||Math.abs(rect.height-15)>.2)density.push({element:describe(el),width:rect.width,height:rect.height,expected:15});
    }
-   if(el.closest('.bulk-action-bar,.record-pagination')&&el.matches('input[role=combobox],select,button')){
+   if((el.closest('.bulk-action-bar,.record-pagination')&&el.matches('input[role=combobox],select,button'))||el.matches('.ct-studio input:not([type=checkbox],[type=radio],[type=range],[type=hidden],[type=file],[type=color]),.ct-studio select:not([multiple],[size])')){
     if(Math.abs(el.getBoundingClientRect().height-28)>.2)density.push({element:describe(el),height:el.getBoundingClientRect().height,expected:28});
    }else if(el.matches('input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=file]):not([type=color]),select:not([multiple]):not([size])')&&(el.matches('.register-search input,.mw2-search input')?(height<28||height>32.2):Math.abs(height-32)>.2))density.push({element:describe(el),height,expected:el.matches('.register-search input,.mw2-search input')?'28–32 inside a 32px field':32});
    if(el.matches('.nav-group-items>button')&&!el.closest('.sidebar-compact,.sidebar-collapsed')&&(Math.abs(parseFloat(s.paddingTop)/scale-6)>.1||Math.abs(parseFloat(s.fontSize)/scale-12)>.1))density.push({element:describe(el),padding:s.paddingTop,font:s.fontSize});
