@@ -1,6 +1,7 @@
 'use client';
-import { withBasePath } from '../base-path';
-import { useMemo, useState, useEffect } from 'react';
+import { Inspector, type Pane } from '../workspace-inspector';
+import { layout, gapLabels, gapKey, type Mode } from './layout';
+import { useMemo, useState } from 'react';
 import { canWriteModule } from '../module-access';
 import type { ConnectedGrcRow, ConnectedGrcLink } from '../connected-grc-model';
 import { editableEdge } from '../connected-map-links';
@@ -10,18 +11,13 @@ import {
   types,
   relations,
   entities,
-  walk,
-  paths,
-  weak,
-  structural,
   type CanonicalNode as Node,
   type Entity,
   type Edge,
   type Gap,
 } from './engine';
 import { Editor, EntityCombobox, type Actor, type Edit } from './editor';
-import { Canvas, StatusChip } from './canvas';
-import './screen.css';
+import { Canvas } from './canvas';
 
 type Props = {
   rows: ConnectedGrcRow[];
@@ -37,13 +33,6 @@ type Props = {
   openRecord: (r: ConnectedGrcRow) => void;
   refresh?: () => Promise<unknown>;
 };
-const labels = {
-  missing_control: ['Kontrol Eksik', 'Missing control'],
-  missing_evidence: ['Kanıt Eksik', 'Missing evidence'],
-  untested_control: ['Test Eksik', 'Missing test'],
-  weakened_chain: ['Zayıflamış zincir', 'Weakened chain'],
-  orphan_record: ['Bağlantısız kayıt', 'Orphan record'],
-};
 export default function TopologyScreen({
   rows,
   links,
@@ -58,449 +47,296 @@ export default function TopologyScreen({
   openRecord,
   refresh,
 }: Props) {
-  useEffect(() => {
-    const face = new FontFace(
-      'IBM Plex Mono',
-      'url(' + withBasePath('/fonts/connected-topology/ibm-plex-mono-latin-500-normal.woff2') + ')',
-      { weight: '500', display: 'swap' },
-    );
-    let active = true;
-    void face
-      .load()
-      .then((font) => {
-        if (active) document.fonts.add(font);
-      })
-      .catch(() => {});
-    return () => {
-      active = false;
-      document.fonts.delete(face);
-    };
-  }, []);
-  const g = useMemo(() => graphFor(canonicalNodes(rows, org, tr), links), [rows, links, org, tr]);
+  const g = useMemo(() => graphFor(canonicalNodes(rows, org, tr), links), [rows, org, tr, links]);
   const [local, choose] = useState(''),
-    [tab, view] = useState(0),
-    [radar, panel] = useState(initialRadar),
-    [scope, setScope] = useState(false),
+    [tab, view] = useState<Pane>(0),
+    [mode, switchMode] = useState<Mode>(initialRadar ? 'radar' : 'spine'),
     [segment, filter] = useState<Entity | ''>(''),
     [selected, select] = useState(''),
+    [active, activate] = useState(false),
+    [shown, show] = useState(false),
     [edit, modal] = useState<Edit>(),
-    [expanded, expand] = useState<string[]>([]),
     [error, fail] = useState(false);
-  const n = g.byId.get(focusId ?? local) || g.nodes.find((n) => n.entityType === 'risk') || g.nodes[0];
+  const [limit, setLimit] = useState(40);
   const t = (a: string, b: string) => (tr ? a : b),
     idx = tr ? 0 : 1;
-  const head = (
-    <div className="ct-heading">
-      {!actor && <h2>{t('Bağlantılı GRC', 'Connected GRC')}</h2>}
-      <p>
-        {t(
-          'Varlıklar, riskler, gereksinimler, kontroller, kanıtlar ve CAPA kayıtları arasındaki uçtan uca güvence topolojisi, nedensellik izleme ve kapsam boşluğu analizi.',
-          'End-to-end assurance topology, causal tracing and coverage gap analysis across assets, risks, requirements, controls, evidence and CAPA records.',
-        )}
-      </p>
-    </div>
+  const matches = g.nodes.filter((a) => !segment || a.entityType === segment);
+  const n =
+    matches.find((a) => a.id === (focusId ?? local)) || matches.find((a) => a.entityType === 'risk') || matches[0];
+  const gaps = useMemo(() => (complete && !error ? g.gaps : []), [g, complete, error]);
+  const gap = gaps.find((m) => gapKey(m) === selected),
+    edge = g.edges.find((e) => e.id === selected);
+  const scene = useMemo(
+    () => n && layout(g, n, mode, segment, gaps, edge, gap),
+    [g, n, mode, segment, gaps, edge, gap],
   );
-  if (!n || loading)
-    return (
-      <div className="ct-root">
-        {head}
-        <p role="status">
-          {loading
-            ? t('Bağlantılar yükleniyor…', 'Loading connections…')
-            : t('Bu kapsamda kayıt yok.', 'No records in this scope.')}
-        </p>
-      </div>
-    );
-  const moreTypes = entities.slice(4);
-  const filtered = g.nodes.filter((a) => !segment || a.entityType === segment);
-  const focus = (a: Node) => {
-    (setFocus || choose)(a.id);
-    select('');
-    expand([]);
-    if (segment && segment !== a.entityType) filter('');
-  };
-  const open = (a: Node) => openRecord(a.row);
   const can = (a: Node) =>
     !!actor &&
     !!refresh &&
     g.nodes.length >= 2 &&
     ['Admin', 'Editor'].includes(actor.role) &&
     canWriteModule(actor, a.moduleId);
-  const canLinkRecords = can(n);
-  const file = t('Dosyayı aç', 'Open file') + ' ↗',
-    link = t('+ İlişki Bağla', '+ Link Record');
-  const solve = (gap: Gap) => modal({ node: gap.node, gap });
-  const edge = g.edges.find((e) => e.id === selected);
-  const impact = walk(g, n.id, 'both'),
-    up = walk(g, n.id, 'up'),
-    down = walk(g, n.id, 'down');
-  const affected = g.nodes.filter((a) => a.id !== n.id && impact.has(a.id));
-  const reqs = affected.filter((a) => a.entityType === 'requirement');
-  const incoming = g.incoming.get(n.id)!,
-    outgoing = g.outgoing.get(n.id)!;
-  const gaps = complete ? g.gaps : [],
-    missing = gaps.filter(structural);
-  const kpis = [
-    [
-      t('Doğrulanmış Bağlar', 'Verified links'),
-      g.edges.length,
-      g.nodes.length + ' ' + t('kanonik düğüm', 'canonical nodes'),
-      () => {
-        view(0);
-        setScope(true);
-      },
-      'info',
-    ],
-    [
-      t('Güvencelenebilir Riskler', 'Assurable risks'),
-      complete ? g.assurable + ' / ' + g.risks : '—',
-      t('Kontrol, kanıt ve test', 'Control, evidence and test'),
-      () => {
-        filter('risk');
-        panel(true);
-      },
-      !complete || !g.risks ? 'neutral' : g.assurable === g.risks ? 'positive' : 'warning',
-    ],
-    [
-      t('Kapsam Boşlukları', 'Coverage gaps'),
-      complete ? missing.length : '—',
-      (complete ? gaps.filter((a) => a.kind === 'weakened_chain').length : '—') +
-        ' ' +
-        t('operasyonel zayıflama', 'operational weaknesses'),
-      () => panel(true),
-      missing.length ? 'danger' : 'neutral',
-    ],
-    [
-      t('Odak Etki Çapı', 'Focus blast radius'),
-      affected.length,
-      reqs.length + ' ' + t('uyumluluk maddesi', 'compliance clauses'),
-      () => panel(false),
-      'info',
-    ],
-  ] as const;
-  const code = (a: Node) => (
-    <button className="ct-code" title={a.title} key={a.id} aria-pressed={a.id === n.id} onClick={() => focus(a)}>
-      <span className="ct-id font-mono">{a.code}</span>
-    </button>
-  );
-  const remove = (e: Edge) =>
-    actor && ['Admin', 'Editor'].includes(actor.role) && e.raw && editableEdge(e.raw, links, actor) ? (
-      <button
-        className="ct-trash"
-        title={t('Bağlantıyı Kaldır', 'Remove link')}
-        aria-label={t('Bağlantıyı Kaldır', 'Remove link') + ' ' + e.from.code + ' → ' + e.to.code}
-        onClick={() => modal({ edge: e, node: n })}
-      >
-        <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6">
-          <path d="M2 5h16M7 5V2h6v3M5 5l1 13h8l1-13M9 8v7m2-7v7" />
-        </svg>
-      </button>
-    ) : null;
-  const item = (e: Edge, actions = true) => {
-    const inwards = e.to === n,
-      a = inwards ? e.from : e.to;
-    return (
-      <div key={e.id} className="ct-item">
-        <button onClick={() => focus(a)}>
-          <small>
-            {inwards ? '← ' : '→ '}
-            {relations[e.relation][idx]}
-          </small>
-          <span>
-            <span className="ct-id font-mono">{a.code}</span> {a.title}
-          </span>
-        </button>
-        {actions && remove(e)}
-      </div>
-    );
-  };
-  const group = (es: Edge[], inwards: boolean) => {
-    const key = inwards ? 'up' : 'down',
-      more = expanded.includes(key);
-    return (
-      <div>
-        <b>{inwards ? t('Gelen İlişkiler', 'Incoming links') : t('Giden İlişkiler', 'Outgoing links')}</b>
-        {!es.length && <p>—</p>}
-        {es.slice(0, more ? es.length : 2).map((e) => item(e, false))}
-        {es.length > 2 && (
-          <button onClick={() => expand(more ? expanded.filter((k) => k !== key) : [...expanded, key])}>
-            {more ? t('Daralt', 'Show less') : t('Daha fazla göster', 'Show more') + ' (+' + (es.length - 2) + ')'}
-          </button>
-        )}
-      </div>
-    );
-  };
-  const summary = (
-    <div className="ct-summary">
-      <small>{t('Odak Kayıt', 'Focus record')}</small>
-      <div className="ct-row">
-        <span className="ct-id font-mono">{n.code}</span>
-        <StatusChip n={n} />
-      </div>
-      <b>{n.title}</b>
-      <span>
-        <i>{n.owner.slice(0, 1).toUpperCase()}</i> {n.owner}
-      </span>
-      <button onClick={() => open(n)}>{file}</button>
-    </div>
-  );
-  const visited = new Set([n.id]);
-  function tree(node: Node, depth: number): React.ReactNode {
-    if (depth === 4) return null;
-    return g.outgoing.get(node.id)!.map((e) => {
-      if (visited.has(e.to.id)) return null;
-      visited.add(e.to.id);
-      return (
-        <div className="ct-branch" key={e.id}>
-          <div className="ct-row">
-            <small>{relations[e.relation][idx]}</small>
-            {code(e.to)}
-            <b>{e.to.title}</b>
-            <StatusChip n={e.to} />
-            <button onClick={() => open(e.to)}>{file}</button>
-            {remove(e)}
-          </div>
-          {tree(e.to, depth + 1)}
-        </div>
-      );
+  function focus(a: Node, key = '', pane: Pane = 0) {
+    (setFocus || choose)(a.id);
+    if (segment && segment !== a.entityType) filter('');
+    setLimit(40);
+    select(key);
+    view(pane);
+    show(true);
+    activate(true);
+    requestAnimationFrame(() => {
+      const close = document.querySelector<HTMLButtonElement>('.fw-map .fw-inspector .fw-dismiss');
+      if (close?.offsetWidth) close.focus();
     });
   }
-  const impactTitle = t('Etki Çapı ve Bağlantılar', 'Blast radius and links'),
-    empty = <p>{t('Bağlantı yok.', 'No links.')}</p>;
-  return (
-    <section className="ct-root">
-      <div className="ct-row ct-top">
-        {head}
-        <EntityCombobox
-          label={t('Odak Kaydı Seç', 'Select focus record')}
-          nodes={g.nodes}
-          value={n}
-          tr={tr}
-          choose={focus}
-        />
-        {canLinkRecords && (
-          <button className="ct-primary" onClick={() => modal({ node: n })}>
-            {link}
-          </button>
-        )}
-      </div>
-      {!complete && (
-        <p role="status">
-          {t(
-            'Kısmi kaynak. Eksik bağlantılar ve güvence sonucu doğrulanamadı.',
-            'Partial source. Missing links and assurance could not be verified.',
-          )}
-        </p>
+  function inspect(m: Gap) {
+    focus(m.node, gapKey(m), 2);
+  }
+  function link(e: Edge) {
+    focus(e.from, e.id, 1);
+  }
+  const warning = (
+    <div role="alert" className="fw-line fw-warning">
+      {t('Kaynaklar eksik. Boşluk analizi yapılamadı.', 'Incomplete sources. Gap analysis unavailable.')}
+      {refresh && (
+        <button
+          onClick={async () => {
+            try {
+              fail(!(await refresh()));
+            } catch {
+              fail(true);
+            }
+          }}
+        >
+          {t('Yeniden dene', 'Retry')}
+        </button>
       )}
-      {error && <p role="alert">{t('Harita güncellenemedi. Yenileyin.', 'Map update failed. Refresh to retry.')}</p>}
-      <div className="ct-kpis">
-        {kpis.map(([key, value, hint, click, tone]) => (
-          <button key={key} data-metric={key} data-tone={tone} onClick={click}>
-            <b>{key}</b>
-            <strong data-typography="metric">{value}</strong>
-            <small>{hint}</small>
-          </button>
-        ))}
+    </div>
+  );
+  if (!g.nodes.length)
+    return (
+      <div className="fw-surface fw-empty" role="status">
+        {loading
+          ? t('Harita yükleniyor…', 'Loading map…')
+          : complete
+            ? t('Bu kapsamda kayıt yok.', 'No records in this scope.')
+            : warning}
       </div>
-      <div className="ct-row ct-filters">
-        <div className="ct-scroll">
-          <button aria-pressed={!segment} onClick={() => filter('')}>
-            {t('Tümü', 'All')}
-          </button>
-          {entities.slice(0, 4).map((k) => (
-            <button key={k} aria-pressed={segment === k} onClick={() => filter(k)}>
-              {types[k][tr ? 1 : 2]}
+    );
+  const modes = {
+    spine: t('Nedensellik Omurgası', 'Causal Spine'),
+    lanes: t('Akıllı Kulvarlar', 'Smart Swimlanes'),
+    radar: t('Etki Radarı', 'Blast Radar'),
+  };
+  const tools = (
+    <div className="fw-line fw-maptools">
+      {Object.entries(modes).map(([key, name]) => (
+        <button key={key} aria-pressed={mode === key} onClick={() => switchMode(key as Mode)}>
+          {name}
+        </button>
+      ))}
+      <select
+        aria-label={t('Kayıt türü', 'Record type')}
+        value={segment}
+        onChange={(e) => {
+          filter(e.target.value as Entity | '');
+          select('');
+          activate(false);
+          show(false);
+          view(0);
+        }}
+      >
+        <option value="">{t('Tüm türler', 'All types')}</option>
+        {entities.map((k) => (
+          <option key={k} value={k}>
+            {types[k][idx + 1]}
+          </option>
+        ))}
+      </select>
+      <EntityCombobox nodes={matches} value={n} label={t('Bul', 'Find')} choose={(a) => focus(a)} tr={tr} />
+    </div>
+  );
+  if (!scene)
+    return (
+      <div className="fw-surface">
+        {tools}
+        <div className="fw-empty" role="status">
+          {t('Eşleşen kayıt yok', 'No matching records')}
+          <button onClick={() => filter('')}>{t('Filtreyi temizle', 'Clear filter')}</button>
+        </div>
+      </div>
+    );
+  const related = [...g.incoming.get(n.id)!, ...g.outgoing.get(n.id)!],
+    others = g.nodes.filter((a) => a !== n && scene.chain.ids.has(a.id));
+  const proofs = [n, ...others].filter((a) => ['evidence', 'test'].includes(a.entityType));
+  const missing = gaps.filter((m) => m.node === n);
+  const more = (count: number) =>
+    count > limit && (
+      <button onClick={() => setLimit(limit + 40)}>
+        {t('Daha fazla göster', 'Show more')} · {count - limit}
+      </button>
+    );
+  const jump = (a: Node) => (
+    <button key={a.id} className="fw-jump" title={a.title} onClick={() => focus(a)}>
+      {a.code} · {a.title}
+    </button>
+  );
+  const name = (e: Edge) => e.from.code + ' → ' + e.to.code;
+  const details = (
+    <>
+      <div className="fw-facts">
+        <span>{t('Tür', 'Type')}</span>
+        <b>
+          L{types[n.entityType][4] + 1} · {types[n.entityType][idx + 1]}
+        </b>
+        <span>{t('Sorumlu', 'Owner')}</span>
+        <b>{n.owner}</b>
+        <span>{t('Durum', 'Status')}</span>
+        <span className="fw-badge" data-state={n.tone}>
+          {n.statusLabel}
+        </span>
+        <span>{t('Gelen / giden', 'In / out')}</span>
+        <b>
+          {g.incoming.get(n.id)!.length} / {g.outgoing.get(n.id)!.length}
+        </b>
+      </div>
+      {(edge || gap) && jump(n)}
+      <h3>
+        {t('Etki zinciri', 'Impact chain')} · {others.length}
+      </h3>
+      {others.slice(0, limit).map(jump)}
+      {more(others.length)}
+      {related.length > 0 && (
+        <>
+          <h3>{t('Doğrudan ilişkiler', 'Direct links')}</h3>
+          {related.slice(0, 4).map((e) => (
+            <button className="fw-jump" key={e.id} onClick={() => link(e)}>
+              {name(e)} · {relations[e.relation][idx]}
             </button>
           ))}
-          <select
-            aria-label={t('Diğer Türler', 'Other types')}
-            value={segment && moreTypes.includes(segment) ? segment : ''}
-            onChange={(e) => filter(e.target.value as Entity | '')}
-          >
-            <option value="">
-              {t('Diğer Türler', 'Other types')} ({moreTypes.length})
-            </option>
-            {moreTypes.map((k) => (
-              <option key={k} value={k}>
-                {types[k][tr ? 1 : 2]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="ct-scroll">
-          {filtered.slice(0, 7).map(code)}
-          {!filtered.length && <small>{t('Kayıt yok', 'No records')}</small>}
-        </div>
-      </div>
-      <p className="ct-rule">
-        ⓘ{' '}
-        {t(
-          'Bağlantı yalnızca ilişki kapsamını kanıtlar; işletim etkinliği için doğrulanmış kanıt ve test sonuçları gerekir.',
-          'A link only establishes relationship coverage. Operating effectiveness requires verified evidence and test results.',
-        )}
-      </p>
-      <div className="ct-grid">
-        <div className="ct-panel">
-          <div className="ct-row ct-tabs">
-            {[
-              t('Topoloji Haritası', 'Topology Map'),
-              t('Denetim Yolları', 'Audit Paths'),
-              t('Soy Ağacı', 'Lineage Tree'),
-            ].map((name, i) => (
-              <button key={name} aria-pressed={i === tab} onClick={() => view(i)}>
-                {name}
+        </>
+      )}
+    </>
+  );
+  const mappings = (
+    <>
+      {edge && (
+        <>
+          <strong>{relations[edge.relation][idx]}</strong>
+          {jump(edge.from)}
+          {jump(edge.to)}
+          {actor &&
+            refresh &&
+            ['Admin', 'Editor'].includes(actor.role) &&
+            edge.raw &&
+            editableEdge(edge.raw, links, actor) && (
+              <button onClick={() => modal({ node: edge.from, edge })}>
+                {t('Bağlantıyı kaldır', 'Remove link')}
               </button>
-            ))}
-            {missing
-              .filter((a) => a.node === n)
-              .map((a) => (
-                <span key={a.kind} className="ct-status" data-tone="warning">
-                  {labels[a.kind][idx]}
-                </span>
-              ))}
-          </div>
-          {tab === 0 ? (
-            <Canvas
-              {...{ tr, g, n, complete, scope, setScope, focus, open, solve, can }}
-              selected={edge}
-              select={(e) => {
-                select(e.id);
-                panel(false);
-              }}
-            />
-          ) : tab === 1 ? (
-            <div className="ct-content">
-              <div className="ct-flow">
-                {group(incoming, true)}
-                <span>→</span>
-                {summary}
-                <span>→</span>
-                {group(outgoing, false)}
-              </div>
-              <h3>{t('Uçtan Uca Denetim Yolları', 'End-to-end audit paths')}</h3>
-              {paths(g, n.id).map(({ path, state }, i) => (
-                <div className="ct-path" key={i}>
-                  <div className="ct-row">
-                    <span
-                      className="ct-status"
-                      data-tone={
-                        !complete
-                          ? 'neutral'
-                          : state === 'broken'
-                            ? 'danger'
-                            : state === 'weak'
-                              ? 'warning'
-                              : 'positive'
-                      }
-                    >
-                      {!complete
-                        ? '—'
-                        : state === 'broken'
-                          ? t('Kırık Boşluk', 'Broken gap')
-                          : state === 'weak'
-                            ? t('Zayıflamış / İstisna', 'Weakened / Exception')
-                            : t('Doğrulanmış Uçtan Uca', 'Verified end-to-end')}
-                    </span>
-                    <small>
-                      {path.length - 1} {t('adım', 'hops')}
-                    </small>
-                  </div>
-                  <div className="ct-scroll">
-                    {path.map((a, j) => (
-                      <span key={a.id}>
-                        {j > 0 && ' → '}
-                        {code(a)}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="ct-content">
-              <div className="ct-row">
-                {code(n)}
-                <b>{n.title}</b>
-                <StatusChip n={n} />
-                <button onClick={() => open(n)}>{file}</button>
-              </div>
-              {outgoing.length ? tree(n, 0) : empty}
-            </div>
-          )}
-        </div>
-        <aside className="ct-panel ct-aside">
-          <div className="ct-row ct-tabs">
-            <button aria-pressed={!radar} onClick={() => panel(false)}>
-              {impactTitle}
-            </button>
-            <button aria-pressed={radar} onClick={() => panel(true)}>
-              {t('Boşluk Radarı', 'Gap radar')} ({complete ? gaps.length : '—'})
-            </button>
-          </div>
-          <div className="ct-content" key={String(radar) + n.id + selected}>
-            {radar ? (
-              <>
-                {!gaps.length && <p>{!complete ? '—' : t('Boşluk bulunamadı.', 'No gaps found.')}</p>}
-                {gaps.map((a) => (
-                  <div className="ct-gap" data-kind={a.kind} key={a.kind + a.node.id}>
-                    <span className="ct-status" data-tone={structural(a) ? 'danger' : 'warning'}>
-                      {labels[a.kind][idx]}
-                    </span>
-                    <p>
-                      <span className="ct-id font-mono">{a.node.code}</span> {a.node.title}
-                    </p>
-                    <div className="ct-row">
-                      <button
-                        onClick={() => {
-                          focus(a.node);
-                          view(0);
-                          setScope(false);
-                        }}
-                      >
-                        {t('Grafikte odakla', 'Focus on graph')}
-                      </button>
-                      {can(a.node) && <button onClick={() => solve(a)}>{t('Boşluğu çöz', 'Resolve gap')}</button>}
-                    </div>
-                  </div>
-                ))}
-              </>
-            ) : (
-              <>
-                {edge && (
-                  <div className="ct-row ct-selected">
-                    <span className="ct-id font-mono">{edge.from.code}</span> → {relations[edge.relation][idx]} →{' '}
-                    <span className="ct-id font-mono">{edge.to.code}</span>
-                    {remove(edge)}
-                  </div>
-                )}
-                {summary}
-                <div className="ct-counts">
-                  {[
-                    [t('Üst Kaynaklar', 'Upstream'), up.size - 1],
-                    [t('Alt Zincir', 'Downstream'), down.size - 1],
-                    [t('Zayıf Halka', 'Weak links'), affected.filter(weak).length],
-                  ].map(([title, count]) => (
-                    <span key={title}>
-                      <b>{count}</b>
-                      {title}
-                    </span>
-                  ))}
-                </div>
-                <h3>{t('Etkilenen Uyumluluk Maddeleri', 'Affected compliance clauses')}</h3>
-                <div className="ct-row">{reqs.length ? reqs.map(code) : '—'}</div>
-                <div className="ct-row">
-                  <h3>{t('Doğrudan İlişkiler', 'Direct links')}</h3>
-                  {canLinkRecords && <button onClick={() => modal({ node: n })}>{link}</button>}
-                </div>
-                {!incoming.length && !outgoing.length && empty}
-                {incoming.length > 0 && <small>{t('Gelen', 'Incoming')}</small>}
-                {incoming.map((e) => item(e))}
-                {outgoing.length > 0 && <small>{t('Giden', 'Outgoing')}</small>}
-                {outgoing.map((e) => item(e))}
-              </>
             )}
-          </div>
-        </aside>
+        </>
+      )}
+      <div className="fw-line">
+        <h3>
+          {t('Doğrudan ilişkiler', 'Direct links')} · {related.length}
+        </h3>
+        {can(n) && (
+          <button className="fw-primary" onClick={() => modal({ node: n })}>
+            {t('+ İlişki bağla', '+ Link record')}
+          </button>
+        )}
+      </div>
+      {related.slice(0, limit).map((e) => (
+        <button className="fw-jump" key={e.id} aria-pressed={e === edge} onClick={() => link(e)}>
+          {name(e)} · {relations[e.relation][idx]}
+        </button>
+      ))}
+      {more(related.length)}
+    </>
+  );
+  const evidence = (
+    <>
+      {complete && !error && (
+        <>
+          <h3>
+            {t('Güvence boşlukları', 'Assurance gaps')} · {missing.length}
+          </h3>
+          {missing.map((m) => (
+            <div key={gapKey(m)} className="fw-line">
+              <button aria-pressed={gap === m} onClick={() => inspect(m)}>
+                {gapLabels[m.kind][idx]}
+              </button>
+              {can(m.node) && (
+                <button className="fw-primary" onClick={() => modal({ node: m.node, gap: m })}>
+                  {t('Bağlantı ekle', 'Map record')}
+                </button>
+              )}
+            </div>
+          ))}
+        </>
+      )}
+      <h3>
+        {t('Bağlı kanıt ve testler', 'Linked evidence and tests')} · {proofs.length}
+      </h3>
+      {proofs.slice(0, limit).map((a) => (
+        <div key={a.id} className="fw-line">
+          {jump(a)}
+          <span className="fw-badge" data-state={a.tone}>
+            {a.statusLabel}
+          </span>
+        </div>
+      ))}
+      {more(proofs.length)}
+    </>
+  );
+  return (
+    <section className="fw-surface fw-map" aria-label={t('Bağlantılı GRC', 'Connected GRC')} aria-busy={!!loading}>
+      {tools}
+      {loading ? <div role="status">{t('Yükleniyor…', 'Refreshing…')}</div> : (!complete || error) && warning}
+      <div className="fw-line fw-stats">
+        <button aria-pressed={active} onClick={() => activate(!active)}>
+          {active ? t('Odak Zincirinden çık', 'Exit Focus Chain') : t('Odak Zinciri', 'Focus Chain')}
+        </button>
+        <span>
+          {t('Bağlar', 'Links')} · {g.edges.length}
+        </span>
+        <button
+          onClick={() => {
+            view(1);
+            show(true);
+          }}
+        >
+          {t('Doğrudan', 'Direct')} · {related.length}
+        </button>
+        {complete && !error && (
+          <button disabled={!gaps.length} onClick={() => inspect(gaps[(gaps.indexOf(gap!) + 1) % gaps.length])}>
+            {t('Sonraki boşluk', 'Next gap')} · {gaps.length}
+          </button>
+        )}
+        <button onClick={() => show(!shown)} className="fw-dismiss">
+          {shown ? t('Harita', 'Map') : n.code + ' ↗'}
+        </button>
+      </div>
+      <div className="fw-split" data-inspect={shown}>
+        <div className="fw-board">
+          <Canvas {...{ scene, n, mode, tr, active, edge, gap, inspect, link }} pick={(a) => focus(a)} />
+        </div>
+        <Inspector
+          key={n.id + selected}
+          tr={tr}
+          code={gap ? t('Hayalet Boşluk', 'Ghost Gap') + ' · ' + n.code : edge ? name(edge) : n.code}
+          title={gap ? gapLabels[gap.kind][idx] : edge ? relations[edge.relation][idx] : n.title}
+          action={<button onClick={() => openRecord(n.row)}>{t('Dosyayı aç', 'Open file')} ↗</button>}
+          tab={tab}
+          setTab={view}
+          close={() => {
+            show(false);
+            requestAnimationFrame(() =>
+              document.querySelector<HTMLButtonElement>('.fw-map .fw-stats .fw-dismiss')?.focus(),
+            );
+          }}
+          panels={[details, mappings, evidence]}
+        />
       </div>
       {edit && actor && refresh && (
         <Editor
@@ -510,7 +346,6 @@ export default function TopologyScreen({
             modal(undefined);
             focus(a);
             fail(false);
-            panel(false);
             try {
               if (!(await refresh())) fail(true);
             } catch {

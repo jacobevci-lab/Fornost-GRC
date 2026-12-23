@@ -1087,6 +1087,8 @@ const registerCreateLabels: Record<string, [string,string]> = {
 };
 
 function FornostApp({ currentUser }: { currentUser: any }) {
+  const [toolsOpen, showTools] = useState(false);
+  const toolsToggle = useRef<HTMLButtonElement>(null);
   const scoped = isScoped(currentUser);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
   const [legacyCompliance,setLegacyCompliance]=useState(false);
@@ -2066,7 +2068,8 @@ function FornostApp({ currentUser }: { currentUser: any }) {
         includeAi:active==="AI Yönetişimi" && currentUser.role==="Admin",coreState:registerLoadState,retryCore:()=>void load(),actor:currentUser,refreshCore:async()=>!!(await load())}}>
       <main>
         <RecordLinkEntry ready={pageRestored} lang={lang} scoped={scoped} />
-        <header>
+        <header className="fw-bar" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))showTools(false)}}
+          onKeyDown={e=>{if(e.key==="Escape"&&toolsOpen){showTools(false);toolsToggle.current?.focus()}}}>
           <div className="header-leading">
             {sidebarMode === "hidden" && (
               <button
@@ -2093,11 +2096,19 @@ function FornostApp({ currentUser }: { currentUser: any }) {
             </button>
             <div className="header-context">
               <small>Fornost / {navGroups.find(group => group.id === activeNavGroup)?.label || u.workspace}</small>
-              <h1>{names[lang][active]}</h1>{["Ana Sayfa","Kontroller","Risk İştahı ve KRI"].includes(active)&&<PartialSource tr={lang==="tr"}/>}
+              <h1 title={names[lang][active]} aria-label={names[lang][active]}
+                data-short={active==="Uyum" ? (lang==="tr"?"Uyum":"Compliance") :
+                  active==="Bağlantılı GRC" ? (lang==="tr"?"GRC Haritası":"GRC Map") :
+                  active==="Kimlik ve Erişim" ? (lang==="tr"?"Erişim":"Identity") : undefined}>
+                <span>{names[lang][active]}</span>
+              </h1>{["Ana Sayfa","Kontroller","Risk İştahı ve KRI"].includes(active)&&<PartialSource tr={lang==="tr"}/>}
             </div>
           </div>
           <div className="header-actions">
             <ScopeSelect tr={lang==="tr"}/><NotificationCenter tr={lang==="tr"} user={currentUser} rows={readableRows} go={navigateToModule}/>
+            <button className="fw-more" ref={toolsToggle} type="button" aria-label={lang==="tr"?"Diğer araçlar":"More tools"}
+              aria-expanded={toolsOpen} aria-controls="fw-tools" onClick={()=>showTools(!toolsOpen)}>•••</button>
+            <div id="fw-tools" className="fw-tools" data-open={toolsOpen}>
             <button
               type="button"
               className="context-ai-trigger"
@@ -2193,6 +2204,7 @@ function FornostApp({ currentUser }: { currentUser: any }) {
                   {currentUser.authenticationMethod === "directory" ? "AD / LDAP" : currentUser.authenticationMethod === "sso" ? "SSO" : currentUser.source === "local" ? (lang === "tr" ? "Yerel" : "Local") : "Entra SSO"}
                 </small>
               </div>
+            </div>
             </div>
           </div>
         </header>

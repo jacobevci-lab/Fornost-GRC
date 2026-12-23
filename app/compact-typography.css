@@ -1,4 +1,4 @@
-/* Imported as the FIRST cascade layer by globals.css. Important declarations in
+/* Imported in the typography layer by globals.css. Important declarations in
  * this layer own native controls and detached surfaces without a specificity race.
  * Compact spacing is owned by compact-density.css in the same layer.
  * Components retain their layout, colors and visibility. The root stays at 100%.
@@ -183,3 +183,8 @@ body {
   font-weight:500 !important;
 }
 .bulk-action-bar b.bulk-count {font-weight:600 !important;font-variant-numeric:tabular-nums}
+.fw-surface :is(.fw-columns,.fw-badge,.fw-layer){font-size:var(--grc-text-micro)!important;font-weight:600!important}
+.fw-surface code {font-family:var(--font-mono,monospace)!important;font-size:var(--grc-text-detail)!important}
+.fw-surface :is(code,.fw-record,.fw-badge,.fw-counts,.fw-line){font-variant-numeric:tabular-nums!important}
+
+.executive-kpi .fw-unavailable {font-size:var(--grc-text-section)!important;font-weight:650!important}

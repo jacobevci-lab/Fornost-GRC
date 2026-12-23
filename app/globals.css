@@ -1,3 +1,5 @@
+@import "./workspace-presentation.css" layer(fornost-workbench);
+@import "./connected-topology/screen.css" layer(fornost-workbench);
 @import "./compact-typography.css" layer(fornost-typography);
 @import "./compact-density.css" layer(fornost-typography);
 @import "./table-controls.css" layer(fornost-typography);

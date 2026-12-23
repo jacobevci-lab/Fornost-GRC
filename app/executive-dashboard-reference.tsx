@@ -90,6 +90,14 @@ export default function ExecutiveAssurancePanel({
   const percent = (value: number | null, total: number) => total && value !== null ? new Intl.NumberFormat(tr?"tr-TR":"en-GB",{style:"percent",maximumFractionDigits:0}).format(value/100) : "—";
   const partial=usePartialSource();
   const confidencePercent = (value: number | null, total: number, ready = evidenceState.evidenceReady) => ready && !partial ? percent(value, total) : "—";
+  // Keep the snapshot's trust gates intact. A verified zero is a score.
+  const coverage = assurance.connectedControls || assurance.automationCoveredControls;
+  const unavailable = evidenceState.loading ? (tr ? "Kaynaklar yükleniyor" : "Loading sources")
+    : !evidenceState.evidenceReady ? (tr ? "Kanıt doğrulanamadı" : "Evidence unverified")
+    : partial ? (tr ? "Kaynaklar eksik" : "Partial sources") : "";
+  const controlReason = unavailable || (!coverage ? (tr ? "Bağlı kontrol yok" : "No linked controls")
+    : !Number.isFinite(assurance.controlScore) ? (tr ? "Puan hesaplanamadı" : "No score available") : "");
+  const emptyLabel = evidenceState.loading ? (tr?"Yükleniyor":"Loading") : (tr?"Veri yok":"Unavailable");
   const assessedAudits = evidenceState.auditPortfolio?.audits.filter(audit => audit.verified && audit.gate !== "empty").length ?? 0;
   const freshnessKnown = evidenceState.evidenceReady && evidenceState.rows.filter(row => row.module === "Kanıtlar")
     .every(row => Boolean(String(row.data.status ?? "").trim()));
@@ -154,6 +162,8 @@ export default function ExecutiveAssurancePanel({
     },
   ];
 
+  const freshnessReason = unavailable || (!freshnessKnown ? (tr?"Kanıt durumu eksik":"Missing evidence status")
+    : !assurance.totalEvidence ? (tr?"Kanıt yok":"No evidence") : "");
   const knownSignals = decisionItems.filter(item => item.value !== null && item.value > 0);
   const knownTotal = knownSignals.reduce((total, item) => total + (item.value ?? 0), 0);
   const totalAvailable = countsComplete || knownTotal > 0;
@@ -198,17 +208,17 @@ export default function ExecutiveAssurancePanel({
 
       <div className="executive-dashboard-kpis">
         {[
-          { label: tr ? "Kontrol Güvencesi" : "Control Assurance", value: confidencePercent(assurance.controlScore, assurance.connectedControls || assurance.automationCoveredControls), detail: `${showScore(evidenceState.evidenceReady && !!(assurance.connectedControls || assurance.automationCoveredControls),assurance.healthyControls,assurance.totalControls)} ${tr ? "sağlıklı" : "healthy"}`, tone: evidenceState.evidenceReady && assurance.controlScore >= 80 ? "positive" : "warning", module: "Kontroller" },
+          { label: tr ? "Kontrol Güvencesi" : "Control Assurance", emptyReason: controlReason, value: controlReason ? emptyLabel : confidencePercent(assurance.controlScore, coverage), detail: controlReason || `${showScore(evidenceState.evidenceReady && !!(assurance.connectedControls || assurance.automationCoveredControls),assurance.healthyControls,assurance.totalControls)} ${tr ? "sağlıklı" : "healthy"}`, tone: controlReason ? "neutral" : evidenceState.evidenceReady && assurance.controlScore >= 80 ? "positive" : "warning", module: "Kontroller" },
           { label: tr ? "Denetim Hazırlığı" : "Audit Readiness", value: confidencePercent(assurance.auditScore, assessedAudits, evidenceState.auditReady), detail: `${showScore(evidenceState.auditReady && assessedAudits>0,assurance.readyAudits,assurance.totalAudits)} ${tr ? "hazır" : "ready"}`, tone: evidenceState.auditReady && (assurance.auditScore ?? -1) >= 80 ? "positive" : "warning", module: "Denetim Yönetimi" },
           { label: tr ? "Zincir Kapsaması" : "Chain Coverage", value: percent(assurance.traceabilityScore, assurance.completeChains + assurance.partialChains), detail: tr ? "Risk · kontrol · kanıt bağlantıları" : "Risk · control · evidence links", tone: assurance.traceabilityScore >= 80 ? "positive" : "warning", module: "Bağlantılı GRC" },
-          { label: tr ? "Kanıt Güncelliği" : "Evidence Freshness", value: confidencePercent(assurance.freshnessScore, assurance.totalEvidence, freshnessKnown), detail: `${showScore(freshnessKnown,assurance.currentEvidence,assurance.totalEvidence)} ${tr ? "güncel" : "current"}`, tone: evidenceState.evidenceReady && assurance.evidenceScore >= 80 ? "positive" : "warning", module: "Kanıtlar" },
+          { label: tr ? "Kanıt Güncelliği" : "Evidence Freshness", emptyReason: freshnessReason, value: freshnessReason ? emptyLabel : confidencePercent(assurance.freshnessScore, assurance.totalEvidence, freshnessKnown), detail: freshnessReason || `${showScore(freshnessKnown,assurance.currentEvidence,assurance.totalEvidence)} ${tr ? "güncel" : "current"}`, tone: evidenceState.evidenceReady && assurance.evidenceScore >= 80 ? "positive" : "warning", module: "Kanıtlar" },
           { label: tr ? "Yüksek & Kritik Risk" : "High & Critical Risk", value: scoredRisks.length ? `${highRisks} / ${scoredRisks.length}` : "—", badge:scoredRisks.length?percent(highRisks/scoredRisks.length*100,scoredRisks.length):undefined, detail:tr?"Değerlendirilen riskler içinde":"Of assessed risks", tone:riskBands.critical?"risk-critical":highRisks?"warning":"neutral", module:"Risk Assessment" },
           { label: tr ? "Uyum Sağlığı" : "Compliance Health", value: percent(portfolio?.score??null,portfolio?.scope??0), detail:complianceHint, tone:portfolio?.score==null?"neutral":portfolio.score>=80?"positive":"warning", module:"Uyum" },
         ].map((metric) => (
-          <button type="button" className={`executive-kpi ${metric.tone}`} key={metric.label} onClick={() => drill(metric.module,metric.module==="Uyum"?worst?.name:undefined)}>
+          <button type="button" className={`executive-kpi ${metric.tone}`} key={metric.label} title={metric.emptyReason || undefined} onClick={() => drill(metric.module,metric.module==="Uyum"?worst?.name:undefined)}>
             <span className="executive-kpi-label"><NavIcon module={metric.module} /><small>{metric.label}</small><i aria-hidden="true" className="kpi-arrow">↗</i></span>
-            <MetricValue value={metric.value.includes(" / ")?metric.value.split(" / ")[0]:metric.value.replace(/%$/, "")} context={metric.value.includes(" / ")?"/ "+metric.value.split(" / ")[1]:metric.value.endsWith("%")?"%":metric.badge}/>
-            {metric.value!=="—" && <MiniBar value={Number.parseFloat((metric.badge??metric.value).replace("%",""))} />}
+            {metric.emptyReason ? <span className="fw-unavailable">{metric.value}</span> : <MetricValue value={metric.value.includes(" / ")?metric.value.split(" / ")[0]:metric.value.replace(/%$/, "")} context={metric.value.includes(" / ")?"/ "+metric.value.split(" / ")[1]:metric.value.endsWith("%")?"%":metric.badge}/>}
+            {!metric.emptyReason && metric.value!=="—" && <MiniBar value={Number.parseFloat((metric.badge??metric.value).replace("%",""))} />}
             <em title={metric.detail}>{metric.detail}</em>
           </button>
         ))}
