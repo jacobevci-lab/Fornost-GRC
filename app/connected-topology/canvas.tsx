@@ -1,302 +1,230 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import NavIcon from '../nav-icon';
-import {
-  types,
-  relations,
-  topology,
-  walk,
-  curve,
-  weak,
-  fitZoom,
-  spread,
-  NODE_WIDTH,
-  type Graph,
-  type CanonicalNode as Node,
-  type Edge,
-  type Gap,
-} from './engine';
-
+import { useEffect, useRef, useId, useState } from 'react';
+import { relations, type Edge, type Gap, type CanonicalNode as Node } from './engine';
+import { gapKey, gapLabels, W, H, type Mode, type layout } from './layout';
 const lanes = [
-  ['Varlıklar ve Sistemler', 'Assets and systems'],
-  ['Riskler ve Maddeler', 'Risks and clauses'],
-  ['Kontroller ve YZ Kapıları', 'Controls and AI gates'],
-  ['Kanıt ve Testler', 'Evidence and tests'],
-  ['Bulgular ve CAPA', 'Findings and CAPA'],
+  ['Varlıklar', 'Assets'],
+  ['Risk ve uyum', 'Risk & policy'],
+  ['Kontroller', 'Controls'],
+  ['Kanıt ve test', 'Evidence'],
+  ['Bulgular', 'Findings'],
 ];
-export function StatusChip({ n }: { n: Node }) {
-  return (
-    <span className="ct-status" data-tone={n.tone} title={n.statusLabel}>
-      {n.statusLabel}
-    </span>
-  );
-}
-type Props = {
-  tr: boolean;
-  g: Graph;
+type Camera = { x: number; y: number; z: number };
+export function Canvas({
+  scene,
+  n,
+  mode,
+  tr,
+  active,
+  edge,
+  gap,
+  pick,
+  link,
+  inspect,
+}: {
+  scene: ReturnType<typeof layout>;
   n: Node;
-  complete: boolean;
-  scope: boolean;
-  setScope: (scope: boolean) => void;
-  focus: (node: Node) => void;
-  open: (node: Node) => void;
-  solve: (gap: Gap) => void;
-  can: (node: Node) => boolean;
-  selected?: Edge;
-  select: (e: Edge) => void;
-};
-export function Canvas({ tr, g, n, complete, scope, setScope, focus, open, solve, can, selected, select }: Props) {
-  const layout = useMemo(() => topology(g, n.id, scope, complete), [g, n.id, scope, complete]);
-  const viewport = useRef<HTMLDivElement>(null);
-  const drag = useRef<{ pointer: number; x: number; y: number } | null>(null);
-  const [size, measure] = useState({ width: 0, height: 0 }),
-    [zoom, scale] = useState<number | 'fit'>(),
-    [panning, pan] = useState(false),
-    [hover, over] = useState(''),
-    [line, highlight] = useState('');
+  mode: Mode;
+  tr: boolean;
+  active: boolean;
+  edge?: Edge;
+  gap?: Gap;
+  pick: (node: Node) => void;
+  link: (e: Edge) => void;
+  inspect: (gap: Gap) => void;
+}) {
+  const stage = useRef<HTMLDivElement>(null),
+    marker = useId().replaceAll(':', '');
+  const [size, resize] = useState({ w: 0, h: 0 }),
+    [camera, set] = useState<Camera>(),
+    [hover, point] = useState('');
+  const drag = useRef<{ x: number; y: number } | null>(null);
+  const { width, height, tiles, lines, chain } = scene;
+  const fit = Math.min((size.w - 8) / width, (size.h - 8) / height, 1.15);
+  const { x, y, z } = camera ?? { x: 0, y: 0, z: Math.max(0.1, fit) };
   useEffect(() => {
-    const el = viewport.current!;
+    const el = stage.current!;
     const observer = new ResizeObserver(() => {
-      const width = el.clientWidth,
-        height = el.clientHeight;
-      measure((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+      if (el.clientWidth) resize({ w: el.clientWidth, h: el.clientHeight });
     });
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
-  // Start at a readable scale for large portfolios. Explicit Fit can show the entire dataset.
-  const fit = fitZoom(layout, size);
-  const z = zoom === 'fit' ? fit : (zoom ?? Math.max(0.55, fit));
-  const t = useMemo(() => spread(layout, size, z), [layout, size, z]);
-  const stopDrag = () => {
-    drag.current = null;
-    pan(false);
-  };
-  const chain = useMemo(
-    () => (hover ? new Set([...walk(g, hover, 'up').keys(), ...walk(g, hover, 'down').keys()]) : null),
-    [g, hover],
-  );
   useEffect(() => {
-    const el = viewport.current,
-      box = t.boxes.get(n.id);
-    if (el && box) {
-      el.scrollTop = 0;
-      el.scrollLeft = Math.max(0, (box.x + 90) * z - el.clientWidth / 2);
+    const el = stage.current!;
+    function wheel(event: WheelEvent) {
+      event.preventDefault();
+      const bounds = el.getBoundingClientRect();
+      const next = Math.max(0.35, Math.min(2, z * Math.exp(-event.deltaY * 0.0015)));
+      set({
+        z: next,
+        x: x + (event.clientX - bounds.left - size.w / 2 - x) * (1 - next / z),
+        y: y + (event.clientY - bounds.top - size.h / 2 - y) * (1 - next / z),
+      });
     }
-  }, [n.id, t, z]);
-  const file = tr ? 'Dosyayı aç' : 'Open file';
-  const step = (d: number) => scale(Math.max(0.55, Math.min(1.25, Math.round((z + d) * 100) / 100)));
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, [x, y, z, size]);
+  const title = (e: Edge) => e.from.code + ' · ' + relations[e.relation][tr ? 0 : 1] + ' → ' + e.to.code;
+  const over = lines.find((l) => l.edge?.id === hover)?.edge;
+  const radar = mode === 'radar';
   return (
     <>
-      <div className="ct-row ct-tools">
-        <div className="ct-row">
-          <button aria-pressed={!scope} onClick={() => setScope(false)}>
-            {tr ? 'Odak Zinciri' : 'Focus chain'}
-          </button>
-          <button aria-pressed={scope} onClick={() => setScope(true)}>
-            {tr ? 'Tam Kapsam' : 'Full scope'}
-          </button>
-        </div>
-        <small>
-          {t.nodes.length} {tr ? 'düğüm' : 'nodes'} · {t.edges.length} {tr ? 'bağ' : 'links'}
-        </small>
-        <div className="ct-row">
-          <button aria-label={tr ? 'Uzaklaştır' : 'Zoom out'} disabled={z <= 0.55} onClick={() => step(-0.1)}>
-            −
-          </button>
-          <span className="ct-id font-mono">{Math.round(100 * z)}%</span>
-          <button aria-label={tr ? 'Yakınlaştır' : 'Zoom in'} disabled={z >= 1.25} onClick={() => step(0.1)}>
-            +
-          </button>
-          <button onClick={() => scale('fit')}>{tr ? 'Sığdır' : 'Fit'}</button>
-        </div>
+      <div className="fw-line fw-zoom">
+        <button
+          aria-label={tr ? 'Uzaklaştır' : 'Zoom out'}
+          disabled={z <= 0.35}
+          onClick={() => set({ x, y, z: Math.max(0.35, z - 0.1) })}
+        >
+          −
+        </button>
+        <code>{Math.round(z * 100)}%</code>
+        <button
+          aria-label={tr ? 'Yakınlaştır' : 'Zoom in'}
+          disabled={z >= 2}
+          onClick={() => set({ x, y, z: Math.min(2, z + 0.1) })}
+        >
+          +
+        </button>
+        <button onClick={() => set(undefined)}>{tr ? 'Sığdır' : 'Fit'}</button>
+        <button onClick={() => set({ x: 0, y: 0, z: 1 })}>{tr ? 'Sıfırla' : 'Reset'}</button>
+        <span role="status">
+          {over
+            ? title(over)
+            : tiles.filter((a) => !a.gap).length + ' / ' + scene.total + (tr ? ' kayıt' : ' records')}
+        </span>
       </div>
       <div
-        className="ct-viewport"
-        ref={viewport}
-        data-panning={panning}
-        onPointerDown={(event) => {
-          if (
-            event.pointerType !== 'mouse' ||
-            event.button !== 0 ||
-            !event.isPrimary ||
-            (event.target as Element).closest('button, [role="button"], .ct-card, .ct-label')
-          )
-            return;
-          const el = event.currentTarget;
-          event.preventDefault();
-          el.setPointerCapture(event.pointerId);
-          drag.current = {
-            pointer: event.pointerId,
-            x: el.scrollLeft + event.clientX,
-            y: el.scrollTop + event.clientY,
-          };
-          pan(true);
+        className="fw-stage"
+        ref={stage}
+        tabIndex={0}
+        aria-label={tr ? 'Harita' : 'Map'}
+        role="region"
+        onKeyDown={(e) => {
+          if (e.target !== e.currentTarget) return;
+          const delta = (
+            { ArrowLeft: [32, 0], ArrowRight: [-32, 0], ArrowDown: [0, -32], ArrowUp: [0, 32] } as Record<
+              string,
+              number[]
+            >
+          )[e.key];
+          if (delta) {
+            e.preventDefault();
+            set({ x: x + delta[0], y: y + delta[1], z });
+          }
         }}
-        onPointerMove={(event) => {
-          if (drag.current?.pointer !== event.pointerId) return;
-          event.currentTarget.scrollLeft = drag.current.x - event.clientX;
-          event.currentTarget.scrollTop = drag.current.y - event.clientY;
+        onPointerDown={(e) => {
+          if (e.button || (e.target as Element).closest('button,[role=button]')) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX - x, y: e.clientY - y };
         }}
-        onPointerUp={stopDrag}
-        onPointerCancel={stopDrag}
-        onLostPointerCapture={stopDrag}
+        onPointerMove={(e) => {
+          if (drag.current) set({ x: e.clientX - drag.current.x, y: e.clientY - drag.current.y, z });
+        }}
+        onLostPointerCapture={() => {
+          drag.current = null;
+        }}
       >
-        <div style={{ width: t.width * z, height: t.height * z, overflow: 'hidden' }}>
-          <div className="ct-stage" style={{ width: t.width, height: t.height, transform: 'scale(' + z + ')' }}>
-            {t.cols.map((c, i) => (
-              <div className="ct-lane" key={c} style={{ left: t.left[i] - 10 }}>
-                <span className="ct-id font-mono">L{c + 1}</span> {lanes[c][tr ? 0 : 1]}
+        <div
+          className="fw-plane"
+          style={{
+            width,
+            height,
+            transform: 'translate(-50%,-50%) translate(' + x + 'px,' + y + 'px) scale(' + z + ')',
+          }}
+        >
+          {!radar &&
+            lanes.map((label, i) => (
+              <div className="fw-band" key={i} data-mode={mode} style={{ top: i * 113 }}>
+                <span className="fw-layer">
+                  L{i + 1} {label[tr ? 0 : 1]}
+                </span>
               </div>
             ))}
-            <svg width={t.width} height={t.height}>
-              {Array.from(
-                t.boxes,
-                ([id, b]) =>
-                  b.gap && (
-                    <path
-                      key={id}
-                      d={curve(t.boxes.get(b.gap.node.id)!, b).d}
-                      stroke="var(--ws-danger)"
-                      strokeDasharray="4 4"
-                      opacity={!chain || chain.has(b.gap.node.id) ? 1 : 0.25}
-                    />
-                  ),
-              )}
-              {t.edges.map((e) => {
-                const { d, x, y } = curve(t.boxes.get(e.from.id)!, t.boxes.get(e.to.id)!, t.step),
-                  bad = weak(e.from) || weak(e.to),
-                  direct = e.from.id === n.id || e.to.id === n.id,
-                  active = (chain?.has(e.from.id) && chain.has(e.to.id)) || line === e.id || selected?.id === e.id;
-                const label = relations[e.relation][tr ? 0 : 1];
-                return (
-                  <g
-                    key={e.id}
-                    data-direct={direct}
-                    opacity={active || direct ? 1 : chain ? 0.25 : 0.42}
-                    onMouseEnter={() => highlight(e.id)}
-                    onMouseLeave={() => highlight('')}
-                    onFocus={() => highlight(e.id)}
-                    onBlur={() => highlight('')}
-                  >
+          <svg width={width} height={height}>
+            <defs>
+              <marker id={marker} markerWidth="6" markerHeight="6" refX="5" refY="3" orient="auto">
+                <path d="M0 0L6 3L0 6Z" fill="var(--fw-accent)" />
+              </marker>
+            </defs>
+            {radar &&
+              [127, 207].map((r) => (
+                <circle
+                  key={r}
+                  cx={width / 2}
+                  cy={height / 2}
+                  r={r}
+                  fill="none"
+                  stroke="var(--fw-line)"
+                  strokeDasharray="4 4"
+                />
+              ))}
+            {lines.map(({ edge: e, gap: m, d, active: on }) => {
+              const hot = e && (hover === e.id || (active && on) || e === edge);
+              return (
+                <g key={e?.id ?? gapKey(m!)}>
+                  <path
+                    d={d}
+                    fill="none"
+                    stroke={hot ? 'var(--fw-accent)' : active && !on ? 'var(--fw-line)' : 'var(--fw-soft)'}
+                    strokeWidth={hot ? 2 : 1.15}
+                    strokeDasharray={m ? '4 3' : undefined}
+                    markerEnd={hot ? 'url(#' + marker + ')' : undefined}
+                  />
+                  {e && (
                     <path
                       role="button"
                       tabIndex={0}
-                      aria-label={e.from.code + ' → ' + label + ' → ' + e.to.code}
+                      aria-label={title(e)}
+                      aria-pressed={edge === e}
+                      className="fw-hit"
                       d={d}
                       stroke="transparent"
-                      strokeWidth={14}
-                      onClick={() => select(e)}
-                      onKeyDown={(ev) => {
-                        if (['Enter', ' '].includes(ev.key)) {
-                          ev.preventDefault();
-                          select(e);
+                      strokeWidth={13}
+                      fill="none"
+                      onPointerEnter={() => point(e.id)}
+                      onPointerLeave={() => point('')}
+                      onFocus={() => point(e.id)}
+                      onBlur={() => point('')}
+                      onClick={() => link(e)}
+                      onKeyDown={(event) => {
+                        if (['Enter', ' '].includes(event.key)) {
+                          event.preventDefault();
+                          link(e);
                         }
                       }}
-                    />
-                    <path
-                      d={d}
-                      stroke={
-                        bad ? 'var(--ws-warning)' : active || direct ? 'var(--ws-primary)' : 'var(--ws-line-strong)'
-                      }
-                      strokeDasharray={bad ? '6 3' : undefined}
-                      strokeWidth={direct ? 2 : active ? 2.5 : 1.5}
-                      vectorEffect="non-scaling-stroke"
-                      pointerEvents="none"
-                    />
-                    {(active || direct) && (
-                      <g className="ct-label" onClick={() => select(e)}>
-                        <rect
-                          x={x - 51}
-                          y={y - 10}
-                          width={102}
-                          height={20}
-                          rx={5}
-                          fill="var(--ws-surface)"
-                          stroke="var(--ws-line)"
-                        />
-                        <text x={x} y={y + 4} textAnchor="middle" fill="var(--ws-ink)">
-                          {label}
-                        </text>
-                      </g>
-                    )}
-                  </g>
-                );
-              })}
-            </svg>
-            {Array.from(t.boxes, ([id, b]) => {
-              const pos = {
-                left: b.x,
-                top: b.y,
-                height: b.height,
-                width: NODE_WIDTH,
-                opacity: chain && !chain.has(b.gap?.node.id || id) ? 0.36 : 1,
-              };
-              const a = b.node,
-                gap = b.gap;
-              if (gap)
-                return (
-                  <button
-                    key={id}
-                    data-ghost="true"
-                    className="ct-ghost"
-                    style={pos}
-                    disabled={!can(gap.node)}
-                    onClick={() => solve(gap)}
-                  >
-                    <span className="ct-id font-mono">{gap.node.code}</span>
-                    {gap.kind === 'missing_control'
-                      ? tr
-                        ? 'Eksik Kontrol Bağla'
-                        : 'Link missing control'
-                      : gap.kind === 'missing_evidence'
-                        ? tr
-                          ? 'Eksik Kanıt Bağla'
-                          : 'Link missing evidence'
-                        : tr
-                          ? 'Test Eksikliği'
-                          : 'Missing test'}
-                  </button>
-                );
-              return (
-                a && (
-                  <div
-                    key={id}
-                    className="ct-card"
-                    data-tone={a.tone}
-                    data-focused={id === n.id}
-                    data-module={a.moduleId}
-                    data-entity={a.entityType}
-                    data-layer={types[a.entityType][4] + 1}
-                    data-hop={t.hops.get(id)}
-                    style={pos}
-                    onMouseEnter={() => over(id)}
-                    onMouseLeave={() => over('')}
-                    onFocus={() => over(id)}
-                    onBlur={() => over('')}
-                  >
-                    <button className="ct-main" onClick={() => focus(a)} title={a.title}>
-                      <span>
-                        <NavIcon module={types[a.entityType][3]} />
-                        <span className="ct-id font-mono">{a.code}</span>
-                        <small>{types[a.entityType][tr ? 1 : 2]}</small>
-                      </span>
-                      <b>{a.title}</b>
-                      <StatusChip n={a} />
-                    </button>
-                    <button className="ct-open" aria-label={file + ' ' + a.code} title={file} onClick={() => open(a)}>
-                      ↗
-                    </button>
-                  </div>
-                )
+                    >
+                      <title>{title(e)}</title>
+                    </path>
+                  )}
+                </g>
               );
             })}
-          </div>
+          </svg>
+          {tiles.map(({ id, x: left, y: top, layer, node: a, gap: m }) => {
+            const name = m ? gapLabels[m.kind][tr ? 0 : 1] : a.title;
+            return (
+              <button
+                className="fw-tile"
+                key={id}
+                style={{ left, top, width: W, height: H }}
+                data-ghost={!!m}
+                data-dim={active && !chain.ids.has(a.id)}
+                data-chain={active && chain.ids.has(a.id)}
+                aria-pressed={m ? gap === m : !gap && !edge && a === n}
+                title={a.code + ' · ' + name + ' · ' + a.statusLabel}
+                onClick={() => (m ? inspect(m) : pick(a))}
+              >
+                <code>
+                  L{layer + 1} · {a.code}
+                </code>
+                <strong>{name}</strong>
+                <span className="fw-badge" data-state={m ? 'warning' : a.tone}>
+                  {m ? (tr ? 'Hayalet Boşluk' : 'Ghost Gap') : a.statusLabel}
+                </span>
+              </button>
+            );
+          })}
         </div>
-      </div>
-      <div className="ct-row ct-legend">
-        <span>{tr ? 'Doğrulanmış Bağlantı' : 'Verified link'}</span>
-        <span>{tr ? 'Zayıflamış / İstisna' : 'Weakened / Exception'}</span>
-        <span>{tr ? 'Yapısal Boşluk' : 'Structural gap'}</span>
       </div>
     </>
   );
